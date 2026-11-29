@@ -51,6 +51,7 @@ import com.loitu.yourrefri.ui.MainScaffoldCollectionBinding
 import com.loitu.yourrefri.ui.MainScaffoldSettingsBinding
 import com.loitu.yourrefri.ui.theme.ThemePrefs
 import com.loitu.yourrefri.ui.theme.YourRefriTheme
+import com.loitu.yourrefri.navigation.DeepLinkRequest
 import com.loitu.yourrefri.reminder.ReminderIntents
 import com.loitu.yourrefri.reminder.ReminderOpenRequest
 import com.loitu.yourrefri.reminder.ReminderReceiver
@@ -65,6 +66,7 @@ class MainActivity : ComponentActivity() {
         super.onNewIntent(intent)
         setIntent(intent)
         ReminderOpenRequest.request(intent.getStringExtra(ReminderIntents.EXTRA_RECIPE_ID))
+        DeepLinkRequest.requestUri(intent.dataString)
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -72,7 +74,10 @@ class MainActivity : ComponentActivity() {
         installAppCheck(applicationContext)
         runCatching { prefetchVietnameseVoicePack(applicationContext) }
         // Chỉ đọc intent khi tạo mới: xoay màn hình không mở lại món đã mở.
-        if (savedInstanceState == null) ReminderOpenRequest.request(intent?.getStringExtra(ReminderIntents.EXTRA_RECIPE_ID))
+        if (savedInstanceState == null) {
+            ReminderOpenRequest.request(intent?.getStringExtra(ReminderIntents.EXTRA_RECIPE_ID))
+            DeepLinkRequest.requestUri(intent?.dataString)
+        }
         // DB mới hơn app: hiện thông báo cập nhật thay vì crash; dữ liệu không bị đụng tới.
         val appContainer = try { AppGraph.get(this) } catch (_: DatabaseTooNewException) { null }
         if (savedInstanceState == null) {
