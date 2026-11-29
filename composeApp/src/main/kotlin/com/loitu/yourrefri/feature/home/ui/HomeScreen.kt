@@ -26,8 +26,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import com.loitu.yourrefri.feature.cooklog.ui.CookHistoryCopy
+import kotlinx.datetime.DayOfWeek
 import com.loitu.yourrefri.feature.home.presentation.HomeEffect
 import com.loitu.yourrefri.feature.home.presentation.HomeIntent
 import com.loitu.yourrefri.feature.home.presentation.HomeViewModel
@@ -71,8 +73,11 @@ fun HomeScreen(
     onClearOverdue: (List<String>) -> Unit = {},
 ) {
     val colors = AppTheme.colors
+    val context = LocalContext.current
     val homeState by homeViewModel.state.collectAsState()
     val dashboard = homeState.dashboard
+    val isWeekend = state.today.dayOfWeek == DayOfWeek.SATURDAY || state.today.dayOfWeek == DayOfWeek.SUNDAY
+    val cookableCount = dashboard.cookableRecipes.size
     val zones = pantryZoneCounts(dashboard.haveItems.map { it.ingredientId })
     var activeBucket by remember { mutableStateOf<PantryOverviewBucket?>(null) }
     var dismissedRecipeIds by remember { mutableStateOf(emptySet<String>()) }
@@ -152,6 +157,12 @@ fun HomeScreen(
             onNavigateToRecipes = onNavigateToRecipes,
             onNavigateToPantry = onNavigateToPantry,
         )
+        if (shouldShowNearbyDiningCard(dashboard.haveItems.size, cookableCount, isWeekend)) {
+            NearbyDiningFallbackCard(
+                pantryHaveCount = dashboard.haveItems.size,
+                onFindNearby = { openNearbyDiningMaps(context) },
+            )
+        }
         if (onNavigateToHistory != null) {
             ShortcutCard(
                 icon = AppIcons.Clock,
