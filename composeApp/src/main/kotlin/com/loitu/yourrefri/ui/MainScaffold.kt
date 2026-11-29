@@ -89,6 +89,12 @@ import com.loitu.yourrefri.ui.theme.AppIcons
 import com.loitu.yourrefri.ui.theme.AppTheme
 import com.loitu.yourrefri.reminder.ReminderPopupBoxDialog
 import com.loitu.yourrefri.reminder.buildReminderPopupData
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import com.loitu.yourrefri.navigation.AppRoute
+import com.loitu.yourrefri.navigation.DeepLinkRequest
 
 // Nhãn tab cho phép xuống dòng khi cỡ chữ hệ thống lớn, để không cắt còn một từ.
 internal const val NAV_LABEL_MAX_LINES = 2
@@ -143,8 +149,7 @@ fun MainScaffold(
     val mysteryUnlockFailedId = collections.mysteryUnlockFailedId
     val onUnlockMysteryRecipe = collections.onUnlockMysteryRecipe
     var currentTab by remember { mutableStateOf(NavTab.HOME) } // Mặc định mở Trang chủ theo triết lý Warm Minimalism
-    var showWeeklyOverlay by remember { mutableStateOf(false) }
-    var showShoppingOverlay by remember { mutableStateOf(false) }
+    var fullScreenRoute by remember { mutableStateOf<AppRoute?>(null) }
     var showGlobalRandomWheel by remember { mutableStateOf(false) }
     var showGlobalNoCookable by remember { mutableStateOf(false) }
     var globalRandomPick by remember { mutableStateOf<com.loitu.yourrefri.feature.recipe.logic.RandomRecipePick?>(null) }
@@ -165,6 +170,23 @@ fun MainScaffold(
     }
     // Màn "Đã nấu" mở từ Trang chủ, đóng bằng nút quay lại hoặc khi đổi tab.
     var showHistory by rememberSaveable { mutableStateOf(false) }
+    fun navigateTo(route: AppRoute) {
+        when (route) {
+            AppRoute.Home -> { currentTab = NavTab.HOME; fullScreenRoute = null }
+            AppRoute.Pantry -> { currentTab = NavTab.PANTRY; fullScreenRoute = null }
+            AppRoute.Recipes -> { currentTab = NavTab.RECIPES; fullScreenRoute = null }
+            AppRoute.Settings -> { currentTab = NavTab.SETTINGS; fullScreenRoute = null }
+            AppRoute.WeeklyPlan -> fullScreenRoute = AppRoute.WeeklyPlan
+            AppRoute.Shopping -> fullScreenRoute = AppRoute.Shopping
+            AppRoute.CookHistory -> { showHistory = true; fullScreenRoute = null }
+            is AppRoute.RecipeDetail -> { openedRecipeId = route.recipeId; currentTab = NavTab.RECIPES; fullScreenRoute = null }
+            is AppRoute.HandsFreeCook -> { handsFreeRecipeId = route.recipeId; fullScreenRoute = null }
+        }
+    }
+    val pendingDeepLink by DeepLinkRequest.pending.collectAsState()
+    LaunchedEffect(pendingDeepLink) {
+        DeepLinkRequest.consume()?.let(::navigateTo)
+    }
     BackHandler(enabled = showHistory && handsFreeRecipeId == null) { showHistory = false }
     BackHandler(enabled = handsFreeRecipeId != null) { handsFreeRecipeId = null }
     BackHandler(enabled = handsFreeRecipeId == null && openedRecipeId != null) { openedRecipeId = null }
@@ -188,6 +210,7 @@ fun MainScaffold(
         currentTab = NavTab.HOME
     }
     BackHandler(enabled = cookDone != null) { goHomeAfterCook() }
+    BackHandler(enabled = fullScreenRoute != null) { fullScreenRoute = null }
 
     // Chế độ ăn lọc danh sách gợi ý một lần ở đây, mọi màn dùng chung. Lọc hết món thì nới ra và nhắn nhẹ.
     val availableRecipes = remember(recipes, unlockedIds) { availableRecipesForPlanning(recipes, unlockedIds) }
@@ -197,7 +220,7 @@ fun MainScaffold(
     val visibleRecipes = remember(availableRecipes, dietRestriction, dietTooStrict, state.ingredients) {
         if (dietTooStrict) availableRecipes else filterRecipesByDiet(availableRecipes, dietRestriction, state.ingredients)
     }
-    val globalWeeklyPlan = if (shouldComputeGlobalOverlays(showWeeklyOverlay, showShoppingOverlay)) {
+    val globalWeeklyPlan = if (shouldComputeGlobalOverlays(fullScreenRoute == AppRoute.WeeklyPlan, fullScreenRoute == AppRoute.Shopping)) {
         remember(
             visibleRecipes, state, weeklyMealPlanState.goal, weeklyMealPlanState.preferences,
             weeklyMealPlanState.swappedOffsets, tasteProfile, weeklyMealPlanState.includeLunchMealPrep,
@@ -315,7 +338,7 @@ fun MainScaffold(
         },
         bottomBar = {
             // Đang nấu rảnh tay thì ẩn thanh tab để màn hình tập trung vào bước nấu.
-            if (handsFreeRecipe == null) {
+            if (handsFreeRecipe == null && cookDone == null && !showHistory && fullScreenRoute == null) {
                 CircleTabBar(currentTab, onSelectTab = { tab ->
                     if (tab != currentTab) requestedRecipeId = null
                     if (tab == NavTab.RECIPES) requestedRecipeMode = RecipeScreenMode.DAILY
@@ -525,7 +548,7 @@ fun MainScaffold(
                     }
                 }
             }
-            val showHomeFabs = shouldShowGlobalFloatingActions(currentTab, cookDone != null, handsFreeRecipe != null, showHistory)
+            val showHomeFabs = shouldShowGlobalFloatingActions(currentTab, cookDone != null, handsFreeRecipe != null, showHistory) && fullScreenRoute == null
             AnimatedVisibility(
                 visible = showHomeFabs,
                 enter = fadeIn(tween(if (animatorsEnabled) 180 else 0)),
@@ -535,7 +558,7 @@ fun MainScaffold(
                     .padding(end = 16.dp, bottom = 16.dp),
             ) {
                 GlobalFloatingActionButtons(
-                    onOpenWeeklyPlan = { showWeeklyOverlay = true },
+                    onOpenWeeklyPlan = { fullScreenRoute = AppRoute.WeeklyPlan },
                     onOpenRandomWheel = {
                         val cookable = cookableRecipes(availableRecipes, state)
                         if (cookable.isEmpty()) showGlobalNoCookable = true
@@ -547,7 +570,16 @@ fun MainScaffold(
                     modifier = Modifier,
                 )
             }
-            if (showWeeklyOverlay && globalWeeklyPlan != null) FloatingOverlayDialog("Thực đơn cả tuần", { showWeeklyOverlay = false }) {
+            if (fullScreenRoute == AppRoute.WeeklyPlan && globalWeeklyPlan != null) Column(
+                Modifier.fillMaxSize().background(AppTheme.colors.background)
+            ) {
+                Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                    IconButton(onClick = { fullScreenRoute = null }) {
+                        Icon(AppIcons.Back, contentDescription = "Quay lại", tint = AppTheme.colors.text)
+                    }
+                    Text("Thực đơn cả tuần", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, color = AppTheme.colors.text)
+                }
+                Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 8.dp)) {
                 WeeklyMealPlanSection(
                     plan = globalWeeklyPlan,
                     goal = weeklyMealPlanState.goal,
@@ -555,21 +587,32 @@ fun MainScaffold(
                     onGoal = { onWeeklyMealPlanAction(WeeklyMealPlanAction.SetGoal(it)) },
                     onPreference = { onWeeklyMealPlanAction(WeeklyMealPlanAction.TogglePreference(it)) },
                     onSwap = { onWeeklyMealPlanAction(WeeklyMealPlanAction.SwapDay(it)) },
-                    onRequestCook = { cooked -> showWeeklyOverlay = false; openedRecipeId = cooked.id; currentTab = NavTab.RECIPES },
+                    onRequestCook = { cooked -> fullScreenRoute = null; openedRecipeId = cooked.id; currentTab = NavTab.RECIPES },
                     updatedRecipeResult = null,
                     weekStart = weeklyMealPlanState.weekStart,
-                    onNavigate = { target -> if (target == RecipeScreenMode.SHOPPING) showShoppingOverlay = true },
+                    onNavigate = { target -> if (target == RecipeScreenMode.SHOPPING) fullScreenRoute = AppRoute.Shopping },
                     includeLunchMealPrep = weeklyMealPlanState.includeLunchMealPrep,
                     onIncludeLunchMealPrepChange = { onWeeklyMealPlanAction(WeeklyMealPlanAction.SetLunchMealPrep(it)) },
                 )
+                }
             }
-            if (showShoppingOverlay && globalShopping != null) FloatingOverlayDialog("Danh sách đi chợ", { showShoppingOverlay = false }) {
+            if (fullScreenRoute == AppRoute.Shopping && globalShopping != null) Column(
+                Modifier.fillMaxSize().background(AppTheme.colors.background)
+            ) {
+                Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                    IconButton(onClick = { fullScreenRoute = null }) {
+                        Icon(AppIcons.Back, contentDescription = "Quay lại", tint = AppTheme.colors.text)
+                    }
+                    Text("Danh sách đi chợ", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, color = AppTheme.colors.text)
+                }
+                Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 8.dp)) {
                 WeeklyShoppingSection(
                     shopping = globalShopping,
                     uncheckedIds = weeklyMealPlanState.uncheckedIds,
                     onToggleChecked = { id, checked -> onWeeklyMealPlanAction(WeeklyMealPlanAction.ToggleIngredient(id, checked)) },
-                    onStock = { ids -> stockIngredients(ids); showShoppingOverlay = false; showWeeklyOverlay = false },
+                    onStock = { ids -> stockIngredients(ids); fullScreenRoute = null },
                 )
+                }
             }
             val globalPick = globalRandomPick
             if (showGlobalRandomWheel && globalPick != null && availableRecipes.any { it.id == globalPick.recipe.id }) RandomWheelDialog(

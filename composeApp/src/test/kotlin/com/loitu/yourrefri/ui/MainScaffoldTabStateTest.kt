@@ -52,7 +52,7 @@ class MainScaffoldTabStateTest {
     @Test
     fun globalWeeklyPlanIsBuiltOnlyInsideTheOverlayGuard() {
         val guardedPlan = Regex(
-            """val globalWeeklyPlan\s*=\s*if\s*\(shouldComputeGlobalOverlays\(showWeeklyOverlay, showShoppingOverlay\)\)""" +
+            """val globalWeeklyPlan\s*=\s*if\s*\(shouldComputeGlobalOverlays\([^)]*\)\)""" +
                 """\s*\{\s*remember\([^)]*\)\s*\{\s*buildWeeklyMealPlan\([^)]*\)\s*\}\s*\}\s*else null""",
         )
 
