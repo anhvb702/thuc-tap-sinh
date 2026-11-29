@@ -1,0 +1,99 @@
+package com.loitu.yourrefri.feature.home.ui
+
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
+
+class NearbyDiningFallbackTest {
+
+    // --- shouldShowNearbyDiningCard: all 8 boolean combinations ---
+
+    @Test fun show_emptyPantry_noCookable_weekday() =
+        assertTrue(shouldShowNearbyDiningCard(pantryHaveCount = 0, cookableRecipeCount = 0, isWeekend = false))
+
+    @Test fun show_emptyPantry_noCookable_weekend() =
+        assertTrue(shouldShowNearbyDiningCard(pantryHaveCount = 0, cookableRecipeCount = 0, isWeekend = true))
+
+    @Test fun show_emptyPantry_hasCookable_weekday() =
+        assertTrue(shouldShowNearbyDiningCard(pantryHaveCount = 0, cookableRecipeCount = 2, isWeekend = false))
+
+    @Test fun show_emptyPantry_hasCookable_weekend() =
+        assertTrue(shouldShowNearbyDiningCard(pantryHaveCount = 0, cookableRecipeCount = 2, isWeekend = true))
+
+    @Test fun hide_hasPantry_noCookable_weekday() =
+        assertFalse(shouldShowNearbyDiningCard(pantryHaveCount = 3, cookableRecipeCount = 0, isWeekend = false))
+
+    @Test fun show_hasPantry_noCookable_weekend() =
+        assertTrue(shouldShowNearbyDiningCard(pantryHaveCount = 3, cookableRecipeCount = 0, isWeekend = true))
+
+    @Test fun hide_hasPantry_hasCookable_weekday() =
+        assertFalse(shouldShowNearbyDiningCard(pantryHaveCount = 3, cookableRecipeCount = 2, isWeekend = false))
+
+    @Test fun hide_hasPantry_hasCookable_weekend() =
+        assertFalse(shouldShowNearbyDiningCard(pantryHaveCount = 3, cookableRecipeCount = 2, isWeekend = true))
+
+    // --- nearbyDiningTitle ---
+
+    @Test fun title_emptyPantry() =
+        assertEquals("Tủ chưa kịp mua đồ?", nearbyDiningTitle(0))
+
+    @Test fun title_hasPantry() =
+        assertEquals("Cuối tuần bận chưa kịp nấu?", nearbyDiningTitle(5))
+
+    // --- nearbyDiningGeoUri ---
+
+    @Test fun geoUri_startsWithPrefix() =
+        assertTrue(nearbyDiningGeoUri().startsWith("geo:0,0?q="))
+
+    @Test fun geoUri_containsEncodedQuery() {
+        val uri = nearbyDiningGeoUri("cơm tấm")
+        assertTrue(uri.startsWith("geo:0,0?q="))
+        assertFalse(uri.contains(" "), "URI không được chứa khoảng trắng thô")
+    }
+
+    @Test fun geoUri_blankQueryFallsBackToDefault() {
+        val withBlank = nearbyDiningGeoUri("   ")
+        val withDefault = nearbyDiningGeoUri(DEFAULT_NEARBY_DINING_QUERY)
+        assertEquals(withDefault, withBlank)
+    }
+
+    @Test fun geoUri_emptyQueryFallsBackToDefault() {
+        val withEmpty = nearbyDiningGeoUri("")
+        val withDefault = nearbyDiningGeoUri(DEFAULT_NEARBY_DINING_QUERY)
+        assertEquals(withDefault, withEmpty)
+    }
+
+    // --- nearbyDiningWebFallbackUri ---
+
+    @Test fun webUri_startsWithMapsPrefix() =
+        assertTrue(nearbyDiningWebFallbackUri().startsWith("https://www.google.com/maps/search/?api=1&query="))
+
+    @Test fun webUri_containsEncodedQuery() {
+        val uri = nearbyDiningWebFallbackUri("bún bò")
+        assertFalse(uri.contains(" "), "URI không được chứa khoảng trắng thô")
+    }
+
+    @Test fun webUri_blankQueryFallsBackToDefault() {
+        val withBlank = nearbyDiningWebFallbackUri("  ")
+        val withDefault = nearbyDiningWebFallbackUri(DEFAULT_NEARBY_DINING_QUERY)
+        assertEquals(withDefault, withBlank)
+    }
+
+    // --- forbidden words ---
+
+    @Test fun copyAvoidsForbiddenWords() {
+        val copy = listOf(
+            DEFAULT_NEARBY_DINING_QUERY,
+            NEARBY_DINING_SUBTITLE,
+            NEARBY_DINING_CTA,
+            nearbyDiningTitle(0),
+            nearbyDiningTitle(1),
+        )
+        listOf("hết hạn", "lãng phí", "bỏ lỡ", "bạn quên", "điểm", "streak", "so sánh").forEach { word -> // lint-copy: rule
+            copy.forEach { text ->
+                assertFalse(text.contains(word, ignoreCase = true), "$text chứa từ cấm: $word")
+            }
+        }
+    }
+}
