@@ -44,6 +44,7 @@ import com.loitu.yourrefri.feature.recipe.ui.WeeklyMealPlanEffect
 import com.loitu.yourrefri.di.AppGraph
 import com.loitu.yourrefri.di.AppContainer
 import com.loitu.yourrefri.shared.db.DatabaseTooNewException
+import com.loitu.yourrefri.telemetry.AppRemoteConfig
 import com.loitu.yourrefri.telemetry.TelemetryEvent
 import com.loitu.yourrefri.ui.DatabaseTooNewNotice
 import com.loitu.yourrefri.ui.MainScaffold
@@ -72,6 +73,7 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         installAppCheck(applicationContext)
+        AppRemoteConfig.initializeAndFetchAsync(applicationContext, (applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE) != 0)
         runCatching { prefetchVietnameseVoicePack(applicationContext) }
         // Chỉ đọc intent khi tạo mới: xoay màn hình không mở lại món đã mở.
         if (savedInstanceState == null) {
