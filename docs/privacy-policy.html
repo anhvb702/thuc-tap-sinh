@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Chính sách quyền riêng tư — YourRefri</title>
+  <style>
+    :root {
+      --bg: #F7F5EF;
+      --surface: #FFFFFF;
+      --text: #343B34;
+      --muted: #596057;
+      --accent: #506950;
+      --line: #E3E7DC;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.65;
+    }
+    main {
+      max-width: 780px;
+      margin: 32px auto;
+      padding: 28px 24px;
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 16px;
+    }
+    h1 { margin-top: 0; font-size: 1.75rem; color: var(--text); }
+    h2 { margin-top: 1.6rem; font-size: 1.15rem; color: var(--accent); }
+    .meta { color: var(--muted); font-size: 0.95rem; margin-bottom: 1.25rem; }
+    .lang-switch {
+      display: inline-flex; gap: 8px; margin-bottom: 16px;
+    }
+    .lang-switch a {
+      text-decoration: none;
+      padding: 6px 14px;
+      border-radius: 999px;
+      border: 1px solid var(--line);
+      color: var(--accent);
+      font-weight: 600;
+      font-size: 0.9rem;
+    }
+    hr { border: 0; border-top: 1px solid var(--line); margin: 2.2rem 0; }
+    ul { padding-left: 1.25rem; }
+    li { margin-bottom: 0.45rem; }
+    a { color: var(--accent); }
+  </style>
+</head>
+<body>
+  <main>
+    <div class="lang-switch">
+      <a href="#vi">Tiếng Việt</a>
+      <a href="#en">English</a>
+    </div>
+
+    <section id="vi">
+      <h1>Chính sách quyền riêng tư — YourRefri</h1>
+      <p class="meta">
+        <strong>Cập nhật lần cuối:</strong> 2026-12-01<br />
+        <strong>Ứng dụng:</strong> YourRefri (<code>com.loitu.yourrefri</code>)<br />
+        <strong>Liên hệ:</strong> <a href="mailto:yamihoshi15@gmail.com">yamihoshi15@gmail.com</a>
+      </p>
+      <p>
+        YourRefri là người bạn đồng hành nhỏ trong căn bếp gia đình, giúp bạn theo dõi nguyên liệu trong tủ lạnh,
+        ưu tiên đồ nên dùng trước và gợi ý món ăn hằng ngày. Chúng tôi tôn trọng quyền riêng tư của gia đình bạn
+        và chỉ thu thập dữ liệu tối thiểu cần thiết để ứng dụng hoạt động ổn định.
+      </p>
+
+      <h2>1. Dữ liệu chỉ lưu trên thiết bị của bạn</h2>
+      <ul>
+        <li>Danh sách thực phẩm trong tủ lạnh, số lượng, ngăn bảo quản và hạn ước tính.</li>
+        <li>Công thức gia đình tự thêm, món yêu thích, lịch sử đã nấu và thực đơn tuần.</li>
+        <li>Các cài đặt cá nhân (chế độ ăn, giờ nhắc nhở, giao diện sáng/tối).</li>
+        <li>Tệp sao lưu JSON do bạn chủ động xuất và lưu tại vị trí bạn chọn.</li>
+      </ul>
+      <p>Ứng dụng <strong>không yêu cầu tạo tài khoản</strong> và <strong>không sử dụng mã nhận dạng quảng cáo (<code>AD_ID</code>)</strong>.</p>
+
+      <h2>2. Dữ liệu và dịch vụ bên thứ ba khi tính năng tương ứng hoạt động</h2>
+      <ul>
+        <li><strong>Ghi âm giọng nói thêm món (<code>RECORD_AUDIO</code>):</strong> Khi bạn chủ động chạm nút micro để đọc tên nguyên liệu, ứng dụng ưu tiên nhận dạng giọng nói trực tiếp trên máy (Android 13+). Nếu máy chưa có gói tiếng Việt offline và bản phát hành có bật Firebase AI Logic, đoạn âm thanh ngắn của lần đọc đó sẽ được gửi qua kết nối mã hóa HTTPS tới dịch vụ Google Firebase AI Logic (Gemini API) để chuyển thành văn bản tên món. Việc xử lý và lưu giữ dữ liệu phía nhà cung cấp tuân theo điều khoản dịch vụ Google Firebase / Gemini API tương ứng với gói cấu hình của ứng dụng. Bạn luôn có thể từ chối quyền micro và nhập món bằng lưới chạm hoặc bàn phím.</li>
+        <li><strong>Thời tiết công khai (<code>INTERNET</code>):</strong> Ứng dụng có thể gọi API thời tiết công khai Open-Meteo để gợi ý món phù hợp thời tiết. Yêu cầu mạng chuẩn có kèm địa chỉ IP kết nối; ứng dụng không truy cập vị trí GPS chính xác của bạn.</li>
+        <li><strong>Chẩn đoán lỗi, hiệu năng và thống kê cơ bản (Firebase Crashlytics, Firebase Performance, Firebase Analytics, Firebase Remote Config, App Check Play Integrity):</strong> Dùng để phát hiện sự cố crash, đo độ ổn định, bảo vệ kết nối AI khỏi lạm dụng và nhận cấu hình tính năng an toàn. Thu thập Advertising ID đã được tắt và gỡ quyền <code>AD_ID</code>, <code>ACCESS_ADSERVICES_AD_ID</code>, <code>ACCESS_ADSERVICES_ATTRIBUTION</code>.</li>
+      </ul>
+
+      <h2>3. Quyền ứng dụng sử dụng</h2>
+      <ul>
+        <li><strong>Micro (<code>RECORD_AUDIO</code>):</strong> Chỉ kích hoạt khi bạn chủ động bấm nút nói tên nguyên liệu.</li>
+        <li><strong>Thông báo (<code>POST_NOTIFICATIONS</code>) và Khởi động cùng máy (<code>RECEIVE_BOOT_COMPLETED</code>):</strong> Chỉ dùng để đặt lịch nhắc nhở cục bộ tối đa 1 lần mỗi ngày và tự đặt lại lịch nhắc sau khi khởi động lại điện thoại.</li>
+        <li><strong>Internet (<code>INTERNET</code>):</strong> Dùng cho gợi ý thời tiết, nhận dạng giọng nói dự phòng qua Firebase AI Logic và gửi báo cáo lỗi ẩn danh (khi bản phát hành có cấu hình Firebase).</li>
+      </ul>
+
+      <h2>4. Lưu trữ, sao lưu và quyền kiểm soát của bạn</h2>
+      <ul>
+        <li>Bạn có thể chỉnh sửa, xóa từng mục hoặc xóa toàn bộ dữ liệu ứng dụng bất kỳ lúc nào trong phần Cài đặt của Android.</li>
+        <li>Ứng dụng tắt sao lưu đám mây tự động của hệ thống (<code>android:allowBackup="false"</code>); bạn tự chủ động xuất/nhập bản sao lưu JSON khi cần chuyển máy.</li>
+      </ul>
+
+      <h2>5. Đối tượng người dùng</h2>
+      <p>YourRefri được thiết kế cho người trưởng thành (phụ huynh, người nội trợ từ 18 tuổi trở lên) và không chủ đích thu thập dữ liệu cá nhân của trẻ em dưới 13 tuổi.</p>
+    </section>
+
+    <hr />
+
+    <section id="en" lang="en">
+      <h1>Privacy Policy — YourRefri</h1>
+      <p class="meta">
+        <strong>Last updated:</strong> 2026-12-01<br />
+        <strong>App:</strong> YourRefri (<code>com.loitu.yourrefri</code>)<br />
+        <strong>Contact:</strong> <a href="mailto:yamihoshi15@gmail.com">yamihoshi15@gmail.com</a>
+      </p>
+      <p>
+        YourRefri is a local-first family kitchen assistant that helps you track fridge ingredients, prioritize items
+        to use soon, and get daily meal suggestions. We respect your privacy and minimize data collection to what is
+        strictly necessary for reliability and optional features.
+      </p>
+
+      <h2>1. Data Stored Locally on Your Device</h2>
+      <ul>
+        <li>Pantry inventory, quantities, storage compartments, and estimated shelf-life dates.</li>
+        <li>Custom family recipes, favorite recipes, cooking history, and weekly meal plans.</li>
+        <li>App preferences (dietary filters, reminder schedules, light/dark theme).</li>
+        <li>Manual JSON backup files exported by you to a location of your choice.</li>
+      </ul>
+      <p>YourRefri <strong>does not require an account</strong> and <strong>does not use the Advertising ID (<code>AD_ID</code>)</strong>.</p>
+
+      <h2>2. Optional Network Features &amp; Third-Party Services</h2>
+      <ul>
+        <li><strong>Voice Input (<code>RECORD_AUDIO</code>):</strong> When you tap the microphone button to speak ingredient names, YourRefri prioritizes on-device speech recognition (Android 13+). If an offline Vietnamese pack is unavailable and Firebase AI Logic is configured, the short audio clip is transmitted over HTTPS to Google Firebase AI Logic (Gemini API) to transcribe ingredient names. Processing and retention by Google are governed by the applicable Firebase / Gemini API terms for this app's configured tier. You can decline microphone permission at any time and use touch or keyboard input instead.</li>
+        <li><strong>Public Weather (<code>INTERNET</code>):</strong> YourRefri may fetch public weather data from Open-Meteo to contextualize meal suggestions. Standard network requests include your connection IP address; the app does not request precise GPS location.</li>
+        <li><strong>Diagnostics &amp; App Integrity (Firebase Crashlytics, Firebase Performance, Firebase Analytics, Firebase Remote Config, Play Integrity App Check):</strong> Used to detect crashes, monitor app stability, protect AI requests from abuse, and deliver safe remote configuration. Advertising ID collection is disabled and <code>AD_ID</code>, <code>ACCESS_ADSERVICES_AD_ID</code>, and <code>ACCESS_ADSERVICES_ATTRIBUTION</code> permissions are removed from the merged manifest.</li>
+      </ul>
+
+      <h2>3. Permissions Used</h2>
+      <ul>
+        <li><strong>Microphone (<code>RECORD_AUDIO</code>):</strong> Used only when you actively initiate voice ingredient entry.</li>
+        <li><strong>Notifications (<code>POST_NOTIFICATIONS</code>) &amp; Boot Completed (<code>RECEIVE_BOOT_COMPLETED</code>):</strong> Used only to deliver at most one daily local reminder and reschedule that reminder after device reboot.</li>
+        <li><strong>Internet (<code>INTERNET</code>):</strong> Used for public weather lookup, fallback cloud voice transcription, and crash/performance diagnostics when Firebase is enabled.</li>
+      </ul>
+
+      <h2>4. Data Retention &amp; Your Controls</h2>
+      <ul>
+        <li>You can edit or delete your local pantry data at any time inside the app or by clearing app storage in Android Settings.</li>
+        <li>Automatic Android cloud backup is disabled (<code>android:allowBackup="false"</code>); you stay in control via manual JSON export/import.</li>
+      </ul>
+
+      <h2>5. Target Audience</h2>
+      <p>YourRefri is intended for adults (18+, parents and household cooks) and is not directed to children under 13.</p>
+    </section>
+  </main>
+</body>
+</html>
