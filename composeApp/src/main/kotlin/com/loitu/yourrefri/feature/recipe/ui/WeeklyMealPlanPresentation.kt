@@ -1,6 +1,8 @@
 package com.loitu.yourrefri.feature.recipe.ui
 
+import com.loitu.yourrefri.feature.recipe.data.Measure
 import com.loitu.yourrefri.feature.recipe.logic.FamilyPreferenceTag
+import com.loitu.yourrefri.feature.recipe.logic.formatMeasuresVi
 
 // SHOPPING là tab "Đi chợ" (chỉ phần danh sách đi chợ của thực đơn tuần).
 enum class RecipeScreenMode { DAILY, WEEKLY, SHOPPING }
@@ -66,3 +68,17 @@ internal fun shoppingItemSubtitle(
     else ->
         "Dùng cho $mealCount bữa"
 }
+
+internal fun shoppingItemQuantitySubtitle(
+    measures: List<Measure>,
+    mealCount: Int,
+    availableQuantity: Int,
+    missingQuantity: Int,
+    isLunchPrep: Boolean = false,
+): String {
+    val base = shoppingItemSubtitle(mealCount, availableQuantity, missingQuantity, isLunchPrep)
+    val measureText = formatMeasuresVi(measures)
+    return if (measureText.isEmpty()) base else "Khoảng $measureText · $base"
+}
+
+internal fun servingsSummaryLabel(servings: Int): String = "Ước tính cho $servings người ăn"

@@ -6,6 +6,8 @@ import com.loitu.yourrefri.feature.recipe.data.WeeklyMealPlanRepository
 import com.loitu.yourrefri.feature.recipe.data.WeeklyMealPlanSettings
 import com.loitu.yourrefri.feature.recipe.logic.DietGoal
 import com.loitu.yourrefri.feature.recipe.logic.FamilyPreferenceTag
+import com.loitu.yourrefri.feature.recipe.logic.MAX_WEEKLY_SERVINGS
+import com.loitu.yourrefri.feature.recipe.logic.MIN_WEEKLY_SERVINGS
 import com.loitu.yourrefri.feature.recipe.logic.isValidWeeklySwapKey
 import com.loitu.yourrefri.feature.recipe.logic.FamilyTasteProfile
 import kotlinx.coroutines.CancellationException
@@ -133,6 +135,10 @@ class WeeklyMealPlanViewModel(
                 current.copy(uncheckedIds = unchecked)
             }
             is WeeklyMealPlanIntent.SetLunchMealPrep -> current.copy(includeLunchMealPrep = action.enabled)
+            is WeeklyMealPlanIntent.SetServings -> {
+                mutableState.value = current.copy(servings = action.count.coerceIn(MIN_WEEKLY_SERVINGS, MAX_WEEKLY_SERVINGS))
+                return
+            }
         }
         mutableState.value = next
         save(next)
@@ -175,7 +181,8 @@ class WeeklyMealPlanViewModel(
 
     private fun normalize(settings: WeeklyMealPlanSettings?): WeeklyMealPlanState {
         val weekStart = currentWeekStart()
-        if (settings == null) return WeeklyMealPlanState(isLoaded = true, weekStart = weekStart)
+        val currentServings = mutableState.value.servings
+        if (settings == null) return WeeklyMealPlanState(isLoaded = true, weekStart = weekStart, servings = currentServings)
         val normalized = rollWeeklyPlanSettings(settings, weekStart)
         val state = WeeklyMealPlanState(
             isLoaded = true,
@@ -187,6 +194,7 @@ class WeeklyMealPlanViewModel(
             swappedOffsets = normalized.swappedOffsets,
             uncheckedIds = normalized.uncheckedIds,
             includeLunchMealPrep = settings.includeLunchMealPrep,
+            servings = currentServings,
         )
         return state
     }
