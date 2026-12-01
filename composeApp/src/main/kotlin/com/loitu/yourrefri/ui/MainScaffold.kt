@@ -239,11 +239,18 @@ fun MainScaffold(
             )
         }
     } else null
+    val ingredientNames = remember(state.ingredients) {
+        state.ingredients.associate { it.id to it.nameVi }
+    }
     val globalShopping = if (globalWeeklyPlan != null) {
-        remember(globalWeeklyPlan, state, weeklyMealPlanState.preferences, weeklyMealPlanState.includeLunchMealPrep) {
+        remember(
+            globalWeeklyPlan, state, weeklyMealPlanState.preferences,
+            weeklyMealPlanState.includeLunchMealPrep, weeklyMealPlanState.servings,
+        ) {
             buildWeeklyShoppingList(
                 globalWeeklyPlan, state, weeklyMealPlanState.preferences,
                 includeLunchMealPrep = weeklyMealPlanState.includeLunchMealPrep,
+                servings = weeklyMealPlanState.servings,
             )
         }
     } else null
@@ -502,6 +509,7 @@ fun MainScaffold(
                                         weeklySwappedOffsets = weeklyMealPlanState.swappedOffsets,
                                         weeklyUncheckedIds = weeklyMealPlanState.uncheckedIds,
                                         weeklyIncludeLunchMealPrep = weeklyMealPlanState.includeLunchMealPrep,
+                                        weeklyServings = weeklyMealPlanState.servings,
                                         onWeeklyIncludeLunchMealPrepChange = { enabled ->
                                             onWeeklyMealPlanAction(WeeklyMealPlanAction.SetLunchMealPrep(enabled))
                                         },
@@ -612,6 +620,9 @@ fun MainScaffold(
                     onNavigate = { target -> if (target == RecipeScreenMode.SHOPPING) fullScreenRoute = AppRoute.Shopping },
                     includeLunchMealPrep = weeklyMealPlanState.includeLunchMealPrep,
                     onIncludeLunchMealPrepChange = { onWeeklyMealPlanAction(WeeklyMealPlanAction.SetLunchMealPrep(it)) },
+                    servings = weeklyMealPlanState.servings,
+                    onServingsChange = { onWeeklyMealPlanAction(WeeklyMealPlanAction.SetServings(it)) },
+                    ingredientNames = ingredientNames,
                 )
                 }
             }
@@ -629,6 +640,8 @@ fun MainScaffold(
                     shopping = globalShopping,
                     uncheckedIds = weeklyMealPlanState.uncheckedIds,
                     onToggleChecked = { id, checked -> onWeeklyMealPlanAction(WeeklyMealPlanAction.ToggleIngredient(id, checked)) },
+                    servings = weeklyMealPlanState.servings,
+                    onServingsChange = { onWeeklyMealPlanAction(WeeklyMealPlanAction.SetServings(it)) },
                     onStock = { ids ->
                         stockIngredients(ids)
                         shoppingQueuePinned = false

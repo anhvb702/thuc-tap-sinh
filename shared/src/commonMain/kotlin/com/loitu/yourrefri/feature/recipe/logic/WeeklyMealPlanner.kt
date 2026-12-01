@@ -3,6 +3,7 @@ package com.loitu.yourrefri.feature.recipe.logic
 import com.loitu.yourrefri.feature.pantry.data.Ingredient
 import com.loitu.yourrefri.feature.pantry.logic.PantryGridState
 import com.loitu.yourrefri.feature.pantry.logic.cellsOf
+import com.loitu.yourrefri.feature.recipe.data.Measure
 import com.loitu.yourrefri.feature.recipe.data.Recipe
 import com.loitu.yourrefri.feature.recipe.data.MealSlot
 import com.loitu.yourrefri.feature.recipe.data.MealSlotKey
@@ -10,6 +11,11 @@ import kotlinx.datetime.LocalDate
 import kotlinx.datetime.DatePeriod
 import kotlinx.datetime.plus
 import kotlinx.datetime.minus
+import kotlin.math.round
+
+const val DEFAULT_WEEKLY_SERVINGS = 2
+const val MIN_WEEKLY_SERVINGS = 1
+const val MAX_WEEKLY_SERVINGS = 20
 
 enum class DietGoal(val labelVi: String) {
     BALANCED("Cân bằng gia đình"), LIGHT("Thanh đạm · Nhiều rau"),
@@ -49,7 +55,84 @@ data class ShoppingListItem(
     val alreadyInPantry: Boolean,
     val availableQuantity: Int = if (alreadyInPantry) mealCount else 0,
     val missingQuantity: Int = if (alreadyInPantry) 0 else mealCount,
+    val totalMeasures: List<Measure> = emptyList(),
 )
+
+fun parseServingsInput(raw: String, fallback: Int = DEFAULT_WEEKLY_SERVINGS): Int {
+    val parsed = raw.trim().toIntOrNull() ?: return fallback
+    if (parsed < MIN_WEEKLY_SERVINGS) return fallback
+    return parsed.coerceAtMost(MAX_WEEKLY_SERVINGS)
+}
+
+fun scaleMeasure(measure: Measure, recipeServings: Int, targetServings: Int): Measure {
+    val base = recipeServings.coerceAtLeast(1).toDouble()
+    val target = targetServings.coerceIn(MIN_WEEKLY_SERVINGS, MAX_WEEKLY_SERVINGS).toDouble()
+    return measure.copy(amount = measure.amount * target / base)
+}
+
+fun aggregateMeasures(measures: List<Measure>): List<Measure> {
+    if (measures.isEmpty()) return emptyList()
+    val totals = linkedMapOf<String, Double>()
+    val displayUnits = mutableMapOf<String, String>()
+    measures.forEach { measure ->
+        val trimmed = measure.unit.trim()
+        val lower = trimmed.lowercase()
+        val (key, scaledAmount, display) = when (lower) {
+            "kg" -> Triple("g", measure.amount * 1000.0, "g")
+            "l", "lít" -> Triple("ml", measure.amount * 1000.0, "ml")
+            else -> Triple(lower, measure.amount, trimmed)
+        }
+        totals[key] = (totals[key] ?: 0.0) + scaledAmount
+        displayUnits.putIfAbsent(key, display)
+    }
+    return totals.map { (key, rawSum) ->
+        val sum = round(rawSum * 1000.0) / 1000.0
+        when {
+            key == "g" && sum >= 1000.0 -> Measure(sum / 1000.0, "kg")
+            key == "ml" && sum >= 1000.0 -> Measure(sum / 1000.0, "lít")
+            else -> Measure(sum, displayUnits.getValue(key))
+        }
+    }
+}
+
+fun formatMeasureVi(measure: Measure): String {
+    val unitLower = measure.unit.trim().lowercase()
+    val numberText = when (unitLower) {
+        "g", "ml" -> round(measure.amount).toLong().coerceAtLeast(1L).toString()
+        "kg", "l", "lít" -> {
+            val rounded = round(measure.amount * 100.0) / 100.0
+            if (rounded == rounded.toLong().toDouble()) {
+                rounded.toLong().toString()
+            } else {
+                rounded.toString().trimEnd('0').trimEnd('.').replace('.', ',')
+            }
+        }
+        else -> {
+            val rounded = (round(measure.amount * 10.0) / 10.0).coerceAtLeast(0.1)
+            if (rounded == rounded.toLong().toDouble()) {
+                rounded.toLong().toString()
+            } else {
+                rounded.toString().replace('.', ',')
+            }
+        }
+    }
+    return "$numberText ${measure.unit}"
+}
+
+fun formatMeasuresVi(measures: List<Measure>): String =
+    measures.joinToString(" + ") { formatMeasureVi(it) }
+
+fun dishMeasuresSummaryVi(
+    recipe: Recipe,
+    targetServings: Int = DEFAULT_WEEKLY_SERVINGS,
+    ingredientNames: Map<String, String> = emptyMap(),
+): String = recipe.required.mapNotNull { slot ->
+    val id = slot.anyOf.firstOrNull() ?: return@mapNotNull null
+    val measure = slot.measures[id] ?: return@mapNotNull null
+    val scaled = aggregateMeasures(listOf(scaleMeasure(measure, recipe.servings, targetServings)))
+    val formatted = formatMeasuresVi(scaled)
+    if (formatted.isEmpty()) null else "${ingredientNames[id] ?: id} $formatted"
+}.joinToString(" · ")
 
 private val days = listOf("Thứ 2", "Thứ 3", "Thứ 4", "Thứ 5", "Thứ 6", "Thứ 7", "Chủ nhật")
 private val lightIds = setOf("rau-muong", "rau-ngot", "cai-ngot", "xa-lach", "bi-xanh", "dau-phu", "nam", "ca-basa", "ca-hoi")
@@ -228,11 +311,14 @@ fun buildWeeklyShoppingList(
     includeLunchMealPrep: Boolean = false,
     disabledMeals: List<MealSlotKey> = emptyList(),
     weekStart: LocalDate = state.today.minus(DatePeriod(days = state.today.dayOfWeek.ordinal)),
+    servings: Int = DEFAULT_WEEKLY_SERVINGS,
 ): List<ShoppingListItem> {
     val preferredIds = preferences.flatMapTo(HashSet()) { it.ingredientIds() }
     val counts = linkedMapOf<String, Int>()
+    val measuresById = linkedMapOf<String, MutableList<Measure>>()
     val hasSeparateLunchDishes = plan.any { it.lunchRecipe != null }
     val portionMultiplier = if (includeLunchMealPrep && !hasSeparateLunchDishes) 2 else 1
+    val safeServings = servings.coerceIn(MIN_WEEKLY_SERVINGS, MAX_WEEKLY_SERVINGS)
     val disabled = disabledMeals.toSet()
     plan.forEach { meal ->
         if (MealSlotKey(weekStart.plus(DatePeriod(days = meal.dayIndex)), meal.mealSlot) in disabled) return@forEach
@@ -242,6 +328,12 @@ fun buildWeeklyShoppingList(
                     ?: slot.anyOf.firstOrNull { it in preferredIds }
                     ?: slot.anyOf.first()
                 counts[selected] = (counts[selected] ?: 0) + portionMultiplier
+                slot.measures[selected]?.let { baseMeasure ->
+                    val scaled = scaleMeasure(baseMeasure, dish.servings, safeServings)
+                    measuresById.getOrPut(selected) { mutableListOf() } += scaled.copy(
+                        amount = scaled.amount * portionMultiplier,
+                    )
+                }
             }
         }
     }
@@ -258,6 +350,7 @@ fun buildWeeklyShoppingList(
                 alreadyInPantry = have,
                 availableQuantity = currentQty,
                 missingQuantity = missingQty,
+                totalMeasures = aggregateMeasures(measuresById[id].orEmpty()),
             )
         }
     }.sortedWith(compareBy<ShoppingListItem> { it.alreadyInPantry && it.missingQuantity == 0 }.thenBy { order[it.ingredient.id] ?: Int.MAX_VALUE })

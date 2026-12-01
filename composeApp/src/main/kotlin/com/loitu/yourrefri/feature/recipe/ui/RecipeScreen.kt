@@ -57,6 +57,7 @@ fun RecipeScreen(
     weeklySwappedOffsets: Map<Int, Int>? = null, onWeeklySwappedOffsetsChange: ((Map<Int, Int>) -> Unit)? = null,
     weeklyUncheckedIds: Set<String>? = null, onWeeklyUncheckedIdsChange: ((Set<String>) -> Unit)? = null,
     weeklyIncludeLunchMealPrep: Boolean? = null, onWeeklyIncludeLunchMealPrepChange: ((Boolean) -> Unit)? = null,
+    weeklyServings: Int? = null,
     onWeeklyAction: ((WeeklyMealPlanAction) -> Unit)? = null, onModeChange: ((RecipeScreenMode) -> Unit)? = null,
     onOpenRecipe: ((String) -> Unit)? = null, modifier: Modifier = Modifier, favoriteIds: Set<String> = emptySet(),
     onToggleFavorite: (String) -> Unit = {}, onOpenHandsFree: ((String) -> Unit)? = null, todayIndexOverride: Int? = null,
@@ -189,8 +190,17 @@ fun RecipeScreen(
             separateLunchAndDinner = weeklyIncludeLunchMealPrep ?: false,
         )
     }
-    val shopping = remember(weeklyPlan, state, preferences, weeklyIncludeLunchMealPrep) {
-        buildWeeklyShoppingList(weeklyPlan, state, preferences, includeLunchMealPrep = weeklyIncludeLunchMealPrep ?: LUNCH_MEAL_PREP_ENABLED)
+    val ingredientNames = remember(state.ingredients) {
+        state.ingredients.associate { it.id to it.nameVi }
+    }
+    var servingsLocal by remember { mutableStateOf(com.loitu.yourrefri.feature.recipe.logic.DEFAULT_WEEKLY_SERVINGS) }
+    val servings = weeklyServings ?: servingsLocal
+    val shopping = remember(weeklyPlan, state, preferences, weeklyIncludeLunchMealPrep, servings) {
+        buildWeeklyShoppingList(
+            weeklyPlan, state, preferences,
+            includeLunchMealPrep = weeklyIncludeLunchMealPrep ?: LUNCH_MEAL_PREP_ENABLED,
+            servings = servings,
+        )
     }
     val pageScroll = rememberScrollState()
     val scrollScope = rememberCoroutineScope()
@@ -241,6 +251,12 @@ fun RecipeScreen(
                     onWeeklyAction?.invoke(WeeklyMealPlanAction.SetLunchMealPrep(enabled))
                         ?: onWeeklyIncludeLunchMealPrepChange?.invoke(enabled)
                 },
+                servings = servings,
+                onServingsChange = { count ->
+                    servingsLocal = count
+                    onWeeklyAction?.invoke(WeeklyMealPlanAction.SetServings(count))
+                },
+                ingredientNames = ingredientNames,
                 onNavigate = { next -> updateMode(next); scrollScope.launch { pageScroll.scrollTo(0) } },
             )
             RecipeScreenMode.SHOPPING -> WeeklyShoppingSection(
@@ -252,6 +268,11 @@ fun RecipeScreen(
                     onWeeklyAction?.invoke(WeeklyMealPlanAction.ToggleIngredient(id, checked)) ?: onWeeklyUncheckedIdsChange?.invoke(next)
                 },
                 onStock = onStockIngredients,
+                servings = servings,
+                onServingsChange = { count ->
+                    servingsLocal = count
+                    onWeeklyAction?.invoke(WeeklyMealPlanAction.SetServings(count))
+                },
             )
             RecipeScreenMode.DAILY -> Unit
         }
