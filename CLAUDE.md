@@ -9,8 +9,8 @@ App Kotlin Multiplatform (Compose Multiplatform), Android trước. Màn chính 
 `applicationId`: `com.loitu.yourrefri`.
 
 ## Ràng buộc cứng
-- Dữ liệu chỉ nằm trên máy (SQLDelight). Không tài khoản, không backend, không analytics/crash SDK bên thứ ba.
-- Mọi tính năng chạy đầy đủ offline; không phụ thuộc dịch vụ ngoài.
+- Dữ liệu tủ lạnh, công thức gia đình và lịch sử nấu chỉ nằm trên máy (SQLDelight), không yêu cầu tài khoản. Firebase (Analytics, Crashlytics, Performance, Remote Config, AI Logic/App Check) chỉ kích hoạt khi có `google-services.json` và phải được khai báo đầy đủ trong Privacy Policy & Data Safety (Q29).
+- Các tính năng cốt lõi (tủ lạnh, gợi ý 3 món, thực đơn, sao lưu JSON) chạy đầy đủ offline; các tính năng bổ trợ mạng (thời tiết Open-Meteo, nhận dạng giọng nói cloud qua Gemini) luôn có đường lui offline.
 - Hạn dùng luôn ghi là "ước tính". Không khẳng định an toàn thực phẩm.
 - Không tạo file ngoài danh sách cần thiết nếu chưa hỏi người dùng.
 
@@ -70,7 +70,7 @@ Chạy trong PowerShell ở gốc repo, sau khi đặt `JAVA_HOME` (JDK 21) và 
 
 ## Môi trường (Windows)
 - Đường dẫn JDK 21 và Android SDK khác nhau theo máy (ví dụ `C:\Setups\JavaJDK\jdk-21.0.9` và `C:\Users\anhvb2\AppData\Local\Android\Sdk`; máy khác dùng `E:\Dev\Java\jdk-21.0.13+9` và `E:\Dev\Android\Sdk`). Kiểm `JAVA_HOME`, `ANDROID_HOME` trước khi build.
-- Toolchain giữ nguyên theo `DECISIONS.md`: Gradle 8.5, AGP 8.3.2, compile/target SDK 34, minSdk 24, Kotlin 2.2.20, Compose Multiplatform 1.7.3. Không nâng phiên bản.
+- Toolchain theo `DECISIONS.md` (Q29): Gradle 8.13, AGP 8.11.1, compileSdk 36, targetSdk 36, minSdk 24, Kotlin 2.2.20, Compose Multiplatform 1.7.3.
 - Máy Windows sau proxy/CA riêng: đặt `systemProp.javax.net.ssl.trustStoreType=WINDOWS-ROOT` trong `%USERPROFILE%\.gradle\gradle.properties`, không đặt trong file dự án.
 - Chỉ build Android cục bộ.
 - File tải về đặt trong `downloads\` (mỗi lần một thư mục con riêng, đã `.gitignore`), hỏi người dùng trước khi tải.

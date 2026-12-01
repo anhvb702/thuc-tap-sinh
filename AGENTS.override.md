@@ -11,8 +11,8 @@ YourRefri KHÔNG PHẢI là phần mềm quản lý kho hàng thu nhỏ. YourRef
 - Không bắt người dùng dành thêm thời gian chăm sóc ứng dụng. Thao tác 1–2 chạm, có nút `+`/`-` số lượng, không bắt gõ chữ dài dòng.
 
 ## Ràng buộc cứng
-- Dữ liệu chỉ trên máy (SQLDelight). Không tài khoản, backend, analytics hay crash SDK.
-- Mọi tính năng chạy đầy đủ offline. Có phương án sao lưu JSON về máy.
+- Dữ liệu tủ lạnh chỉ trên máy (SQLDelight), không tài khoản. Firebase chỉ kích hoạt khi có `google-services.json` và khai báo đầy đủ trong Privacy Policy & Data Safety (Q29).
+- Các tính năng cốt lõi chạy đầy đủ offline; tính năng bổ trợ mạng (Open-Meteo, Gemini voice) có đường lui offline. Có phương án sao lưu JSON về máy.
 - Hạn dùng luôn ghi "ước tính"; không khẳng định an toàn thực phẩm. Đồ quá hạn hiển thị: "kiểm tra lại xem còn dùng được không".
 - Không tạo file ngoài danh sách cần thiết hoặc merge khi chưa hỏi người dùng.
 - Không đọc hay in nội dung `.env*`, keystore, `local.properties`, file service account.

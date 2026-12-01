@@ -118,9 +118,17 @@ Nguồn chung: người dùng trả lời "theo bạn hết" cho các đề xu�
 | Q2 | R0: chỉ lọc nguyên liệu chính, thêm dòng cảnh báo rằng nước mắm, mắm tôm, dầu hào, bột nêm có thể chứa thành phần người dùng không muốn, và khuyên đọc nhãn nếu dị ứng. Thẻ dị nguyên để sau. Không dùng "an toàn", "không chứa", "đảm bảo". |
 | Q3 | Khối lượng và thể tích: người dùng nhập tay, không trừ tự động. Đơn vị đếm (quả, bó, khay): trừ theo khẩu phần công thức quy đổi sang đơn vị của mục. Cần danh sách khẩu phần mặc định do người dùng duyệt. |
 | Q4 | **Ngoại lệ thử nghiệm:** tải gói nhận dạng tiếng Việt từ hệ thống để thử. Ràng buộc "chạy đầy đủ offline, không phụ thuộc dịch vụ ngoài" tạm không áp dụng cho riêng tính năng giọng nói trong giai đoạn thử. Nếu thử cho kết quả tốt thì giữ có điều kiện; nếu không thì quay về cách ẩn nút khi chưa có gói. Ngoại lệ này chưa đổi `CLAUDE.md`. |
-| Q5 | Chỉ dùng nội bộ (cài APK), chưa phát hành Google Play. Nâng targetSdk, dùng AAB và khóa ký để sau. |
+| Q5 | ~~Chỉ dùng nội bộ (cài APK), chưa phát hành Google Play. Nâng targetSdk, dùng AAB và khóa ký để sau.~~ **Đã bị thay bởi Q29 (2026-12-01).** |
 | Q6 | Số liệu hạn bảo quản, `freezerShelfDays` và công thức mới cần người có kiến thức an toàn thực phẩm hoặc dinh dưỡng duyệt. Nếu chưa có người duyệt thì hoãn R3-02. |
 | Q7 | Làm R0–R2, dừng để người dùng thật thử, rồi quyết định tiếp. Thời gian và số người làm chưa xác định. |
 | Q8 | Mỗi loại nhắc (ngày thường, rã đông, Chủ Nhật) có công tắc riêng; vẫn tối đa 1 thông báo mỗi ngày. |
 | Q9 | Giữ sao lưu JSON không mã hóa; thêm cảnh báo khi xuất file. |
 | Q10 | **Để sau (backlog):** chia sẻ danh sách đi chợ qua Zalo từ điện thoại. Làm khi tủ lạnh và đi chợ đã ổn định và khi có thể gửi trực tiếp từ điện thoại. |
+
+### Quyết định 2026-12-01 (Chuẩn bị phát hành Google Play — Q29)
+
+Nguồn: người dùng phê duyệt kế hoạch `.agents/pipeline/02_plan_packet.md` (D1, D2a, D3) ngày 2026-12-01.
+
+| # | Quyết định |
+|---|---|
+| Q29 | Mở khóa phát hành Google Play (thay dòng 29 toolchain cũ và Q5 ngày 2026-11-18): nâng AGP lên `8.11.1`, Gradle wrapper lên `8.13`, `compileSdk = 36`, `targetSdk = 36`, bật R8 + `shrinkResources`, cấu hình `signingConfigs.release` (đọc từ Gradle property / env, không đọc `local.properties`), hỗ trợ `SplashScreen` API & `enableEdgeToEdge()`, build `.aab` trên CI. Giữ hành vi Firebase hiện tại (chỉ kích hoạt khi có `google-services.json`, dữ liệu tủ lạnh vẫn chỉ lưu trên máy) và khai báo trung thực toàn bộ trong Privacy Policy & Data Safety (`docs/play-store/`). |
