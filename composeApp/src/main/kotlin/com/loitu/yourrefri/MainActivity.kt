@@ -11,9 +11,11 @@ import com.google.firebase.appcheck.AppCheckProviderFactory
 import com.google.firebase.appcheck.FirebaseAppCheck
 import com.google.firebase.appcheck.playintegrity.PlayIntegrityAppCheckProviderFactory
 import androidx.activity.ComponentActivity
+import androidx.activity.enableEdgeToEdge
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -50,6 +52,8 @@ import com.loitu.yourrefri.ui.DatabaseTooNewNotice
 import com.loitu.yourrefri.ui.MainScaffold
 import com.loitu.yourrefri.ui.MainScaffoldCollectionBinding
 import com.loitu.yourrefri.ui.MainScaffoldSettingsBinding
+import com.loitu.yourrefri.ui.systemBarStyleSpec
+import com.loitu.yourrefri.ui.toSystemBarStyle
 import com.loitu.yourrefri.ui.theme.ThemePrefs
 import com.loitu.yourrefri.ui.theme.YourRefriTheme
 import com.loitu.yourrefri.navigation.DeepLinkRequest
@@ -71,7 +75,9 @@ class MainActivity : ComponentActivity() {
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
+        installSplashScreen()
         super.onCreate(savedInstanceState)
+        enableEdgeToEdge()
         installAppCheck(applicationContext)
         AppRemoteConfig.initializeAndFetchAsync(applicationContext, (applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE) != 0)
         runCatching { prefetchVietnameseVoicePack(applicationContext) }
@@ -88,13 +94,17 @@ class MainActivity : ComponentActivity() {
         setContent {
             val context = LocalContext.current
             if (appContainer == null) {
-                YourRefriTheme(darkTheme = ThemePrefs.read(context).isDark(isSystemInDarkTheme())) {
+                val darkTheme = ThemePrefs.read(context).isDark(isSystemInDarkTheme())
+                SyncSystemBars(darkTheme)
+                YourRefriTheme(darkTheme = darkTheme) {
                     DatabaseTooNewNotice()
                 }
             } else {
                 val settingsViewModel: SettingsViewModel = viewModel(factory = remember(appContainer) { appContainer.settingsViewModelFactory() })
                 val settingsState by settingsViewModel.state.collectAsState()
-                YourRefriTheme(darkTheme = settingsState.themeMode.isDark(isSystemInDarkTheme())) {
+                val darkTheme = settingsState.themeMode.isDark(isSystemInDarkTheme())
+                SyncSystemBars(darkTheme)
+                YourRefriTheme(darkTheme = darkTheme) {
                     CompositionLocalProvider(
                         LocalWeekdayReminderSettings provides WeekdayReminderSettings(
                             weekdayTime = settingsState.weekdayTime,
@@ -105,6 +115,15 @@ class MainActivity : ComponentActivity() {
                     }
                 }
             }
+        }
+    }
+
+    @Composable
+    private fun SyncSystemBars(darkTheme: Boolean) {
+        DisposableEffect(darkTheme) {
+            val barStyle = systemBarStyleSpec(darkTheme).toSystemBarStyle()
+            enableEdgeToEdge(statusBarStyle = barStyle, navigationBarStyle = barStyle)
+            onDispose {}
         }
     }
 }
