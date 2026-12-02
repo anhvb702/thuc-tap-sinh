@@ -46,6 +46,29 @@ class AppNavStateTest {
         assertNull(AppNavReducer.popBack(next).fullScreenRoute)
     }
 
+    @Test fun diningRouteKeepsTabAndOpensDialog() {
+        val from = state(NavTab.PANTRY, expanded = true).copy(fullScreenRoute = AppRoute.WeeklyPlan)
+        val next = AppNavReducer.reduce(from, AppRoute.Dining)
+        assertEquals(NavTab.PANTRY, next.tab)
+        assertNull(next.fullScreenRoute)
+        assertFalse(next.shoppingQueueExpanded)
+        assertTrue(next.diningDialogOpen)
+        assertTrue(AppNavReducer.hasBackTarget(next))
+    }
+
+    @Test fun closeDiningClosesDialog() {
+        val open = AppNavReducer.reduce(state(), AppRoute.Dining)
+        assertFalse(AppNavReducer.closeDining(open).diningDialogOpen)
+    }
+
+    @Test fun popBackClosesDiningFirst() {
+        val from = state(NavTab.RECIPES, expanded = true).copy(diningDialogOpen = true, fullScreenRoute = AppRoute.WeeklyPlan)
+        val next = AppNavReducer.popBack(from)
+        assertFalse(next.diningDialogOpen)
+        assertTrue(next.shoppingQueueExpanded)
+        assertEquals(AppRoute.WeeklyPlan, next.fullScreenRoute)
+    }
+
     @Test fun popBackWithNothingOpenIsNoop() {
         val s = state(NavTab.PANTRY)
         assertEquals(s, AppNavReducer.popBack(s))

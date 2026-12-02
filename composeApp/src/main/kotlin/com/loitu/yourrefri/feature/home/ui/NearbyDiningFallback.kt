@@ -5,20 +5,37 @@ import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.Dialog
+import com.loitu.yourrefri.ui.theme.AppIcons
 import com.loitu.yourrefri.ui.theme.AppTheme
 
 internal const val DEFAULT_NEARBY_DINING_QUERY = "quán cơm gia đình ngon gần đây"
@@ -64,6 +81,128 @@ internal fun openNearbyDiningMaps(context: Context, query: String = DEFAULT_NEAR
     }
 }
 
+/** Nhãn lọc quán ăn; chọn nhiều nhãn cùng lúc, thứ tự ghép theo thứ tự khai báo. */
+enum class DiningFilterTag(val labelVi: String, val queryToken: String) {
+    FAMILY_RICE("Cơm gia đình", "cơm gia đình"),
+    NOODLES("Phở / Bún", "phở bún"),
+    HOTPOT_BBQ("Lẩu / Nướng", "lẩu nướng"),
+    VEGETARIAN("Đồ chay", "đồ chay"),
+    BUDGET("Bình dân", "bình dân"),
+    KID_FRIENDLY("Cho trẻ em", "có chỗ cho trẻ em"),
+    LIGHT_OIL("Ít dầu mỡ", "ít dầu mỡ"),
+    LATE_NIGHT("Mở muộn", "mở muộn"),
+}
+
+internal fun composeNearbyDiningQuery(selected: Set<DiningFilterTag>): String {
+    if (selected.isEmpty()) return DEFAULT_NEARBY_DINING_QUERY
+    val tokens = DiningFilterTag.entries.filter { it in selected }.joinToString(" ") { it.queryToken }
+    return "quán $tokens gần đây"
+}
+
+/** Lối vào "Ăn ngoài" dạng thẻ gợi ý khi tủ trống hoặc chưa nấu được món nào. */
+internal fun shouldShowNearbyDiningEntry(pantryHaveCount: Int, cookableRecipeCount: Int): Boolean =
+    pantryHaveCount == 0 || cookableRecipeCount == 0
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+internal fun NearbyDiningFilterDialog(
+    initialSelected: Set<DiningFilterTag>,
+    onSearch: (String) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    val colors = AppTheme.colors
+    var selected by remember { mutableStateOf(initialSelected) }
+    Dialog(onDismissRequest = onDismiss) {
+        Surface(
+            shape = RoundedCornerShape(24.dp),
+            color = colors.surface,
+            shadowElevation = 10.dp,
+        ) {
+            Column {
+                Row(
+                    modifier = Modifier.fillMaxWidth().background(colors.primarySoft).padding(start = 20.dp, end = 4.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(
+                        "Hôm nay ăn ngoài?",
+                        style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                        color = colors.text,
+                        modifier = Modifier.weight(1f),
+                    )
+                    IconButton(onClick = onDismiss, modifier = Modifier.size(48.dp)) {
+                        Icon(AppIcons.Close, contentDescription = "Đóng", tint = colors.text)
+                    }
+                }
+                Column(
+                    modifier = Modifier.padding(20.dp),
+                    verticalArrangement = Arrangement.spacedBy(16.dp),
+                ) {
+                    FlowRow(
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        DiningFilterTag.entries.forEach { tag ->
+                            val on = tag in selected
+                            Surface(
+                                onClick = { selected = if (on) selected - tag else selected + tag },
+                                shape = RoundedCornerShape(50),
+                                color = if (on) colors.primarySoft else colors.surface,
+                                border = if (on) BorderStroke(1.5.dp, colors.primary) else BorderStroke(1.dp, colors.line),
+                                modifier = Modifier.heightIn(min = 40.dp),
+                            ) {
+                                Box(Modifier.padding(horizontal = 14.dp), contentAlignment = Alignment.Center) {
+                                    Text(
+                                        text = if (on) "✓ ${tag.labelVi}" else tag.labelVi,
+                                        color = if (on) colors.accentText else colors.text,
+                                        fontWeight = if (on) FontWeight.Bold else FontWeight.Normal,
+                                        style = MaterialTheme.typography.bodyMedium,
+                                    )
+                                }
+                            }
+                        }
+                    }
+                    Button(
+                        onClick = { onSearch(composeNearbyDiningQuery(selected)) },
+                        modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+                        shape = RoundedCornerShape(16.dp),
+                        colors = ButtonDefaults.buttonColors(containerColor = colors.primary, contentColor = colors.onPrimary),
+                    ) {
+                        Text(NEARBY_DINING_CTA)
+                    }
+                }
+            }
+        }
+    }
+}
+
+/** Nút gọn "Ăn ngoài" luôn hiện trên Trang chủ. */
+@Composable
+internal fun DiningShortcutRow(onClick: () -> Unit, modifier: Modifier = Modifier) {
+    val colors = AppTheme.colors
+    Surface(
+        onClick = onClick,
+        modifier = modifier.fillMaxWidth().heightIn(min = 48.dp),
+        shape = RoundedCornerShape(16.dp),
+        color = colors.surface,
+        border = BorderStroke(1.dp, colors.line),
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = 14.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Icon(AppIcons.Utensils, contentDescription = null, tint = colors.accentText, modifier = Modifier.size(22.dp))
+            Text(
+                "Ăn ngoài",
+                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                color = colors.text,
+                modifier = Modifier.weight(1f),
+            )
+            Icon(AppIcons.Chevron, contentDescription = null, tint = colors.muted, modifier = Modifier.size(20.dp))
+        }
+    }
+}
+
 @Composable
 internal fun NearbyDiningFallbackCard(
     pantryHaveCount: Int,
@@ -72,6 +211,7 @@ internal fun NearbyDiningFallbackCard(
 ) {
     val colors = AppTheme.colors
     Surface(
+        onClick = onFindNearby,
         modifier = modifier.fillMaxWidth(),
         shape = RoundedCornerShape(20.dp),
         color = colors.surface,
@@ -85,11 +225,6 @@ internal fun NearbyDiningFallbackCard(
                 text = nearbyDiningTitle(pantryHaveCount),
                 style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
                 color = colors.text,
-            )
-            Text(
-                text = NEARBY_DINING_SUBTITLE,
-                style = MaterialTheme.typography.bodyMedium,
-                color = colors.muted,
             )
             OutlinedButton(
                 onClick = onFindNearby,

@@ -33,6 +33,15 @@ class ShoppingQueueOverlayTest {
         assertEquals(emptyList<String>(), shoppingQueueRemainingIds(listOf("a", "b"), setOf("a", "b")))
     }
 
+    @Test
+    fun `badge text - empty at zero, number up to 9, capped at 9 plus`() {
+        assertEquals("", shoppingQueueBadgeText(0))
+        assertEquals("4", shoppingQueueBadgeText(4))
+        assertEquals("9", shoppingQueueBadgeText(9))
+        assertEquals("9+", shoppingQueueBadgeText(10))
+        assertEquals("9+", shoppingQueueBadgeText(12))
+    }
+
     // shouldShowShoppingQueuePill visibility matrix
 
     @Test
@@ -222,5 +231,10 @@ class ShoppingQueueOverlayTest {
         val items = listOf(item("a", false, 2), item("c", true, 1))
         assertEquals(listOf("a", "a"), shoppingQueueStockIds(items, setOf("a")))
         assertEquals(listOf("a", "a", "c"), shoppingQueueStockIds(items, emptySet()))
+    }
+
+    @Test
+    fun `weekly shopping title is minimal`() {
+        assertEquals("Tuần này", com.loitu.yourrefri.feature.recipe.ui.WEEKLY_SHOPPING_TITLE)
     }
 }

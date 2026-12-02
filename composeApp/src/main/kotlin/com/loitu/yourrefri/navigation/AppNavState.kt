@@ -9,12 +9,18 @@ data class AppNavState(
     val fullScreenRoute: AppRoute? = null,
     val shoppingQueuePinned: Boolean = false,
     val shoppingQueueExpanded: Boolean = false,
+    val diningDialogOpen: Boolean = false,
 )
 
 /** Lưu tab và ghim/mở hộp qua xoay màn hình; màn toàn màn hình không lưu (như trước đây). */
 val AppNavStateSaver = listSaver<AppNavState, Any>(
-    save = { listOf(it.tab.name, it.shoppingQueuePinned, it.shoppingQueueExpanded) },
-    restore = { AppNavState(NavTab.valueOf(it[0] as String), null, it[1] as Boolean, it[2] as Boolean) },
+    save = { listOf(it.tab.name, it.shoppingQueuePinned, it.shoppingQueueExpanded, it.diningDialogOpen) },
+    restore = {
+        AppNavState(
+            NavTab.valueOf(it[0] as String), null, it[1] as Boolean, it[2] as Boolean,
+            diningDialogOpen = it.getOrNull(3) as? Boolean ?: false,
+        )
+    },
 )
 
 /** Mọi thay đổi điều hướng đi qua đây; MainScaffold chỉ đọc state, không gán trực tiếp. */
@@ -35,13 +41,19 @@ object AppNavReducer {
             fullScreenRoute = null,
             shoppingQueuePinned = true,
             shoppingQueueExpanded = true,
+            diningDialogOpen = false,
+        )
+        AppRoute.Dining -> state.copy(
+            fullScreenRoute = null,
+            shoppingQueueExpanded = false,
+            diningDialogOpen = true,
         )
         AppRoute.CookHistory, is AppRoute.HandsFreeCook -> state.copy(fullScreenRoute = null, shoppingQueueExpanded = false)
         is AppRoute.RecipeDetail -> selectTab(state, NavTab.RECIPES)
     }
 
     fun selectTab(state: AppNavState, tab: NavTab): AppNavState =
-        state.copy(tab = tab, fullScreenRoute = null, shoppingQueueExpanded = false)
+        state.copy(tab = tab, fullScreenRoute = null, shoppingQueueExpanded = false, diningDialogOpen = false)
 
     fun closeFullScreen(state: AppNavState): AppNavState = state.copy(fullScreenRoute = null)
 
@@ -54,10 +66,14 @@ object AppNavReducer {
     fun afterStock(state: AppNavState, anythingLeft: Boolean): AppNavState =
         state.copy(shoppingQueueExpanded = false, shoppingQueuePinned = anythingLeft && state.shoppingQueuePinned)
 
-    fun hasBackTarget(state: AppNavState): Boolean = state.shoppingQueueExpanded || state.fullScreenRoute != null
+    fun closeDining(state: AppNavState): AppNavState = state.copy(diningDialogOpen = false)
 
-    /** Quay lại: thu hộp nổi trước, rồi mới đóng màn toàn màn hình; giữ nguyên tab. */
+    fun hasBackTarget(state: AppNavState): Boolean =
+        state.diningDialogOpen || state.shoppingQueueExpanded || state.fullScreenRoute != null
+
+    /** Quay lại: đóng hộp ăn ngoài, thu hộp nổi trước, rồi mới đóng màn toàn màn hình; giữ nguyên tab. */
     fun popBack(state: AppNavState): AppNavState = when {
+        state.diningDialogOpen -> state.copy(diningDialogOpen = false)
         state.shoppingQueueExpanded -> state.copy(shoppingQueueExpanded = false)
         state.fullScreenRoute != null -> state.copy(fullScreenRoute = null)
         else -> state

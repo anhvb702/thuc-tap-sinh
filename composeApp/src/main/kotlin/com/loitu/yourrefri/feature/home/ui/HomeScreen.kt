@@ -26,10 +26,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import com.loitu.yourrefri.feature.cooklog.ui.CookHistoryCopy
-import kotlinx.datetime.DayOfWeek
 import com.loitu.yourrefri.feature.home.presentation.HomeEffect
 import com.loitu.yourrefri.feature.home.presentation.HomeIntent
 import com.loitu.yourrefri.feature.home.presentation.HomeViewModel
@@ -47,6 +45,7 @@ import com.loitu.yourrefri.feature.recipe.ui.RandomRecipeCopy
 import com.loitu.yourrefri.feature.recipe.ui.RandomWheelDialog
 import com.loitu.yourrefri.feature.recipe.ui.ShortcutCard
 import com.loitu.yourrefri.feature.recipe.ui.randomWheelPool
+import com.loitu.yourrefri.ui.LocalFloatingBarInset
 import com.loitu.yourrefri.ui.theme.AppIcons
 import com.loitu.yourrefri.ui.theme.AppTheme
 import kotlinx.coroutines.flow.collect
@@ -71,12 +70,12 @@ fun HomeScreen(
     userName: String = DEFAULT_USER_NAME,
     dietRestriction: DietRestriction = DietRestriction.NONE,
     onClearOverdue: (List<String>) -> Unit = {},
+    onOpenDining: () -> Unit = {},
 ) {
     val colors = AppTheme.colors
-    val context = LocalContext.current
+    val bottomBarInset = LocalFloatingBarInset.current
     val homeState by homeViewModel.state.collectAsState()
     val dashboard = homeState.dashboard
-    val isWeekend = state.today.dayOfWeek == DayOfWeek.SATURDAY || state.today.dayOfWeek == DayOfWeek.SUNDAY
     val cookableCount = dashboard.cookableRecipes.size
     val zones = pantryZoneCounts(dashboard.haveItems.map { it.ingredientId })
     var activeBucket by remember { mutableStateOf<PantryOverviewBucket?>(null) }
@@ -132,7 +131,7 @@ fun HomeScreen(
             .fillMaxSize()
             .background(colors.background)
             .verticalScroll(rememberScrollState())
-            .padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 168.dp),
+            .padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = bottomBarInset + 84.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
         HomeHeader(
@@ -157,10 +156,10 @@ fun HomeScreen(
             onNavigateToRecipes = onNavigateToRecipes,
             onNavigateToPantry = onNavigateToPantry,
         )
-        if (shouldShowNearbyDiningCard(dashboard.haveItems.size, cookableCount, isWeekend)) {
+        if (shouldShowNearbyDiningEntry(dashboard.haveItems.size, cookableCount)) {
             NearbyDiningFallbackCard(
                 pantryHaveCount = dashboard.haveItems.size,
-                onFindNearby = { openNearbyDiningMaps(context) },
+                onFindNearby = onOpenDining,
             )
         }
         if (onNavigateToHistory != null) {
@@ -171,6 +170,7 @@ fun HomeScreen(
                 onClick = onNavigateToHistory,
             )
         }
+        DiningShortcutRow(onClick = onOpenDining)
     }
     activeBucket?.let { bucket ->
         val items = when (bucket) {

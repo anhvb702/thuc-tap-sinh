@@ -22,6 +22,11 @@ App Kotlin Multiplatform (Compose Multiplatform), Android trước. Màn chính 
 - Danh sách từ cấm này là bản gốc; các tài liệu khác chỉ trỏ về đây.
 - `scripts/lint-copy.ps1 -Path <file>` quét từ cấm (file `.kt` chỉ quét chuỗi; dòng trích quy tắc ghi kèm `lint-copy: rule`).
 
+### Hard Rule tối giản chữ (UI)
+- Chỉ hiện thông tin cốt lõi; bỏ dòng giải thích và note thừa dưới tiêu đề hoặc dòng mục.
+- Ưu tiên icon, số, chip thay cho câu; mô tả dài đưa vào `contentDescription`.
+- Ngoại lệ giữ nguyên chữ: câu liên quan an toàn thực phẩm và chữ "ước tính" của hạn dùng.
+
 ## Lệnh thường dùng
 Chạy trong PowerShell ở gốc repo, sau khi đặt `JAVA_HOME` (JDK 21) và `ANDROID_HOME`:
 - Test logic và data: `.\gradlew.bat :shared:testDebugUnitTest`

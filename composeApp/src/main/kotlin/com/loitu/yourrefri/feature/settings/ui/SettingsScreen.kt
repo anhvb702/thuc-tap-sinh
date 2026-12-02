@@ -128,7 +128,7 @@ fun SettingsScreen(
             .fillMaxSize()
             .background(colors.background)
             .verticalScroll(rememberScrollState())
-            .padding(start = 24.dp, end = 24.dp, top = 16.dp, bottom = SettingsPresentation.bottomPaddingDp.dp),
+            .padding(start = 24.dp, end = 24.dp, top = 16.dp, bottom = com.loitu.yourrefri.ui.LocalFloatingBarInset.current + 32.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Text(SettingsPresentation.title, fontSize = 27.sp, fontWeight = FontWeight.SemiBold, color = colors.text)

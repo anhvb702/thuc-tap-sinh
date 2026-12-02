@@ -17,7 +17,12 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.ui.window.Dialog
+import androidx.compose.foundation.layout.defaultMinSize
+import androidx.compose.foundation.layout.height
+import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.TextButton
 import androidx.compose.ui.graphics.Color
@@ -123,35 +128,47 @@ internal fun quadraticBezierPoint(
             (inv * inv * p0y + 2f * inv * u * cy + u * u * p1y)
 }
 
+/** Số trên huy hiệu nút "Cần mua": rỗng khi 0, "9+" khi quá 9. */
+internal fun shoppingQueueBadgeText(count: Int): String = when {
+    count <= 0 -> ""
+    count > 9 -> "9+"
+    else -> count.toString()
+}
+
+/** Nút tròn nhỏ góc trên-phải mở hộp "Cần mua"; huy hiệu hiện số món còn lại. */
 @Composable
-fun ShoppingQueueFloatingPill(
+fun ShoppingQueueFloatingCircleButton(
     remainingCount: Int,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    Surface(
-        onClick = onClick,
-        shape = CircleShape,
-        color = AppTheme.colors.primary,
-        shadowElevation = 4.dp,
-        modifier = modifier.heightIn(min = 48.dp),
-    ) {
-        Row(
-            modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-            verticalAlignment = Alignment.CenterVertically,
+    val label = shoppingQueuePillLabel(remainingCount)
+    Box(modifier.size(52.dp).semantics { contentDescription = label }) {
+        Surface(
+            onClick = onClick,
+            shape = CircleShape,
+            color = AppTheme.colors.primary,
+            shadowElevation = 4.dp,
+            modifier = Modifier.align(Alignment.BottomStart).size(48.dp),
         ) {
-            Icon(
-                imageVector = AppIcons.Cart,
-                contentDescription = null,
-                tint = AppTheme.colors.onPrimary,
-                modifier = Modifier.size(18.dp),
-            )
-            Text(
-                text = shoppingQueuePillLabel(remainingCount),
-                color = AppTheme.colors.onPrimary,
-                fontWeight = FontWeight.SemiBold,
-            )
+            Box(contentAlignment = Alignment.Center) {
+                Icon(
+                    imageVector = AppIcons.Cart,
+                    contentDescription = null,
+                    tint = AppTheme.colors.onPrimary,
+                    modifier = Modifier.size(22.dp),
+                )
+            }
+        }
+        val badge = shoppingQueueBadgeText(remainingCount)
+        if (badge.isNotEmpty()) {
+            Box(
+                Modifier.align(Alignment.TopEnd).defaultMinSize(minWidth = 20.dp, minHeight = 20.dp)
+                    .background(Terracotta, CircleShape).padding(horizontal = 4.dp),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(badge, color = Color.White, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.labelSmall)
+            }
         }
     }
 }
@@ -201,7 +218,8 @@ fun FlyToFridgeOverlay(
     }
 }
 
-/** Hộp "Bạn đã mua những gì": liệt kê món đã tick, một nút đưa vào tủ; chạm ngoài hoặc Back để quay lại chỉnh. */
+
+/** Hộp "Đã mua K món": liệt kê món đã tick, một nút đưa vào tủ; chạm ngoài hoặc Back để quay lại chỉnh. */
 @Composable
 fun ShoppingPurchaseSummaryDialog(
     boughtItems: List<ShoppingListItem>,
@@ -210,40 +228,67 @@ fun ShoppingPurchaseSummaryDialog(
     onDismiss: () -> Unit,
 ) {
     val colors = AppTheme.colors
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        containerColor = colors.surface,
-        title = { Text("Bạn đã mua những gì", color = colors.text) },
-        text = {
-            Column {
-                LazyColumn(Modifier.heightIn(max = 280.dp)) {
-                    items(boughtItems, key = { it.ingredient.id }) { item ->
-                        Row(
-                            Modifier.fillMaxWidth().heightIn(min = 40.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        ) {
-                            Text(item.ingredient.nameVi, color = colors.text, modifier = Modifier.weight(1f))
-                            val measure = formatQueueMeasures(item.totalMeasures)
-                            if (measure.isNotEmpty()) Text(measure, color = colors.muted)
+    Dialog(onDismissRequest = onDismiss) {
+        Surface(shape = RoundedCornerShape(24.dp), color = colors.surface, shadowElevation = 10.dp) {
+            Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Box(Modifier.size(36.dp).background(colors.primarySoft, CircleShape), contentAlignment = Alignment.Center) {
+                        Icon(AppIcons.Check, contentDescription = null, tint = colors.primary, modifier = Modifier.size(20.dp))
+                    }
+                    Text(
+                        "Đã mua ${boughtItems.size} món",
+                        style = MaterialTheme.typography.titleLarge,
+                        fontWeight = FontWeight.Bold,
+                        color = colors.text,
+                    )
+                }
+                Surface(shape = RoundedCornerShape(16.dp), color = colors.background) {
+                    LazyColumn(Modifier.heightIn(max = 280.dp).padding(horizontal = 12.dp, vertical = 4.dp)) {
+                        items(boughtItems, key = { it.ingredient.id }) { item ->
+                            Row(
+                                Modifier.fillMaxWidth().heightIn(min = 44.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            ) {
+                                FoodThumb(ingredientId = item.ingredient.id, size = 28.dp)
+                                Text(
+                                    item.ingredient.nameVi,
+                                    color = colors.text,
+                                    fontWeight = FontWeight.Medium,
+                                    modifier = Modifier.weight(1f),
+                                )
+                                QueueMeasureChip(formatQueueMeasures(item.totalMeasures))
+                            }
                         }
                     }
                 }
                 shoppingQueueSummaryRemainingNote(remainingCount)?.let {
-                    Text(it, color = colors.muted, modifier = Modifier.padding(top = 8.dp))
+                    Text(it, color = colors.muted, style = MaterialTheme.typography.bodySmall)
+                }
+                Button(
+                    onClick = onConfirm,
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+                    shape = RoundedCornerShape(16.dp),
+                    colors = ButtonDefaults.buttonColors(containerColor = colors.primary, contentColor = colors.onPrimary),
+                ) { Text("Thêm thực phẩm vào tủ") }
+                TextButton(onClick = onDismiss, modifier = Modifier.align(Alignment.CenterHorizontally)) {
+                    Text("Quay lại", color = colors.muted)
                 }
             }
-        },
-        confirmButton = {
-            Button(onClick = onConfirm, modifier = Modifier.heightIn(min = 48.dp)) {
-                Text("Thêm thực phẩm vào tủ")
-            }
-        },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Quay lại") } },
-    )
+        }
+    }
 }
 
-/** Hộp nổi "Cần mua": tick 1 chạm các món đã mua; "Đã đi chợ xong" mở hộp tóm tắt để đưa vào tủ. */
+@Composable
+private fun QueueMeasureChip(text: String) {
+    if (text.isEmpty()) return
+    val colors = AppTheme.colors
+    Box(Modifier.background(colors.primarySoft, RoundedCornerShape(10.dp)).padding(horizontal = 8.dp, vertical = 4.dp)) {
+        Text(text, color = colors.accentText, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.labelMedium)
+    }
+}
+
+/** Hộp nổi "Cần mua" căn giữa: tick 1 chạm các món đã mua; "Đã đi chợ xong" mở hộp tóm tắt để đưa vào tủ. */
 @Composable
 fun ShoppingQueueFloatingBox(
     items: List<ShoppingListItem>,
@@ -252,21 +297,16 @@ fun ShoppingQueueFloatingBox(
     onDoneShopping: () -> Unit,
     onDismissQueue: () -> Unit,
     onCollapse: () -> Unit,
-    side: QueueSide,
-    onToggleSide: () -> Unit,
     modifier: Modifier = Modifier,
     onOpenFullShopping: () -> Unit = {},
 ) {
     val colors = AppTheme.colors
     val buyItems = remember(items) { shoppingQueueBuyItems(items) }
     val selected = buyItems.count { it.ingredient.id in boughtIds }
-    BoxWithConstraints(
-        modifier,
-        contentAlignment = if (side == QueueSide.END) Alignment.BottomEnd else Alignment.BottomStart,
-    ) {
+    BoxWithConstraints(modifier, contentAlignment = Alignment.Center) {
         Box(
             Modifier.fillMaxSize()
-                .background(Color.Black.copy(alpha = 0.24f))
+                .background(Color.Black.copy(alpha = 0.30f))
                 .clickable(
                     interactionSource = remember { MutableInteractionSource() },
                     indication = null,
@@ -274,98 +314,98 @@ fun ShoppingQueueFloatingBox(
                 ),
         )
         Surface(
-            shape = androidx.compose.foundation.shape.RoundedCornerShape(20.dp),
+            shape = RoundedCornerShape(24.dp),
             color = colors.surface,
-            shadowElevation = 8.dp,
+            shadowElevation = 10.dp,
             // Nuốt chạm bên trong card để không lọt xuống scrim.
             modifier = Modifier
-                .padding(start = 12.dp, end = 12.dp, top = 12.dp, bottom = 72.dp)
-                .widthIn(max = 360.dp).heightIn(max = maxHeight * 0.55f)
+                .padding(16.dp)
+                .widthIn(max = 360.dp).heightIn(max = maxHeight * 0.62f)
                 .clickable(
                     interactionSource = remember { MutableInteractionSource() },
                     indication = null,
                     onClick = {},
                 ),
         ) {
-            Column(Modifier.padding(12.dp)) {
-                val sideLabel = if (side == QueueSide.END) "Sang trái" else "Sang phải"
-                val sideDescription = if (side == QueueSide.END) "Chuyển sang trái" else "Chuyển sang phải"
-                Row(verticalAlignment = Alignment.CenterVertically) {
+            Column {
+                Row(
+                    Modifier.fillMaxWidth().background(colors.primarySoft).padding(start = 14.dp, end = 4.dp, top = 4.dp, bottom = 4.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    Box(Modifier.size(32.dp).background(colors.primary, CircleShape), contentAlignment = Alignment.Center) {
+                        Icon(AppIcons.Cart, contentDescription = null, tint = colors.onPrimary, modifier = Modifier.size(18.dp))
+                    }
                     Text(
-                        shoppingQueuePillLabel(buyItems.size),
-                        color = colors.text,
+                        "Cần mua",
+                        style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.Bold,
+                        color = colors.text,
                         maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.weight(1f),
                     )
-                    TextButton(
-                        onClick = onToggleSide,
-                        modifier = Modifier.heightIn(min = 48.dp).semantics { contentDescription = sideDescription },
-                    ) {
-                        Text(sideLabel, color = colors.primary, maxLines = 1)
+                    Box(Modifier.background(colors.surface, RoundedCornerShape(10.dp)).padding(horizontal = 8.dp, vertical = 4.dp)) {
+                        Text(
+                            "$selected/${buyItems.size}",
+                            color = colors.text,
+                            fontWeight = FontWeight.Bold,
+                            style = MaterialTheme.typography.labelMedium,
+                        )
                     }
+                    TextButton(
+                        onClick = onOpenFullShopping,
+                        modifier = Modifier.heightIn(min = 48.dp).semantics { contentDescription = "Mở danh sách đi chợ" },
+                    ) { Text("Mở", color = colors.primary, maxLines = 1) }
                     IconButton(onClick = onCollapse, modifier = Modifier.size(48.dp)) {
                         Icon(AppIcons.Close, contentDescription = "Thu gọn", tint = colors.text)
                     }
                 }
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    TextButton(
-                        onClick = onOpenFullShopping,
-                        modifier = Modifier.heightIn(min = 40.dp),
-                    ) {
-                        Text("Mở toàn bộ", color = colors.primary, maxLines = 1)
-                    }
-                    TextButton(
-                        onClick = onDismissQueue,
-                        modifier = Modifier.heightIn(min = 40.dp),
-                    ) {
-                        Text("Không mua thêm nữa", color = colors.muted, maxLines = 1)
-                    }
+                val progress = if (buyItems.isEmpty()) 0f else selected.toFloat() / buyItems.size
+                Box(Modifier.fillMaxWidth().height(4.dp).background(colors.line)) {
+                    Box(Modifier.fillMaxWidth(progress).height(4.dp).background(colors.primary, RoundedCornerShape(2.dp)))
                 }
-                Text(
-                    "Đã chọn $selected/${buyItems.size}",
-                    color = colors.muted,
-                    style = MaterialTheme.typography.labelMedium,
-                )
-                if (selected == 0) {
-                    Text(
-                        "Chạm tick món bạn đã mua nhé",
-                        color = colors.muted,
-                        style = MaterialTheme.typography.bodySmall,
-                    )
-                }
-                LazyColumn(Modifier.weight(1f, fill = false)) {
+                LazyColumn(
+                    Modifier.weight(1f, fill = false).padding(horizontal = 12.dp, vertical = 8.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
                     items(buyItems, key = { it.ingredient.id }) { item ->
                         val id = item.ingredient.id
                         val isBought = id in boughtIds
                         Row(
                             Modifier.fillMaxWidth().heightIn(min = 48.dp)
-                                .clickable { onToggleBought(id) },
+                                .clip(RoundedCornerShape(14.dp))
+                                .background(if (isBought) colors.primarySoft.copy(alpha = 0.45f) else Color.Transparent)
+                                .clickable { onToggleBought(id) }
+                                .padding(end = 8.dp),
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(8.dp),
                         ) {
                             Checkbox(checked = isBought, onCheckedChange = null)
+                            FoodThumb(ingredientId = id, size = 32.dp)
                             Text(
                                 item.ingredient.nameVi,
                                 color = colors.text,
+                                fontWeight = FontWeight.Medium,
                                 textDecoration = if (isBought) TextDecoration.LineThrough else null,
                                 modifier = Modifier.weight(1f).alpha(if (isBought) 0.6f else 1f),
                             )
-                            val measure = formatQueueMeasures(item.totalMeasures)
-                            if (measure.isNotEmpty()) Text(measure, color = colors.muted)
+                            QueueMeasureChip(formatQueueMeasures(item.totalMeasures))
                         }
                     }
                 }
-                Button(
-                    onClick = onDoneShopping,
-                    enabled = isShoppingDoneEnabled(selected),
-                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).padding(top = 8.dp),
-                ) {
-                    Text(shoppingQueueDoneLabel(selected, buyItems.size))
+                Column(Modifier.padding(horizontal = 12.dp).padding(bottom = 4.dp)) {
+                    Button(
+                        onClick = onDoneShopping,
+                        enabled = isShoppingDoneEnabled(selected),
+                        modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+                        shape = RoundedCornerShape(16.dp),
+                        colors = ButtonDefaults.buttonColors(containerColor = colors.primary, contentColor = colors.onPrimary),
+                    ) { Text(shoppingQueueDoneLabel(selected, buyItems.size)) }
+                    TextButton(onClick = onDismissQueue, modifier = Modifier.align(Alignment.CenterHorizontally)) {
+                        Text("Xóa danh sách", color = colors.muted)
+                    }
                 }
             }
         }
     }
 }
-

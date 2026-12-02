@@ -87,6 +87,8 @@ private fun DropdownFieldText(text: String) {
     }
 }
 
+internal const val WEEKLY_SHOPPING_TITLE = "Tuần này"
+
 @Composable
 private fun ServingsInputBar(
     servings: Int,
@@ -109,19 +111,13 @@ private fun ServingsInputBar(
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Column(Modifier.weight(1f)) {
-                Text(
-                    text = "Số người ăn",
-                    style = MaterialTheme.typography.titleSmall,
-                    fontWeight = FontWeight.SemiBold,
-                    color = colors.text,
-                )
-                Text(
-                    text = "Tự tính định lượng ước tính (g, kg, quả…)",
-                    style = MaterialTheme.typography.labelSmall,
-                    color = colors.muted,
-                )
-            }
+            Text(
+                text = "Số người ăn",
+                modifier = Modifier.weight(1f),
+                style = MaterialTheme.typography.titleSmall,
+                fontWeight = FontWeight.SemiBold,
+                color = colors.text,
+            )
             IconButton(
                 onClick = { onServingsChange((servings - 1).coerceAtLeast(MIN_WEEKLY_SERVINGS)) },
                 enabled = servings > MIN_WEEKLY_SERVINGS,
@@ -458,7 +454,7 @@ internal fun WeeklyShoppingSection(
             .flatMap { item -> List(item.missingQuantity.coerceAtLeast(1)) { item.ingredient.id } }
     }
     Column(modifier.fillMaxWidth()) {
-        Text("Danh sách đi chợ tuần này", style = MaterialTheme.typography.titleLarge, color = colors.text, modifier = Modifier.padding(top = 14.dp))
+        Text(WEEKLY_SHOPPING_TITLE, style = MaterialTheme.typography.titleLarge, color = colors.text, modifier = Modifier.padding(top = 14.dp))
         if (onServingsChange != null) {
             ServingsInputBar(
                 servings = servings,
@@ -478,16 +474,6 @@ internal fun WeeklyShoppingSection(
                     FoodThumb(ingredientId = item.ingredient.id, size = 36.dp)
                     Column(Modifier.weight(1f).padding(start = 12.dp, end = 8.dp)) {
                         Text(item.ingredient.nameVi, color = colors.text, fontWeight = FontWeight.Medium)
-                        Text(
-                            text = shoppingItemQuantitySubtitle(
-                                measures = item.totalMeasures,
-                                mealCount = item.mealCount,
-                                availableQuantity = item.availableQuantity,
-                                missingQuantity = item.missingQuantity,
-                            ),
-                            color = colors.muted,
-                            style = MaterialTheme.typography.bodySmall,
-                        )
                     }
                     if (measureBadge.isNotEmpty()) {
                         Surface(
@@ -507,7 +493,7 @@ internal fun WeeklyShoppingSection(
             }
         }
         if (buyItems.isEmpty()) {
-            Text("Tuần này nhà mình đã đủ nguyên liệu", Modifier.padding(top = 8.dp), color = colors.accentText)
+            Text("Đủ rồi", Modifier.padding(top = 8.dp), color = colors.accentText)
         } else {
             Button(onClick = {
                 if (onConfirmShoppingPlan != null) onConfirmShoppingPlan()
