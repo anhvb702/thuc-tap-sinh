@@ -20,6 +20,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -58,16 +59,47 @@ internal val LocalWeekdayReminderSettings = compositionLocalOf { WeekdayReminder
 
 @Composable
 private fun MealReminderBlock(config: MealReminderConfig, onChange: (MealReminderConfig) -> Unit) {
+    val context = LocalContext.current
     val lunchTitle = "Bữa trưa"
-    ChipRow(lunchTitle, reminderTimeLabel(config.lunchHour, config.lunchMinute)) {
-        ToggleChip(config.lunchEnabled, lunchTitle) { onChange(config.copy(lunchEnabled = it)) }
+    ChipRow(lunchTitle) {
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+            ValueChip(
+                text = reminderTimeLabel(config.lunchHour, config.lunchMinute),
+                description = "Đổi giờ $lunchTitle",
+                onClick = {
+                    TimePickerDialog(
+                        context,
+                        { _, hour, minute -> onChange(config.copy(lunchHour = hour, lunchMinute = minute)) },
+                        config.lunchHour,
+                        config.lunchMinute,
+                        true,
+                    ).show()
+                },
+            )
+            ToggleChip(config.lunchEnabled, lunchTitle) { onChange(config.copy(lunchEnabled = it)) }
+        }
     }
     AnimatedVisibility(visible = config.lunchEnabled) {
         MealModeChips(config.lunchMode) { onChange(config.copy(lunchMode = it)) }
     }
     val dinnerTitle = "Bữa tối"
-    ChipRow(dinnerTitle, reminderTimeLabel(config.dinnerHour, config.dinnerMinute)) {
-        ToggleChip(config.dinnerEnabled, dinnerTitle) { onChange(config.copy(dinnerEnabled = it)) }
+    ChipRow(dinnerTitle) {
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+            ValueChip(
+                text = reminderTimeLabel(config.dinnerHour, config.dinnerMinute),
+                description = "Đổi giờ $dinnerTitle",
+                onClick = {
+                    TimePickerDialog(
+                        context,
+                        { _, hour, minute -> onChange(config.copy(dinnerHour = hour, dinnerMinute = minute)) },
+                        config.dinnerHour,
+                        config.dinnerMinute,
+                        true,
+                    ).show()
+                },
+            )
+            ToggleChip(config.dinnerEnabled, dinnerTitle) { onChange(config.copy(dinnerEnabled = it)) }
+        }
     }
     AnimatedVisibility(visible = config.dinnerEnabled) {
         MealModeChips(config.dinnerMode) { onChange(config.copy(dinnerMode = it)) }
@@ -177,27 +209,25 @@ fun SettingsScreen(
                 when (card) {
                     SettingsMainCard.REMINDER -> {
                         SectionTitle(SettingsPresentation.reminderGroupTitle, AppIcons.Bell)
+                        MealReminderBlock(mealReminderConfig, onMealReminderConfigChange)
+                        HorizontalDivider(color = colors.line)
                         val weekendTitle = "Nhắc đi chợ cuối tuần"
                         ChipRow(weekendTitle, ReminderCopy.weekendSummary(weekendDay, sundayTime)) {
                             ToggleChip(reminderEnabled, weekendTitle, onReminderChanged)
                         }
                         AnimatedVisibility(visible = shouldShowSundayTimeRow(reminderEnabled)) {
                             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                                Column {
-                                    Text("Ngày đi chợ", fontSize = 14.sp, fontWeight = FontWeight.Medium, color = colors.text)
-                                    Text("Chọn Thứ 7 hoặc Chủ Nhật", fontSize = 12.sp, color = colors.muted)
-                                    FlowRow(
-                                        modifier = Modifier.selectableGroup().padding(top = 4.dp),
-                                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                                        verticalArrangement = Arrangement.spacedBy(8.dp),
-                                    ) {
-                                        for (day in WeekendReminderDay.entries) {
-                                            SelectChip(
-                                                text = ReminderCopy.weekendDayLabel(day),
-                                                selected = day == weekendDay,
-                                                onClick = { onWeekendDayChange(day) },
-                                            )
-                                        }
+                                FlowRow(
+                                    modifier = Modifier.selectableGroup(),
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                                ) {
+                                    for (day in WeekendReminderDay.entries) {
+                                        SelectChip(
+                                            text = ReminderCopy.weekendDayLabel(day),
+                                            selected = day == weekendDay,
+                                            onClick = { onWeekendDayChange(day) },
+                                        )
                                     }
                                 }
                                 ChipRow("Giờ nhắc đi chợ") {
@@ -215,36 +245,8 @@ fun SettingsScreen(
                                         },
                                     )
                                 }
-                                val weekdayTitle = "Nhắc thêm đồ sắp dùng"
-                                val weekdaySummary = if (weekdayEnabled) {
-                                    ReminderCopy.weekdayTimeLabel(weekdayTime)
-                                } else {
-                                    "Tắt — chỉ nhắc cuối tuần"
-                                }
-                                ChipRow(weekdayTitle, weekdaySummary) {
-                                    ToggleChip(weekdayEnabled, weekdayTitle, onWeekdayEnabledChange)
-                                }
-                                AnimatedVisibility(visible = shouldShowWeekdayTimeRow(reminderEnabled, weekdayEnabled)) {
-                                    ChipRow("Giờ nhắc ngày thường", "Từ 14:00 đến 20:00") {
-                                        ValueChip(
-                                            text = reminderTimeLabel(weekdayTime.hour, weekdayTime.minute),
-                                            description = "Đổi giờ nhắc ngày thường",
-                                            onClick = {
-                                                TimePickerDialog(
-                                                    context,
-                                                    { _, hour, minute -> onWeekdayTimeChange(LocalTime(hour, minute)) },
-                                                    weekdayTime.hour,
-                                                    weekdayTime.minute,
-                                                    true,
-                                                ).show()
-                                            },
-                                        )
-                                    }
-                                }
                             }
                         }
-                        MealReminderBlock(mealReminderConfig, onMealReminderConfigChange)
-                        Text(ReminderCopy.subtitle, fontSize = 12.sp, color = colors.muted)
                         if (shouldShowInlineReminderPreview()) {
                             SecondaryButton(SETTINGS_PREVIEW_REMINDER_LABEL, SETTINGS_PREVIEW_REMINDER_LABEL, onTestReminder, AppIcons.Bell)
                         }

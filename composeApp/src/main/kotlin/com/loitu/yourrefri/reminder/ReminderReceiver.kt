@@ -9,6 +9,9 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Build
 import com.loitu.yourrefri.feature.notice.logic.DailyNotice
+import com.loitu.yourrefri.feature.notice.logic.MealPreferenceMode
+import com.loitu.yourrefri.feature.notice.logic.MealReminderConfig
+import com.loitu.yourrefri.feature.notice.logic.parseMealReminderConfig
 import com.loitu.yourrefri.feature.notice.logic.planDailyNotice
 import com.loitu.yourrefri.feature.pantry.data.PantryRepositoryImpl
 import com.loitu.yourrefri.feature.pantry.data.ShelfTable
@@ -18,6 +21,7 @@ import com.loitu.yourrefri.shared.db.createDatabase
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
+import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
 import kotlin.time.Clock
@@ -27,8 +31,10 @@ class ReminderReceiver : BroadcastReceiver() {
     @OptIn(ExperimentalTime::class)
     override fun onReceive(context: Context, intent: Intent?) {
         val test = intent?.action == ReminderIntents.ACTION_TEST
+        val mealSlot = intent?.getStringExtra(ReminderScheduler.EXTRA_MEAL_SLOT)
         // Nút "thử ngay" chạy cả khi nhắc hằng ngày đang tắt; không đụng mốc last_sent.
-        if (!test && !ReminderScheduler.enabled(context)) return
+        // Nhắc Trưa/Tối có riêng cấu hình, nên không bị chặn bởi công tắc đi chợ cuối tuần.
+        if (!test && mealSlot == null && !ReminderScheduler.enabled(context)) return
         val pending = goAsync()
         Thread {
             var driver: app.cash.sqldelight.db.SqlDriver? = null
@@ -46,13 +52,17 @@ class ReminderReceiver : BroadcastReceiver() {
                 val customIngredients = customIngredientsOf(pantry, base.mapTo(mutableSetOf()) { it.id })
                 val ingredients = (base + customIngredients).map { it.copy(userShelfDays = overrides[it.id]) }
                 val entry = ReminderPicture.entryFor(today.dayOfYear)
-                val planned = planDailyNotice(
-                    pantry, ingredients,
-                    today, prefs.getString("last_sent", null)?.let(kotlinx.datetime.LocalDate::parse),
-                    weekendDay = ReminderScheduler.weekendDay(context),
-                    weekdayEnabled = ReminderScheduler.weekdayEnabled(context),
-                )
-                val notice = planned ?: if (test) DailyNotice(today, emptyList(), "Gợi ý bữa cơm: ${entry.titleVi}", "Món gợi ý hôm nay: ${entry.titleVi}. Bấm để xem công thức và nấu ngay nhé!") else null
+                val notice = if (mealSlot != null) {
+                    mealNoticeFor(context, mealSlot, today, entry)
+                } else {
+                    val planned = planDailyNotice(
+                        pantry, ingredients,
+                        today, prefs.getString("last_sent", null)?.let(LocalDate::parse),
+                        weekendDay = ReminderScheduler.weekendDay(context),
+                        weekdayEnabled = ReminderScheduler.weekdayEnabled(context),
+                    )
+                    planned ?: if (test) DailyNotice(today, emptyList(), "Gợi ý bữa cơm: ${entry.titleVi}", "Món gợi ý hôm nay: ${entry.titleVi}. Bấm để xem công thức và nấu ngay nhé!") else null
+                }
                 val manager = context.getSystemService(NotificationManager::class.java)
                 val legacy = if (Build.VERSION.SDK_INT >= 26) manager.getNotificationChannel(ReminderChannel.LEGACY_ID) else null
                 val legacyImportance = legacy?.importance
@@ -71,7 +81,8 @@ class ReminderReceiver : BroadcastReceiver() {
                         manager.deleteNotificationChannel(ReminderChannel.LEGACY_ID)
                     }
                     deliverDailyReminder(
-                        isTest = test,
+                        // Nhắc bữa ăn không ghi mốc last_sent, để nhắc đi chợ cuối tuần vẫn gửi được trong ngày.
+                        isTest = test || mealSlot != null,
                         post = {
                             ReminderNotifier.post(
                                 context, notice.title, notice.body, entry.recipeId,
@@ -92,6 +103,33 @@ class ReminderReceiver : BroadcastReceiver() {
                 )
             }
         }.start()
+    }
+}
+
+/** Nội dung nhắc Trưa/Tối theo chế độ đã chọn; null nếu bữa đó đang tắt. */
+private fun mealNoticeFor(context: Context, mealSlot: String, today: LocalDate, entry: ReminderPicture.Entry): DailyNotice? {
+    val config: MealReminderConfig = parseMealReminderConfig(
+        context.getSharedPreferences("meal_reminder_config", 0).getString("config", null),
+    )
+    val isLunch = mealSlot == ReminderScheduler.SLOT_LUNCH
+    val slotEnabled = when (mealSlot) {
+        ReminderScheduler.SLOT_LUNCH -> config.lunchEnabled
+        ReminderScheduler.SLOT_DINNER -> config.dinnerEnabled
+        else -> false
+    }
+    if (!slotEnabled) return null
+    val mode = if (isLunch) config.lunchMode else config.dinnerMode
+    return when (mode) {
+        MealPreferenceMode.COOK_AT_HOME -> DailyNotice(
+            today, emptyList(),
+            if (isLunch) "Chuẩn bị bữa trưa nhé" else "Chuẩn bị bữa tối nhé",
+            "Gợi ý hôm nay: ${entry.titleVi}. Mở app xem công thức nhé!",
+        )
+        MealPreferenceMode.EAT_OUT -> DailyNotice(
+            today, emptyList(),
+            if (isLunch) "Bữa trưa ra ngoài ăn nhé" else "Bữa tối ra ngoài ăn nhé",
+            "Mở app xem gợi ý 3 quán ngon gần nhà nhé!",
+        )
     }
 }
 

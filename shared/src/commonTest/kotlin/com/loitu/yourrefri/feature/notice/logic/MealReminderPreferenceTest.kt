@@ -1,11 +1,60 @@
 package com.loitu.yourrefri.feature.notice.logic
 
+import kotlinx.datetime.TimeZone
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
+import kotlin.time.ExperimentalTime
+import kotlin.time.Instant
 
+@OptIn(ExperimentalTime::class)
 class MealReminderPreferenceTest {
+    private val utc = TimeZone.UTC
+
+    @Test
+    fun nextMealReminderTriggerIsTodayWhenTargetNotReached() {
+        val now = Instant.parse("2026-06-10T09:00:00Z")
+        assertEquals(Instant.parse("2026-06-10T10:30:00Z"), nextMealReminderTrigger(10, 30, now, utc))
+    }
+
+    @Test
+    fun nextMealReminderTriggerIsTomorrowWhenTargetPassed() {
+        val now = Instant.parse("2026-06-10T11:00:00Z")
+        assertEquals(Instant.parse("2026-06-11T10:30:00Z"), nextMealReminderTrigger(10, 30, now, utc))
+    }
+
+    @Test
+    fun nextMealReminderTriggerIsTomorrowWhenExactlyAtTarget() {
+        val now = Instant.parse("2026-06-10T10:30:00Z")
+        assertEquals(Instant.parse("2026-06-11T10:30:00Z"), nextMealReminderTrigger(10, 30, now, utc))
+    }
+
+    @Test
+    fun nextMealReminderTriggerClampsOutOfRangeHourAndMinute() {
+        val now = Instant.parse("2026-06-10T09:00:00Z")
+        assertEquals(Instant.parse("2026-06-10T23:59:00Z"), nextMealReminderTrigger(25, 75, now, utc))
+    }
+
+    @Test
+    fun nextMealReminderTriggerClampsNegativeHourAndMinute() {
+        val now = Instant.parse("2026-06-10T09:00:00Z")
+        assertEquals(Instant.parse("2026-06-11T00:00:00Z"), nextMealReminderTrigger(-1, -5, now, utc))
+    }
+
+    @Test
+    fun customLunchAndDinnerTimesSurviveRoundTrip() {
+        val config = MealReminderConfig(
+            lunchEnabled = true,
+            lunchHour = 11,
+            lunchMinute = 15,
+            dinnerEnabled = true,
+            dinnerHour = 17,
+            dinnerMinute = 45,
+        )
+        assertEquals(config, parseMealReminderConfig(serializeMealReminderConfig(config)))
+    }
+
     @Test
     fun defaultConfigHasOneActiveNotification() {
         assertEquals(1, activeMealNotificationCount(MealReminderConfig()))
