@@ -117,6 +117,30 @@ class NearbyDiningFallbackTest {
         }
     }
 
+    // U15-03
+
+    @Test fun area_budgetWithArea() =
+        assertEquals("quán bình dân tại Cầu Giấy", composeNearbyDiningQuery(setOf(DiningFilterTag.BUDGET), "Cầu Giấy"))
+
+    @Test fun area_emptyTagsWithArea() =
+        assertEquals("quán cơm gia đình ngon tại Quận 1", composeNearbyDiningQuery(emptySet(), "Quận 1"))
+
+    @Test fun area_blankKeepsNearby() =
+        assertEquals("quán bình dân gần đây", composeNearbyDiningQuery(setOf(DiningFilterTag.BUDGET), "   "))
+
+    @Test fun area_ctaLabel() {
+        assertEquals("Tìm quán tại Cầu Giấy", diningSearchCtaLabel("Cầu Giấy"))
+        assertEquals("Tìm quán tại Cầu Giấy", diningSearchCtaLabel("  Cầu Giấy  "))
+        assertEquals("Tìm quán gần nhà", diningSearchCtaLabel(""))
+        assertEquals("Tìm quán gần nhà", diningSearchCtaLabel("   "))
+    }
+
+    @Test fun area_normalize() {
+        assertEquals("Cầu Giấy", normalizeDiningArea("  Cầu Giấy  "))
+        assertEquals("", normalizeDiningArea(""))
+        assertEquals(40, normalizeDiningArea("a".repeat(60)).length)
+    }
+
     // U14-01
 
     @Test fun diningTags_roundTrip() {

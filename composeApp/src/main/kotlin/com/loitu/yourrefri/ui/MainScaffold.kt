@@ -50,6 +50,7 @@ import com.loitu.yourrefri.feature.home.ui.HomeScreen
 import com.loitu.yourrefri.feature.home.ui.clearOverdueUndoMessage
 import com.loitu.yourrefri.feature.home.ui.DiningFilterTag
 import com.loitu.yourrefri.feature.home.ui.NearbyDiningFilterDialog
+import com.loitu.yourrefri.feature.home.ui.normalizeDiningArea
 import com.loitu.yourrefri.feature.home.ui.openNearbyDiningMaps
 import com.loitu.yourrefri.feature.home.ui.initialDiningTags
 import com.loitu.yourrefri.feature.home.ui.parseDiningTags
@@ -680,6 +681,8 @@ fun MainScaffold(
                         saved = parseDiningTags(diningPrefs.getString("tags", null)),
                         isVegetarianDiet = dietRestriction == DietRestriction.VEGETARIAN,
                     ),
+                    initialArea = diningPrefs.getString("dining_area", null).orEmpty(),
+                    onAreaChange = { diningPrefs.edit().putString("dining_area", normalizeDiningArea(it)).apply() },
                     onSelectedChange = { diningPrefs.edit().putString("tags", serializeDiningTags(it)).apply() },
                     onSearch = { query ->
                         openNearbyDiningMaps(context, query)

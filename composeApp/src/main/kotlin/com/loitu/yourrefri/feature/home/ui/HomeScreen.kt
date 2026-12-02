@@ -156,12 +156,7 @@ fun HomeScreen(
             onNavigateToRecipes = onNavigateToRecipes,
             onNavigateToPantry = onNavigateToPantry,
         )
-        if (shouldShowNearbyDiningEntry(dashboard.haveItems.size, cookableCount)) {
-            NearbyDiningFallbackCard(
-                pantryHaveCount = dashboard.haveItems.size,
-                onFindNearby = onOpenDining,
-            )
-        }
+        NearbyDiningEntryRow(onClick = onOpenDining)
         if (onNavigateToHistory != null) {
             ShortcutCard(
                 icon = AppIcons.Clock,
@@ -170,7 +165,6 @@ fun HomeScreen(
                 onClick = onNavigateToHistory,
             )
         }
-        DiningShortcutRow(onClick = onOpenDining)
     }
     activeBucket?.let { bucket ->
         val items = when (bucket) {
