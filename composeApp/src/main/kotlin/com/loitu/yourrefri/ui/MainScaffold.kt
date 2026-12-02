@@ -84,7 +84,11 @@ import com.loitu.yourrefri.feature.recipe.ui.WeeklyShoppingSection
 import com.loitu.yourrefri.feature.settings.ui.SettingsScreen
 import com.loitu.yourrefri.ui.components.CircleTabBar
 import com.loitu.yourrefri.ui.components.FlyToFridgeOverlay
+import com.loitu.yourrefri.ui.components.QueueSide
+import com.loitu.yourrefri.ui.components.ShoppingQueueFloatingBox
 import com.loitu.yourrefri.ui.components.ShoppingQueueFloatingPill
+import com.loitu.yourrefri.ui.components.shoppingQueueBuyItems
+import com.loitu.yourrefri.ui.components.toggleQueueSide
 import com.loitu.yourrefri.ui.components.areSystemAnimatorsEnabled
 import com.loitu.yourrefri.ui.components.shoppingQueueRemainingIds
 import com.loitu.yourrefri.ui.components.shouldShowShoppingQueuePill
@@ -98,6 +102,9 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import com.loitu.yourrefri.navigation.AppNavReducer
+import com.loitu.yourrefri.navigation.AppNavState
+import com.loitu.yourrefri.navigation.AppNavStateSaver
 import com.loitu.yourrefri.navigation.AppRoute
 import com.loitu.yourrefri.navigation.DeepLinkRequest
 
@@ -153,8 +160,10 @@ fun MainScaffold(
     val mysteryRewardsReady = collections.mysteryRewardsReady
     val mysteryUnlockFailedId = collections.mysteryUnlockFailedId
     val onUnlockMysteryRecipe = collections.onUnlockMysteryRecipe
-    var currentTab by remember { mutableStateOf(NavTab.HOME) } // Mặc định mở Trang chủ theo triết lý Warm Minimalism
-    var fullScreenRoute by remember { mutableStateOf<AppRoute?>(null) }
+    // Mặc định mở Trang chủ theo triết lý Warm Minimalism. Mọi thay đổi tab/màn toàn màn hình đi qua AppNavReducer.
+    var navState by rememberSaveable(stateSaver = AppNavStateSaver) { mutableStateOf(AppNavState()) }
+    var queueSide by rememberSaveable { mutableStateOf(QueueSide.END) }
+    fun selectTab(tab: NavTab) { navState = AppNavReducer.selectTab(navState, tab) }
     var showGlobalRandomWheel by remember { mutableStateOf(false) }
     var showGlobalNoCookable by remember { mutableStateOf(false) }
     var globalRandomPick by remember { mutableStateOf<com.loitu.yourrefri.feature.recipe.logic.RandomRecipePick?>(null) }
@@ -175,24 +184,18 @@ fun MainScaffold(
     }
     // Màn "Đã nấu" mở từ Trang chủ, đóng bằng nút quay lại hoặc khi đổi tab.
     var showHistory by rememberSaveable { mutableStateOf(false) }
-    var shoppingQueuePinned by rememberSaveable { mutableStateOf(false) }
     var flyToFridgeBurst by remember { mutableStateOf(0) }
     fun navigateTo(route: AppRoute) {
+        navState = AppNavReducer.reduce(navState, route)
         when (route) {
-            AppRoute.Home -> { currentTab = NavTab.HOME; fullScreenRoute = null }
-            AppRoute.Pantry -> { currentTab = NavTab.PANTRY; fullScreenRoute = null }
-            AppRoute.Recipes -> { currentTab = NavTab.RECIPES; fullScreenRoute = null }
-            AppRoute.Settings -> { currentTab = NavTab.SETTINGS; fullScreenRoute = null }
-            AppRoute.WeeklyPlan -> fullScreenRoute = AppRoute.WeeklyPlan
-            AppRoute.Shopping -> { fullScreenRoute = AppRoute.Shopping; shoppingQueuePinned = true }
-            AppRoute.CookHistory -> { showHistory = true; fullScreenRoute = null }
-            is AppRoute.RecipeDetail -> { openedRecipeId = route.recipeId; currentTab = NavTab.RECIPES; fullScreenRoute = null }
-            is AppRoute.HandsFreeCook -> { handsFreeRecipeId = route.recipeId; fullScreenRoute = null }
+            AppRoute.CookHistory -> showHistory = true
+            is AppRoute.RecipeDetail -> openedRecipeId = route.recipeId
+            is AppRoute.HandsFreeCook -> handsFreeRecipeId = route.recipeId
+            else -> Unit
         }
     }
-    val pendingDeepLink by DeepLinkRequest.pending.collectAsState()
-    LaunchedEffect(pendingDeepLink) {
-        DeepLinkRequest.consume()?.let(::navigateTo)
+    LaunchedEffect(Unit) {
+        DeepLinkRequest.routes.collect { navigateTo(it) }
     }
     BackHandler(enabled = showHistory && handsFreeRecipeId == null) { showHistory = false }
     BackHandler(enabled = handsFreeRecipeId != null) { handsFreeRecipeId = null }
@@ -214,10 +217,10 @@ fun MainScaffold(
         openedRecipeId = null
         showHistory = false
         requestedRecipeId = null
-        currentTab = NavTab.HOME
+        selectTab(NavTab.HOME)
     }
     BackHandler(enabled = cookDone != null) { goHomeAfterCook() }
-    BackHandler(enabled = fullScreenRoute != null) { fullScreenRoute = null }
+    BackHandler(enabled = AppNavReducer.hasBackTarget(navState)) { navState = AppNavReducer.popBack(navState) }
 
     // Chế độ ăn lọc danh sách gợi ý một lần ở đây, mọi màn dùng chung. Lọc hết món thì nới ra và nhắn nhẹ.
     val availableRecipes = remember(recipes, unlockedIds) { availableRecipesForPlanning(recipes, unlockedIds) }
@@ -227,7 +230,7 @@ fun MainScaffold(
     val visibleRecipes = remember(availableRecipes, dietRestriction, dietTooStrict, state.ingredients) {
         if (dietTooStrict) availableRecipes else filterRecipesByDiet(availableRecipes, dietRestriction, state.ingredients)
     }
-    val globalWeeklyPlan = if (shouldComputeGlobalOverlays(fullScreenRoute == AppRoute.WeeklyPlan, fullScreenRoute == AppRoute.Shopping || shoppingQueuePinned)) {
+    val globalWeeklyPlan = if (shouldComputeGlobalOverlays(navState.fullScreenRoute == AppRoute.WeeklyPlan, navState.fullScreenRoute == AppRoute.Shopping || navState.shoppingQueuePinned)) {
         remember(
             visibleRecipes, state, weeklyMealPlanState.goal, weeklyMealPlanState.preferences,
             weeklyMealPlanState.swappedOffsets, tasteProfile, weeklyMealPlanState.includeLunchMealPrep,
@@ -254,9 +257,14 @@ fun MainScaffold(
             )
         }
     } else null
-    val queueRemainingCount = globalShopping?.let { items ->
-        shoppingQueueRemainingIds(items.map { it.ingredient.id }, weeklyMealPlanState.uncheckedIds).size
-    } ?: 0
+    // Chỉ đếm món thực sự còn cần mua. globalShopping == null (chưa tính xong) thì không đụng tới trạng thái ghim.
+    val queueBuyItems = globalShopping?.let(::shoppingQueueBuyItems).orEmpty()
+    val queueRemainingCount = shoppingQueueRemainingIds(queueBuyItems.map { it.ingredient.id }, weeklyMealPlanState.uncheckedIds).size
+    LaunchedEffect(globalShopping != null, queueBuyItems.isEmpty(), navState.shoppingQueueExpanded) {
+        if (globalShopping != null && queueBuyItems.isEmpty() && navState.shoppingQueueExpanded) {
+            navState = AppNavReducer.collapseQueue(navState)
+        }
+    }
     fun stockIngredients(ids: List<String>) {
         ids.groupingBy { it }.eachCount().forEach { (id, needed) ->
             if (state.pantry[id]?.have != true) {
@@ -355,15 +363,17 @@ fun MainScaffold(
         },
         bottomBar = {
             // Đang nấu rảnh tay thì ẩn thanh tab để màn hình tập trung vào bước nấu.
-            if (handsFreeRecipe == null && cookDone == null && !showHistory && fullScreenRoute == null) {
-                CircleTabBar(currentTab, onSelectTab = { tab ->
-                    if (tab != currentTab) requestedRecipeId = null
-                    if (tab == NavTab.RECIPES) requestedRecipeMode = RecipeScreenMode.DAILY
-                    cookDone = null
-                    showHistory = false
-                    openedRecipeId = null
-                    currentTab = tab
-                })
+            if (handsFreeRecipe == null && cookDone == null && !showHistory && navState.fullScreenRoute == null) {
+                navState.tab.let { currentTab ->
+                    CircleTabBar(currentTab, onSelectTab = { tab ->
+                        if (tab != currentTab) requestedRecipeId = null
+                        if (tab == NavTab.RECIPES) requestedRecipeMode = RecipeScreenMode.DAILY
+                        cookDone = null
+                        showHistory = false
+                        openedRecipeId = null
+                        selectTab(tab)
+                    })
+                }
             }
         }
     ) { innerPadding ->
@@ -392,7 +402,7 @@ fun MainScaffold(
                     onFinished = { finishHandsFree(handsFreeRecipe) },
                     freezerNames = freezerIngredientNames(handsFreeRecipe, state),
                 )
-            } else if (showHistory && currentTab == NavTab.HOME) {
+            } else if (showHistory && navState.tab == NavTab.HOME) {
                 com.loitu.yourrefri.feature.cooklog.ui.CookHistoryScreen(
                     state = cookHistoryState,
                     recipes = availableRecipes,
@@ -403,14 +413,14 @@ fun MainScaffold(
                         requestedRecipeMode = RecipeScreenMode.DAILY
                         openedRecipeId = recipeId
                         showHistory = false
-                        currentTab = NavTab.RECIPES
+                        selectTab(NavTab.RECIPES)
                     },
                     onBack = { showHistory = false },
                 )
             } else {
                 val duration = tabContentDurationMs(animatorsEnabled)
                 AnimatedContent(
-                    targetState = currentTab,
+                    targetState = navState.tab,
                     modifier = Modifier.clipToBounds(),
                     transitionSpec = {
                         (fadeIn(tween(duration)) togetherWith fadeOut(tween(duration))).using(null)
@@ -424,27 +434,27 @@ fun MainScaffold(
                                 state = state,
                                 recipes = availableRecipes,
                                 dietRestriction = if (dietTooStrict) DietRestriction.NONE else dietRestriction,
-                                onNavigateToPantry = { currentTab = NavTab.PANTRY },
+                                onNavigateToPantry = { selectTab(NavTab.PANTRY) },
                                 onClearOverdue = ::clearOverdue,
                                 onOpenShopping = {
                                     requestedRecipeMode = RecipeScreenMode.SHOPPING
-                                    currentTab = NavTab.RECIPES
+                                    selectTab(NavTab.RECIPES)
                                 },
                                 onNavigateToRecipes = {
                                     requestedRecipeId = recipeRequestForAllRecipes()
                                     requestedRecipeMode = RecipeScreenMode.DAILY
-                                    currentTab = NavTab.RECIPES
+                                    selectTab(NavTab.RECIPES)
                                 },
                                 onNavigateToRecipe = { recipeId ->
                                     requestedRecipeId = recipeRequestForHomeCard(recipeId)
                                     requestedRecipeMode = RecipeScreenMode.DAILY
                                     openedRecipeId = recipeId
-                                    currentTab = NavTab.RECIPES
+                                    selectTab(NavTab.RECIPES)
                                 },
                                 onNavigateToWeeklyRecipes = {
                                     requestedRecipeId = null
                                     requestedRecipeMode = RecipeScreenMode.WEEKLY
-                                    currentTab = NavTab.RECIPES
+                                    selectTab(NavTab.RECIPES)
                                 },
                                 onNavigateToHistory = { showHistory = true },
                                 meal = currentMeal,
@@ -460,13 +470,13 @@ fun MainScaffold(
                                 onCookFromSoon = {
                                     requestedRecipeId = recipeRequestForAllRecipes()
                                     requestedRecipeMode = RecipeScreenMode.DAILY
-                                    currentTab = NavTab.RECIPES
+                                    selectTab(NavTab.RECIPES)
                                 },
                             )
                         }
                         NavTab.RECIPES -> {
                             val lastOpenedRecipeId = remember { mutableStateOf(openedRecipeId) }
-                            val isCurrentTab = currentTab == tab
+                            val isCurrentTab = navState.tab == tab
                             val displayedRecipeId = if (isCurrentTab) openedRecipeId else lastOpenedRecipeId.value
                             // Giữ màn chi tiết trong lúc tab Món ăn mờ dần.
                             SideEffect {
@@ -514,7 +524,7 @@ fun MainScaffold(
                                             onWeeklyMealPlanAction(WeeklyMealPlanAction.SetLunchMealPrep(enabled))
                                         },
                                         onModeChange = { requestedRecipeMode = it },
-                                        onBackHome = { currentTab = NavTab.HOME },
+                                        onBackHome = { selectTab(NavTab.HOME) },
                                         onOpenRecipe = { openedRecipeId = it },
                                         onCookRecipe = { cooked, ingredientIds -> completeCook(cooked, ingredientIds) },
                                         tasteProfile = tasteProfile,
@@ -566,7 +576,11 @@ fun MainScaffold(
                     }
                 }
             }
-            val showHomeFabs = shouldShowGlobalFloatingActions(currentTab, cookDone != null, handsFreeRecipe != null, showHistory) && fullScreenRoute == null
+            val queueOverlayAllowed = navState.fullScreenRoute == null && handsFreeRecipe == null && cookDone == null && !showHistory
+            val queueBoxOpen = navState.shoppingQueueExpanded && queueOverlayAllowed && queueBuyItems.isNotEmpty()
+            val showHomeFabs = shouldShowGlobalFloatingActions(navState.tab, cookDone != null, handsFreeRecipe != null, showHistory) &&
+                navState.fullScreenRoute == null && !queueBoxOpen
+            val queueAlignment = if (queueSide == QueueSide.END) Alignment.BottomEnd else Alignment.BottomStart
             AnimatedVisibility(
                 visible = showHomeFabs,
                 enter = fadeIn(tween(if (animatorsEnabled) 180 else 0)),
@@ -576,7 +590,7 @@ fun MainScaffold(
                     .padding(end = 16.dp, bottom = 16.dp),
             ) {
                 GlobalFloatingActionButtons(
-                    onOpenWeeklyPlan = { fullScreenRoute = AppRoute.WeeklyPlan },
+                    onOpenWeeklyPlan = { navigateTo(AppRoute.WeeklyPlan) },
                     onOpenRandomWheel = {
                         val cookable = cookableRecipes(availableRecipes, state)
                         if (cookable.isEmpty()) showGlobalNoCookable = true
@@ -588,20 +602,36 @@ fun MainScaffold(
                     modifier = Modifier,
                 )
             }
+            // Nút nổi nằm góc dưới trên mọi tab; trên Trang chủ bên phải thì nâng lên để không đè hai nút nổi sẵn có.
+            val pillLift = if (navState.tab == NavTab.HOME && queueSide == QueueSide.END) 96.dp else 0.dp
             AnimatedVisibility(
-                visible = shouldShowShoppingQueuePill(shoppingQueuePinned, queueRemainingCount, fullScreenRoute == null && handsFreeRecipe == null && cookDone == null && !showHistory),
-                modifier = if (currentTab == NavTab.HOME)
-                    Modifier.align(Alignment.TopEnd).padding(top = 12.dp, end = 16.dp)
-                else
-                    Modifier.align(Alignment.BottomStart).padding(start = 16.dp, bottom = 16.dp),
+                visible = shouldShowShoppingQueuePill(navState.shoppingQueuePinned, queueRemainingCount, queueOverlayAllowed) && !queueBoxOpen,
+                modifier = Modifier.align(queueAlignment).padding(start = 16.dp, end = 16.dp, bottom = 16.dp + pillLift),
             ) {
-                ShoppingQueueFloatingPill(queueRemainingCount, onClick = { navigateTo(AppRoute.Shopping) })
+                ShoppingQueueFloatingPill(queueRemainingCount, onClick = { navigateTo(AppRoute.ShoppingQueue) })
             }
-            if (fullScreenRoute == AppRoute.WeeklyPlan && globalWeeklyPlan != null) Column(
+            if (queueBoxOpen) ShoppingQueueFloatingBox(
+                items = queueBuyItems,
+                onStock = { ids ->
+                    stockIngredients(ids)
+                    val anythingLeft = queueBuyItems.any { it.ingredient.id !in ids.toSet() }
+                    navState = AppNavReducer.afterStock(navState, anythingLeft = anythingLeft)
+                    if (ids.isNotEmpty()) {
+                        flyToFridgeBurst = ids.size
+                        scope.launch { snackbarHostState.showSnackbar(stockedToFridgeSnackbarMessage(ids.size)) }
+                    }
+                },
+                onOpenFullShopping = { navigateTo(AppRoute.Shopping) },
+                onCollapse = { navState = AppNavReducer.collapseQueue(navState) },
+                side = queueSide,
+                onToggleSide = { queueSide = toggleQueueSide(queueSide) },
+                modifier = Modifier.fillMaxSize(),
+            )
+            if (navState.fullScreenRoute == AppRoute.WeeklyPlan && globalWeeklyPlan != null) Column(
                 Modifier.fillMaxSize().background(AppTheme.colors.background)
             ) {
                 Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                    IconButton(onClick = { fullScreenRoute = null }) {
+                    IconButton(onClick = { navState = AppNavReducer.closeFullScreen(navState) }) {
                         Icon(AppIcons.Back, contentDescription = "Quay lại", tint = AppTheme.colors.text)
                     }
                     Text("Thực đơn cả tuần", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, color = AppTheme.colors.text)
@@ -614,10 +644,10 @@ fun MainScaffold(
                     onGoal = { onWeeklyMealPlanAction(WeeklyMealPlanAction.SetGoal(it)) },
                     onPreference = { onWeeklyMealPlanAction(WeeklyMealPlanAction.TogglePreference(it)) },
                     onSwap = { onWeeklyMealPlanAction(WeeklyMealPlanAction.SwapDay(it)) },
-                    onRequestCook = { cooked -> fullScreenRoute = null; openedRecipeId = cooked.id; currentTab = NavTab.RECIPES },
+                    onRequestCook = { cooked -> navigateTo(AppRoute.RecipeDetail(cooked.id)) },
                     updatedRecipeResult = null,
                     weekStart = weeklyMealPlanState.weekStart,
-                    onNavigate = { target -> if (target == RecipeScreenMode.SHOPPING) fullScreenRoute = AppRoute.Shopping },
+                    onNavigate = { target -> if (target == RecipeScreenMode.SHOPPING) navigateTo(AppRoute.Shopping) },
                     includeLunchMealPrep = weeklyMealPlanState.includeLunchMealPrep,
                     onIncludeLunchMealPrepChange = { onWeeklyMealPlanAction(WeeklyMealPlanAction.SetLunchMealPrep(it)) },
                     servings = weeklyMealPlanState.servings,
@@ -626,11 +656,11 @@ fun MainScaffold(
                 )
                 }
             }
-            if (fullScreenRoute == AppRoute.Shopping && globalShopping != null) Column(
+            if (navState.fullScreenRoute == AppRoute.Shopping && globalShopping != null) Column(
                 Modifier.fillMaxSize().background(AppTheme.colors.background)
             ) {
                 Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                    IconButton(onClick = { fullScreenRoute = null }) {
+                    IconButton(onClick = { navState = AppNavReducer.closeFullScreen(navState) }) {
                         Icon(AppIcons.Back, contentDescription = "Quay lại", tint = AppTheme.colors.text)
                     }
                     Text("Danh sách đi chợ", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, color = AppTheme.colors.text)
@@ -644,8 +674,10 @@ fun MainScaffold(
                     onServingsChange = { onWeeklyMealPlanAction(WeeklyMealPlanAction.SetServings(it)) },
                     onStock = { ids ->
                         stockIngredients(ids)
-                        shoppingQueuePinned = false
-                        fullScreenRoute = null
+                        navState = AppNavReducer.afterStock(
+                            AppNavReducer.closeFullScreen(navState),
+                            anythingLeft = false,
+                        )
                         if (ids.isNotEmpty()) {
                             flyToFridgeBurst = ids.size
                             scope.launch { snackbarHostState.showSnackbar(stockedToFridgeSnackbarMessage(ids.size)) }
@@ -664,7 +696,7 @@ fun MainScaffold(
             if (showGlobalRandomWheel && globalPick != null && availableRecipes.any { it.id == globalPick.recipe.id }) RandomWheelDialog(
                 pool = cookableRecipes(availableRecipes, state), pick = globalPick,
                 onSpinAgain = { globalRandomPick = pickRandomRecipe(availableRecipes, state, globalPick.recipe.id, kotlin.random.Random.Default) },
-                onOpenRecipe = { recipe -> showGlobalRandomWheel = false; showHistory = false; cookDone = null; handsFreeRecipeId = null; openedRecipeId = recipe.id; currentTab = NavTab.RECIPES },
+                onOpenRecipe = { recipe -> showGlobalRandomWheel = false; showHistory = false; cookDone = null; handsFreeRecipeId = null; navigateTo(AppRoute.RecipeDetail(recipe.id)) },
                 onDismiss = { showGlobalRandomWheel = false },
             )
         }

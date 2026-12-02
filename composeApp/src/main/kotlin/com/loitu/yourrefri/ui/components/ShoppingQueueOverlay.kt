@@ -5,8 +5,35 @@ import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.TextButton
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.material3.Checkbox
+import androidx.compose.material3.Button
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.draw.alpha
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.ui.text.style.TextDecoration
+import com.loitu.yourrefri.feature.recipe.data.Measure
+import com.loitu.yourrefri.feature.recipe.logic.ShoppingListItem
+import com.loitu.yourrefri.feature.recipe.logic.formatMeasureVi
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
@@ -31,6 +58,38 @@ internal fun shoppingQueueRemainingIds(missingIds: List<String>, uncheckedIds: S
 
 internal fun shouldShowShoppingQueuePill(hasPinnedQueue: Boolean, remainingCount: Int, isMainTab: Boolean): Boolean =
     hasPinnedQueue && remainingCount > 0 && isMainTab
+
+enum class QueueSide { START, END }
+
+internal fun toggleQueueSide(side: QueueSide): QueueSide =
+    if (side == QueueSide.END) QueueSide.START else QueueSide.END
+
+/** Chỉ những món thực sự còn cần mua (cùng điều kiện với WeeklyShoppingSection). */
+internal fun shoppingQueueBuyItems(items: List<ShoppingListItem>): List<ShoppingListItem> =
+    items.filter { !it.alreadyInPantry || it.missingQuantity > 0 }
+
+/** Tối đa 2 định lượng, phần còn lại gọn thành "+n". Đơn vị khối lượng/thể tích viết liền: "300g". */
+internal fun formatQueueMeasures(measures: List<Measure>): String {
+    val shown = measures.take(2).joinToString(", ") { m ->
+        val text = formatMeasureVi(m)
+        if (m.unit.trim().lowercase() in compactUnits) text.replace(" ", "") else text
+    }
+    val extra = measures.size - 2
+    return if (extra > 0) "$shown +$extra" else shown
+}
+
+private val compactUnits = setOf("g", "kg", "ml", "l")
+
+internal fun toggleBoughtId(bought: Set<String>, id: String): Set<String> =
+    if (id in bought) bought - id else bought + id
+
+internal fun shoppingQueueCtaLabel(selectedCount: Int, remainingCount: Int): String =
+    if (selectedCount > 0) "Cất $selectedCount món đã chọn vào tủ" else "Cất tất cả $remainingCount món vào tủ"
+
+/** Số lần cất theo từng món (giống nút cất ở màn Danh sách đi chợ). */
+internal fun shoppingQueueStockIds(items: List<ShoppingListItem>, boughtIds: Set<String>): List<String> =
+    items.filter { boughtIds.isEmpty() || it.ingredient.id in boughtIds }
+        .flatMap { item -> List(item.missingQuantity.coerceAtLeast(1)) { item.ingredient.id } }
 
 internal fun shoppingQueuePillLabel(remainingCount: Int): String = "Cần mua · $remainingCount"
 
@@ -125,3 +184,108 @@ fun FlyToFridgeOverlay(
         }
     }
 }
+
+/** Hộp nổi "Cần mua": tên món + định lượng gọn, chạm để đánh dấu đã mua, một nút cất vào tủ. */
+@Composable
+fun ShoppingQueueFloatingBox(
+    items: List<ShoppingListItem>,
+    onStock: (List<String>) -> Unit,
+    onCollapse: () -> Unit,
+    side: QueueSide,
+    onToggleSide: () -> Unit,
+    modifier: Modifier = Modifier,
+    onOpenFullShopping: () -> Unit = {},
+) {
+    val colors = AppTheme.colors
+    var bought by remember { mutableStateOf(emptySet<String>()) }
+    val buyItems = remember(items) { shoppingQueueBuyItems(items) }
+    val selected = bought.count { id -> buyItems.any { it.ingredient.id == id } }
+    BoxWithConstraints(
+        modifier,
+        contentAlignment = if (side == QueueSide.END) Alignment.BottomEnd else Alignment.BottomStart,
+    ) {
+        Box(
+            Modifier.fillMaxSize()
+                .background(Color.Black.copy(alpha = 0.24f))
+                .clickable(
+                    interactionSource = remember { MutableInteractionSource() },
+                    indication = null,
+                    onClick = onCollapse,
+                ),
+        )
+        Surface(
+            shape = androidx.compose.foundation.shape.RoundedCornerShape(20.dp),
+            color = colors.surface,
+            shadowElevation = 8.dp,
+            // Nuốt chạm bên trong card để không lọt xuống scrim.
+            modifier = Modifier
+                .padding(start = 12.dp, end = 12.dp, top = 12.dp, bottom = 72.dp)
+                .widthIn(max = 360.dp).heightIn(max = maxHeight * 0.55f)
+                .clickable(
+                    interactionSource = remember { MutableInteractionSource() },
+                    indication = null,
+                    onClick = {},
+                ),
+        ) {
+            Column(Modifier.padding(12.dp)) {
+                val sideLabel = if (side == QueueSide.END) "Trái" else "Phải"
+                val sideDescription = if (side == QueueSide.END) "Chuyển sang trái" else "Chuyển sang phải"
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        shoppingQueuePillLabel(buyItems.size),
+                        color = colors.text,
+                        fontWeight = FontWeight.Bold,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f),
+                    )
+                    TextButton(
+                        onClick = onToggleSide,
+                        modifier = Modifier.heightIn(min = 48.dp).semantics { contentDescription = sideDescription },
+                    ) {
+                        Text(sideLabel, color = colors.primary, maxLines = 1)
+                    }
+                    IconButton(onClick = onCollapse, modifier = Modifier.size(48.dp)) {
+                        Icon(AppIcons.Close, contentDescription = "Thu gọn", tint = colors.text)
+                    }
+                }
+                TextButton(
+                    onClick = onOpenFullShopping,
+                    modifier = Modifier.heightIn(min = 40.dp),
+                ) {
+                    Text("Mở toàn bộ", color = colors.primary, maxLines = 1)
+                }
+                LazyColumn(Modifier.weight(1f, fill = false)) {
+                    items(buyItems, key = { it.ingredient.id }) { item ->
+                        val id = item.ingredient.id
+                        val isBought = id in bought
+                        Row(
+                            Modifier.fillMaxWidth().heightIn(min = 48.dp)
+                                .clickable { bought = toggleBoughtId(bought, id) },
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        ) {
+                            Checkbox(checked = isBought, onCheckedChange = null)
+                            Text(
+                                item.ingredient.nameVi,
+                                color = colors.text,
+                                textDecoration = if (isBought) TextDecoration.LineThrough else null,
+                                modifier = Modifier.weight(1f).alpha(if (isBought) 0.6f else 1f),
+                            )
+                            val measure = formatQueueMeasures(item.totalMeasures)
+                            if (measure.isNotEmpty()) Text(measure, color = colors.muted)
+                        }
+                    }
+                }
+                Button(
+                    onClick = { onStock(shoppingQueueStockIds(buyItems, bought)) },
+                    enabled = buyItems.isNotEmpty(),
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).padding(top = 8.dp),
+                ) {
+                    Text(shoppingQueueCtaLabel(selected, buyItems.size))
+                }
+            }
+        }
+    }
+}
+
