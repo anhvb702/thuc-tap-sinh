@@ -99,6 +99,19 @@ internal fun composeNearbyDiningQuery(selected: Set<DiningFilterTag>): String {
     return "quán $tokens gần đây"
 }
 
+internal fun serializeDiningTags(tags: Set<DiningFilterTag>): String =
+    DiningFilterTag.entries.filter { it in tags }.joinToString(",") { it.name }
+
+internal fun initialDiningTags(saved: Set<DiningFilterTag>, isVegetarianDiet: Boolean): Set<DiningFilterTag> =
+    if (isVegetarianDiet) saved + DiningFilterTag.VEGETARIAN else saved
+
+/** Đọc lại bộ chip đã lưu; bỏ qua tên lạ hoặc chuỗi rỗng. */
+internal fun parseDiningTags(raw: String?): Set<DiningFilterTag> {
+    if (raw.isNullOrBlank()) return emptySet()
+    val names = raw.split(",").map { it.trim() }.toSet()
+    return DiningFilterTag.entries.filter { it.name in names }.toSet()
+}
+
 /** Lối vào "Ăn ngoài" dạng thẻ gợi ý khi tủ trống hoặc chưa nấu được món nào. */
 internal fun shouldShowNearbyDiningEntry(pantryHaveCount: Int, cookableRecipeCount: Int): Boolean =
     pantryHaveCount == 0 || cookableRecipeCount == 0
@@ -109,6 +122,7 @@ internal fun NearbyDiningFilterDialog(
     initialSelected: Set<DiningFilterTag>,
     onSearch: (String) -> Unit,
     onDismiss: () -> Unit,
+    onSelectedChange: (Set<DiningFilterTag>) -> Unit = {},
 ) {
     val colors = AppTheme.colors
     var selected by remember { mutableStateOf(initialSelected) }
@@ -144,18 +158,23 @@ internal fun NearbyDiningFilterDialog(
                         DiningFilterTag.entries.forEach { tag ->
                             val on = tag in selected
                             Surface(
-                                onClick = { selected = if (on) selected - tag else selected + tag },
+                                onClick = {
+                                    selected = if (on) selected - tag else selected + tag
+                                    onSelectedChange(selected)
+                                },
                                 shape = RoundedCornerShape(50),
                                 color = if (on) colors.primarySoft else colors.surface,
                                 border = if (on) BorderStroke(1.5.dp, colors.primary) else BorderStroke(1.dp, colors.line),
                                 modifier = Modifier.heightIn(min = 40.dp),
                             ) {
-                                Box(Modifier.padding(horizontal = 14.dp), contentAlignment = Alignment.Center) {
+                                Box(Modifier.padding(horizontal = 14.dp, vertical = 6.dp), contentAlignment = Alignment.Center) {
                                     Text(
                                         text = if (on) "✓ ${tag.labelVi}" else tag.labelVi,
                                         color = if (on) colors.accentText else colors.text,
                                         fontWeight = if (on) FontWeight.Bold else FontWeight.Normal,
                                         style = MaterialTheme.typography.bodyMedium,
+                                        maxLines = 2,
+                                        softWrap = true,
                                     )
                                 }
                             }

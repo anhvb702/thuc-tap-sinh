@@ -116,4 +116,32 @@ class NearbyDiningFallbackTest {
             }
         }
     }
+
+    // U14-01
+
+    @Test fun diningTags_roundTrip() {
+        val tags = setOf(DiningFilterTag.BUDGET, DiningFilterTag.FAMILY_RICE)
+        assertEquals("FAMILY_RICE,BUDGET", serializeDiningTags(tags))
+        assertEquals(tags, parseDiningTags(serializeDiningTags(tags)))
+    }
+
+    @Test fun diningTags_parseIgnoresUnknownAndEmpty() {
+        assertEquals(setOf(DiningFilterTag.FAMILY_RICE), parseDiningTags("FAMILY_RICE,UNKNOWN_TAG,"))
+        assertEquals(emptySet(), parseDiningTags(null))
+        assertEquals(emptySet(), parseDiningTags(""))
+    }
+
+    @Test fun initialDiningTags_vegetarianAddsToSaved() {
+        assertEquals(
+            setOf(DiningFilterTag.BUDGET, DiningFilterTag.VEGETARIAN),
+            initialDiningTags(setOf(DiningFilterTag.BUDGET), isVegetarianDiet = true),
+        )
+    }
+
+    @Test fun initialDiningTags_nonVegetarianKeepsSaved() {
+        assertEquals(
+            setOf(DiningFilterTag.BUDGET),
+            initialDiningTags(setOf(DiningFilterTag.BUDGET), isVegetarianDiet = false),
+        )
+    }
 }

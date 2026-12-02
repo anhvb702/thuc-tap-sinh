@@ -51,6 +51,11 @@ import com.loitu.yourrefri.feature.home.ui.clearOverdueUndoMessage
 import com.loitu.yourrefri.feature.home.ui.DiningFilterTag
 import com.loitu.yourrefri.feature.home.ui.NearbyDiningFilterDialog
 import com.loitu.yourrefri.feature.home.ui.openNearbyDiningMaps
+import com.loitu.yourrefri.feature.home.ui.initialDiningTags
+import com.loitu.yourrefri.feature.home.ui.parseDiningTags
+import com.loitu.yourrefri.feature.home.ui.serializeDiningTags
+import com.loitu.yourrefri.ui.components.DISMISS_QUEUE_UNDO_MESSAGE
+import com.loitu.yourrefri.ui.components.toggleAllBoughtIds
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.ui.platform.LocalContext
 import com.loitu.yourrefri.feature.pantry.logic.PantryGridAction
@@ -622,7 +627,7 @@ fun MainScaffold(
             // Nút tròn nhỏ "Cần mua" ở góc trên-phải, không đè hai nút nổi góc dưới.
             AnimatedVisibility(
                 visible = shouldShowShoppingQueuePill(navState.shoppingQueuePinned, queueRemainingCount, queueOverlayAllowed) && !queueBoxOpen,
-                modifier = Modifier.align(Alignment.TopEnd).statusBarsPadding().padding(top = 10.dp, end = 16.dp),
+                modifier = Modifier.align(Alignment.TopEnd).statusBarsPadding().padding(top = 6.dp, end = 12.dp),
             ) {
                 ShoppingQueueFloatingCircleButton(queueRemainingCount, onClick = { navigateTo(AppRoute.ShoppingQueue) })
             }
@@ -631,10 +636,30 @@ fun MainScaffold(
                 boughtIds = boughtIds,
                 onToggleBought = { id -> boughtIds = toggleBoughtId(boughtIds, id) },
                 onDoneShopping = { showPurchaseSummary = true },
+                onToggleSelectAll = {
+                    boughtIds = toggleAllBoughtIds(queueBuyItems.map { it.ingredient.id }, boughtIds)
+                },
                 onDismissQueue = {
+                    val previousBought = boughtIds
                     boughtIds = emptySet()
                     showPurchaseSummary = false
                     navState = AppNavReducer.afterStock(navState, anythingLeft = false)
+                    scope.launch {
+                        snackbarHostState.currentSnackbarData?.dismiss()
+                        val undoJob = launch {
+                            val result = snackbarHostState.showSnackbar(
+                                message = DISMISS_QUEUE_UNDO_MESSAGE,
+                                actionLabel = "Hoàn tác",
+                                duration = SnackbarDuration.Indefinite,
+                            )
+                            if (result == SnackbarResult.ActionPerformed) {
+                                boughtIds = previousBought
+                                navState = navState.copy(shoppingQueuePinned = true)
+                            }
+                        }
+                        delay(5_000)
+                        undoJob.cancel()
+                    }
                 },
                 onOpenFullShopping = { navigateTo(AppRoute.Shopping) },
                 onCollapse = { navState = AppNavReducer.collapseQueue(navState) },
@@ -642,8 +667,13 @@ fun MainScaffold(
             )
             if (navState.diningDialogOpen) {
                 val context = LocalContext.current
+                val diningPrefs = remember { context.getSharedPreferences("dining_filter", android.content.Context.MODE_PRIVATE) }
                 NearbyDiningFilterDialog(
-                    initialSelected = if (dietRestriction == DietRestriction.VEGETARIAN) setOf(DiningFilterTag.VEGETARIAN) else emptySet(),
+                    initialSelected = initialDiningTags(
+                        saved = parseDiningTags(diningPrefs.getString("tags", null)),
+                        isVegetarianDiet = dietRestriction == DietRestriction.VEGETARIAN,
+                    ),
+                    onSelectedChange = { diningPrefs.edit().putString("tags", serializeDiningTags(it)).apply() },
                     onSearch = { query ->
                         openNearbyDiningMaps(context, query)
                         navState = AppNavReducer.closeDining(navState)
