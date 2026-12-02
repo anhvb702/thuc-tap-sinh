@@ -84,7 +84,7 @@ import com.loitu.yourrefri.feature.recipe.data.Recipe
 import com.loitu.yourrefri.feature.recipe.data.Seasoning
 import com.loitu.yourrefri.feature.recipe.data.Slot
 import com.loitu.yourrefri.feature.recipe.logic.formatSlotMeasure
-import com.loitu.yourrefri.feature.recipe.logic.seasoningEstimateNote
+import com.loitu.yourrefri.feature.recipe.logic.scaleSeasoningAmount
 import com.loitu.yourrefri.ui.theme.AppIcons
 import com.loitu.yourrefri.ui.theme.AppTheme
 import com.loitu.yourrefri.ui.components.RecipeThumb
@@ -372,13 +372,7 @@ private fun RecipeSeasonings(seasonings: List<Seasoning>, baseServings: Int, tar
         text = "Gia vị cần dùng",
         style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
         color = colors.text,
-        modifier = Modifier.padding(top = 18.dp, bottom = 2.dp),
-    )
-    Text(
-        text = seasoningEstimateNote(baseServings, targetServings),
-        style = MaterialTheme.typography.bodySmall,
-        color = colors.muted,
-        modifier = Modifier.padding(bottom = 8.dp),
+        modifier = Modifier.padding(top = 18.dp, bottom = 8.dp),
     )
     Surface(
         modifier = Modifier.fillMaxWidth(),
@@ -395,7 +389,7 @@ private fun RecipeSeasonings(seasonings: List<Seasoning>, baseServings: Int, tar
                     Icon(AppIcons.Spice, contentDescription = null, tint = colors.accentText, modifier = Modifier.size(18.dp))
                     Text(seasoning.name, Modifier.weight(1f), color = colors.text, style = MaterialTheme.typography.bodyMedium)
                     Text(
-                        text = seasoning.amountText,
+                        text = scaleSeasoningAmount(seasoning.amountText, baseServings, targetServings),
                         modifier = Modifier.weight(1f),
                         color = colors.muted,
                         style = MaterialTheme.typography.bodySmall,
