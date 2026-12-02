@@ -1,5 +1,15 @@
 package com.loitu.yourrefri.feature.notice.logic
 
+import kotlinx.datetime.DateTimeUnit
+import kotlinx.datetime.LocalDateTime
+import kotlinx.datetime.LocalTime
+import kotlinx.datetime.TimeZone
+import kotlinx.datetime.plus
+import kotlinx.datetime.toInstant
+import kotlinx.datetime.toLocalDateTime
+import kotlin.time.ExperimentalTime
+import kotlin.time.Instant
+
 enum class MealPreferenceMode(val labelVi: String) {
     COOK_AT_HOME("Nấu ở nhà"),
     EAT_OUT("Ra ngoài ăn"),
@@ -28,6 +38,20 @@ fun shouldSuggestEatOutBreak(
     suggestEatOutEnabled: Boolean,
     dismissedRecently: Boolean,
 ): Boolean = suggestEatOutEnabled && !dismissedRecently && recentHomeCookCount >= EAT_OUT_SUGGESTION_THRESHOLD
+
+/**
+ * Lần nhắc bữa ăn kế tiếp sau [now] theo giờ [hour]:[minute] (đã kẹp về hợp lệ).
+ * Đúng bằng giờ nhắc hiện tại thì đẩy sang ngày mai để không bắn lặp ngay.
+ */
+@OptIn(ExperimentalTime::class)
+fun nextMealReminderTrigger(hour: Int, minute: Int, now: Instant, tz: TimeZone): Instant {
+    val h = hour.coerceIn(0, 23)
+    val m = minute.coerceIn(0, 59)
+    val todayDate = now.toLocalDateTime(tz).date
+    val candidate = LocalDateTime(todayDate, LocalTime(h, m)).toInstant(tz)
+    return if (candidate > now) candidate
+    else LocalDateTime(todayDate.plus(1, DateTimeUnit.DAY), LocalTime(h, m)).toInstant(tz)
+}
 
 fun serializeMealReminderConfig(config: MealReminderConfig): String = listOf(
     config.lunchEnabled,

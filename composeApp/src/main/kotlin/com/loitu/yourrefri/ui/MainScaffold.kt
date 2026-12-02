@@ -99,6 +99,7 @@ import androidx.compose.material3.SnackbarResult
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import com.loitu.yourrefri.reminder.ReminderOpenRequest
+import com.loitu.yourrefri.reminder.ReminderScheduler
 import androidx.compose.runtime.rememberCoroutineScope
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.delay
@@ -219,7 +220,8 @@ fun MainScaffold(
     // Công thức đang mở ở màn chi tiết. Tạm dùng state cục bộ; khi có Navigation Compose sẽ thành route RecipeDetail.
     var openedRecipeId by rememberSaveable { mutableStateOf<String?>(null) }
     var showReminderPopup by rememberSaveable { mutableStateOf(false) }
-    val mealPrefs = LocalContext.current.getSharedPreferences("meal_reminder_config", android.content.Context.MODE_PRIVATE)
+    val appContext = LocalContext.current
+    val mealPrefs = appContext.getSharedPreferences("meal_reminder_config", android.content.Context.MODE_PRIVATE)
     var mealReminderConfig by remember { mutableStateOf(parseMealReminderConfig(mealPrefs.getString("config", null))) }
     var eatOutBannerDismissed by rememberSaveable { mutableStateOf(false) }
     val recentHomeCookCount = cookHistoryState.weeks.firstOrNull()?.entries?.size ?: 0
@@ -627,6 +629,7 @@ fun MainScaffold(
                                 onMealReminderConfigChange = {
                                     mealReminderConfig = it
                                     mealPrefs.edit().putString("config", serializeMealReminderConfig(it)).apply()
+                                    ReminderScheduler.scheduleMealReminders(appContext, it)
                                     settings.onWeekdayEnabledChange(it.lunchEnabled || it.dinnerEnabled)
                                 },
                             )
