@@ -372,7 +372,13 @@ fun MainScaffold(
     }
 
     // Đang nấu rảnh tay thì ẩn thanh tab để màn hình tập trung vào bước nấu.
-    val showBottomBar = handsFreeRecipe == null && cookDone == null && !showHistory && navState.fullScreenRoute == null
+    val showBottomBar = shouldShowMainBottomBar(
+        hasHandsFree = handsFreeRecipe != null,
+        hasCookDone = cookDone != null,
+        showHistory = showHistory,
+        hasFullScreen = navState.fullScreenRoute != null,
+        hasOpenedRecipe = openedRecipeId != null && navState.tab == NavTab.RECIPES,
+    )
     // Thanh tab nổi phủ lên nội dung; chừa đệm đáy để chữ cuối danh sách và các nút nổi nằm phía trên thanh.
     val navBarBottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
     val floatingBarInset = floatingContentBottomInset(showBottomBar, navBarBottom)
@@ -750,12 +756,6 @@ fun MainScaffold(
                 )
                 }
             }
-            if (flyToFridgeBurst > 0) FlyToFridgeOverlay(
-                burstCount = flyToFridgeBurst,
-                animatorsEnabled = animatorsEnabled,
-                onFinished = { flyToFridgeBurst = 0 },
-                modifier = Modifier.fillMaxSize(),
-            )
             val globalPick = globalRandomPick
             if (showGlobalRandomWheel && globalPick != null && availableRecipes.any { it.id == globalPick.recipe.id }) RandomWheelDialog(
                 pool = cookableRecipes(availableRecipes, state), pick = globalPick,
@@ -780,6 +780,13 @@ fun MainScaffold(
                 )
             }
         }
+        // Nằm sau thanh tab (z-order cao nhất) để hạt bay đáp thẳng vào tab Tủ lạnh.
+        if (flyToFridgeBurst > 0) FlyToFridgeOverlay(
+            burstCount = flyToFridgeBurst,
+            animatorsEnabled = animatorsEnabled,
+            onFinished = { flyToFridgeBurst = 0 },
+            modifier = Modifier.fillMaxSize(),
+        )
         }
     }
     }
@@ -793,3 +800,11 @@ fun MainScaffold(
         }, text = { Text(RandomRecipeCopy.noCookable, color = AppTheme.colors.muted) }, confirmButton = {},
     )
 }
+
+internal fun shouldShowMainBottomBar(
+    hasHandsFree: Boolean,
+    hasCookDone: Boolean,
+    showHistory: Boolean,
+    hasFullScreen: Boolean,
+    hasOpenedRecipe: Boolean,
+): Boolean = !hasHandsFree && !hasCookDone && !showHistory && !hasFullScreen && !hasOpenedRecipe

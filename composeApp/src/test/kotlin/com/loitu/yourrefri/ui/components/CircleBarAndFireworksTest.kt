@@ -140,6 +140,21 @@ class CircleBarAndFireworksTest {
         assertFalse(hexColor.containsMatchIn(source))
     }
 
+    @Test
+    fun bottomBarShownWhenNothingCoversIt() {
+        assertTrue(com.loitu.yourrefri.ui.shouldShowMainBottomBar(false, false, false, false, false))
+    }
+
+    @Test
+    fun bottomBarHiddenForEachCoveringState() {
+        val f = com.loitu.yourrefri.ui.shouldShowMainBottomBar(true, false, false, false, false)
+        assertFalse(f)
+        assertFalse(com.loitu.yourrefri.ui.shouldShowMainBottomBar(false, true, false, false, false))
+        assertFalse(com.loitu.yourrefri.ui.shouldShowMainBottomBar(false, false, true, false, false))
+        assertFalse(com.loitu.yourrefri.ui.shouldShowMainBottomBar(false, false, false, true, false))
+        assertFalse(com.loitu.yourrefri.ui.shouldShowMainBottomBar(false, false, false, false, true))
+    }
+
     private fun uiSource(file: String): String {
         val path = "src/main/kotlin/com/loitu/yourrefri/ui/$file"
         return listOf(File(path), File("composeApp", path)).first { it.isFile }.readText()

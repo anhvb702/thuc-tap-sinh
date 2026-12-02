@@ -84,7 +84,6 @@ import com.loitu.yourrefri.feature.recipe.data.Recipe
 import com.loitu.yourrefri.feature.recipe.data.Seasoning
 import com.loitu.yourrefri.feature.recipe.data.Slot
 import com.loitu.yourrefri.feature.recipe.logic.formatSlotMeasure
-import com.loitu.yourrefri.feature.recipe.logic.measureEstimateNote
 import com.loitu.yourrefri.feature.recipe.logic.seasoningEstimateNote
 import com.loitu.yourrefri.ui.theme.AppIcons
 import com.loitu.yourrefri.ui.theme.AppTheme
@@ -214,7 +213,7 @@ fun RecipeDetailScreen(
                     modifier = Modifier.padding(top = 20.dp, bottom = 8.dp),
                 )
                 if (hasMeasures || recipe.seasonings.isNotEmpty()) {
-                    ServingSelector(selectedServings, onSelect = { selectedServings = it })
+                    ServingsInputBar(servings = selectedServings, onServingsChange = { selectedServings = it })
                 }
                 DefrostNoticeBanner(
                     freezerIngredientNames(recipe, state),
@@ -363,54 +362,6 @@ private fun ManualCookChecklistDialog(
                 }
             }
         }
-    }
-}
-
-@Composable
-private fun ServingSelector(selectedServings: Int, onSelect: (Int) -> Unit) {
-    val colors = AppTheme.colors
-    val animatorsEnabled = com.loitu.yourrefri.ui.components.areSystemAnimatorsEnabled()
-    Text("Khẩu phần (người)", style = MaterialTheme.typography.labelLarge, color = colors.muted)
-    Row(
-        Modifier.fillMaxWidth().padding(top = 6.dp, bottom = 6.dp).selectableGroup(),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        for (count in 1..4) {
-            val selected = count == selectedServings
-            Surface(
-                modifier = Modifier.weight(1f).heightIn(min = 48.dp).clip(CircleShape)
-                    .selectable(selected = selected, role = Role.RadioButton, onClick = { onSelect(count) })
-                    .semantics { contentDescription = "Chọn $count người ăn" },
-                shape = CircleShape,
-                color = if (selected) colors.primary else colors.surface,
-                contentColor = if (selected) colors.onPrimary else colors.text,
-                border = if (selected) null else BorderStroke(1.dp, colors.line),
-            ) {
-                Box(Modifier.padding(vertical = 6.dp), contentAlignment = Alignment.Center) {
-                    Text(count.toString(), style = MaterialTheme.typography.labelLarge)
-                }
-            }
-        }
-    }
-    AnimatedContent(
-        targetState = selectedServings,
-        transitionSpec = {
-            val dir = slideDirection(initialState, targetState)
-            if (!animatorsEnabled || dir == 0) {
-                fadeIn(snap()) togetherWith fadeOut(snap())
-            } else {
-                (slideInVertically(tween(200)) { it / 2 * dir } + fadeIn(tween(180))) togetherWith
-                    (slideOutVertically(tween(160)) { -it / 2 * dir } + fadeOut(tween(120)))
-            }
-        },
-        label = "servingNote",
-    ) { servings ->
-        Text(
-            text = measureEstimateNote(servings),
-            style = MaterialTheme.typography.bodySmall,
-            color = colors.muted,
-            modifier = Modifier.padding(bottom = 8.dp),
-        )
     }
 }
 
