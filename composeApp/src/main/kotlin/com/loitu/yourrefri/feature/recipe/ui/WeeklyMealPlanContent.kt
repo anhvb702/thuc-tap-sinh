@@ -90,7 +90,7 @@ private fun DropdownFieldText(text: String) {
 internal const val WEEKLY_SHOPPING_TITLE = "Tuần này"
 
 @Composable
-private fun ServingsInputBar(
+internal fun ServingsInputBar(
     servings: Int,
     onServingsChange: (Int) -> Unit,
     modifier: Modifier = Modifier,

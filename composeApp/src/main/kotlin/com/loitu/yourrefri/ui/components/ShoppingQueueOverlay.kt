@@ -26,6 +26,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.TextButton
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
@@ -181,6 +182,12 @@ fun ShoppingQueueFloatingCircleButton(
     }
 }
 
+internal const val FLY_TO_FRIDGE_DURATION_MS = 750
+
+/** Giữ rõ nét 80% đường bay, mờ dần ở đoạn đáp. */
+internal fun flyToFridgeAlpha(t: Float): Float =
+    (1f - (t - 0.8f) / 0.2f).coerceIn(0f, 1f)
+
 @Composable
 fun FlyToFridgeOverlay(
     burstCount: Int,
@@ -196,19 +203,21 @@ fun FlyToFridgeOverlay(
     val progress = remember { Animatable(0f) }
     LaunchedEffect(burstCount) {
         progress.snapTo(0f)
-        progress.animateTo(1f, animationSpec = tween(380, easing = FastOutSlowInEasing))
+        progress.animateTo(1f, animationSpec = tween(FLY_TO_FRIDGE_DURATION_MS, easing = FastOutSlowInEasing))
         onFinished()
     }
     val count = burstCount.coerceIn(1, 5)
     val p = progress.value
+    val primary = AppTheme.colors.primary
     Canvas(modifier = modifier) {
         val w = size.width
         val h = size.height
-        val startRadius = 10.dp.toPx()
-        val endRadius = 4.dp.toPx()
+        val startRadius = 18.dp.toPx()
+        val endRadius = 8.dp.toPx()
+        val ringWidth = 2.dp.toPx()
         repeat(count) { i ->
             val tOffset = if (count > 1) i.toFloat() / (count - 1) * 0.25f else 0f
-            val particleT = (p - tOffset).coerceIn(0f, 1f)
+            val particleT = ((p - tOffset) / (1f - tOffset)).coerceIn(0f, 1f)
             val (px, py) = quadraticBezierPoint(
                 particleT,
                 0.5f * w, 0.55f * h,
@@ -216,11 +225,18 @@ fun FlyToFridgeOverlay(
                 0.375f * w, 0.96f * h,
             )
             val radius = lerp(startRadius, endRadius, particleT)
-            val alpha = (1f - particleT).coerceIn(0f, 1f)
+            val alpha = flyToFridgeAlpha(particleT)
+            val center = Offset(px, py)
             drawCircle(
-                color = Terracotta.copy(alpha = alpha),
+                color = if (i % 2 == 0) Terracotta.copy(alpha = alpha) else primary.copy(alpha = alpha),
                 radius = radius,
-                center = Offset(px, py),
+                center = center,
+            )
+            drawCircle(
+                color = Color.White.copy(alpha = alpha),
+                radius = radius,
+                center = center,
+                style = Stroke(width = ringWidth),
             )
         }
     }

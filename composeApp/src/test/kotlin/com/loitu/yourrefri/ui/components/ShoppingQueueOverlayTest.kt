@@ -270,4 +270,21 @@ class ShoppingQueueOverlayTest {
     fun `dismiss undo message`() {
         assertEquals("Đã ẩn danh sách đi chợ", DISMISS_QUEUE_UNDO_MESSAGE)
     }
+
+    @Test
+    fun `fly alpha stays opaque until 80 percent`() {
+        listOf(0f, 0.5f, 0.8f).forEach { assertEquals(1f, flyToFridgeAlpha(it), 1e-4f) }
+    }
+
+    @Test
+    fun `fly alpha fades at the end`() {
+        assertEquals(0.5f, flyToFridgeAlpha(0.9f), 1e-4f)
+        assertEquals(0f, flyToFridgeAlpha(1f), 1e-4f)
+    }
+
+    @Test
+    fun `fly duration is 750ms`() {
+        assertEquals(750, FLY_TO_FRIDGE_DURATION_MS)
+        assertTrue(FLY_TO_FRIDGE_DURATION_MS in 700..900)
+    }
 }
