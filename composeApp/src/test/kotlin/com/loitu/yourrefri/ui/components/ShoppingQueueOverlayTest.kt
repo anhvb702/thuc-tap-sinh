@@ -237,4 +237,37 @@ class ShoppingQueueOverlayTest {
     fun `weekly shopping title is minimal`() {
         assertEquals("Tuần này", com.loitu.yourrefri.feature.recipe.ui.WEEKLY_SHOPPING_TITLE)
     }
+
+    // U14-01
+
+    @Test
+    fun `toggleAll - none selected selects all`() {
+        assertEquals(setOf("a", "b"), toggleAllBoughtIds(listOf("a", "b"), emptySet()))
+    }
+
+    @Test
+    fun `toggleAll - partial selection selects all`() {
+        assertEquals(setOf("a", "b"), toggleAllBoughtIds(listOf("a", "b"), setOf("a")))
+    }
+
+    @Test
+    fun `toggleAll - all selected clears`() {
+        assertEquals(emptySet<String>(), toggleAllBoughtIds(listOf("a", "b"), setOf("a", "b")))
+    }
+
+    @Test
+    fun `toggleAll - empty list stays empty`() {
+        assertEquals(emptySet<String>(), toggleAllBoughtIds(emptyList(), emptySet()))
+    }
+
+    @Test
+    fun `select all label switches`() {
+        assertEquals("Chọn hết", selectAllQueueLabel(false))
+        assertEquals("Bỏ chọn", selectAllQueueLabel(true))
+    }
+
+    @Test
+    fun `dismiss undo message`() {
+        assertEquals("Đã ẩn danh sách đi chợ", DISMISS_QUEUE_UNDO_MESSAGE)
+    }
 }

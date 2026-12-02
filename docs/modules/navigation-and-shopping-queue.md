@@ -50,3 +50,9 @@
 ## 6. Ăn ngoài (`yourrefri://dining`, `U13-01`)
 - Trang chủ luôn có hàng gọn `Ăn ngoài` (icon + chữ + mũi tên, ≥ 48.dp) dưới thẻ `Đã nấu`; thẻ gợi ý `NearbyDiningFallbackCard` hiện thêm khi `shouldShowNearbyDiningEntry` (tủ trống hoặc chưa nấu được món nào). Cả hai gọi `navigateTo(AppRoute.Dining)`.
 - `NearbyDiningFilterDialog`: 8 chip `DiningFilterTag` chọn chồng (chip sáng: nền `primarySoft`, viền `primary` 1.5.dp, dấu `✓`); chế độ ăn chay chọn sẵn `Đồ chay`. Nút `Tìm quán gần nhà` → `composeNearbyDiningQuery(selected)` → `openNearbyDiningMaps` (geo, lùi về web) rồi `AppNavReducer.closeDining`.
+
+## 7. Polish theo persona (`U14-01`)
+- Floating Box: hàng phụ dưới thanh tiến độ có `Chọn hết` / `Bỏ chọn` (`toggleAllBoughtIds`, `selectAllQueueLabel`) và `Mở`; header chỉ còn tiêu đề, chip `K/N`, `×` để thoáng ở cỡ chữ 135%.
+- `Xóa danh sách` hiện snackbar `Đã ẩn danh sách đi chợ` + `Hoàn tác` (5 giây): khôi phục `boughtIds` và `shoppingQueuePinned = true`.
+- Hộp `Hôm nay ăn ngoài?`: bộ chip được lưu ngay khi bật/tắt (SharedPreferences `dining_filter`, `serializeDiningTags` / `parseDiningTags`); chip `maxLines = 2`.
+- Nút tròn `Cần mua` dời lên `top = 6.dp, end = 12.dp` để không đè thẻ `nguyên liệu` ở Trang chủ.

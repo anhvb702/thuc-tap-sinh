@@ -90,6 +90,14 @@ private val compactUnits = setOf("g", "kg", "ml", "l")
 internal fun toggleBoughtId(bought: Set<String>, id: String): Set<String> =
     if (id in bought) bought - id else bought + id
 
+internal const val DISMISS_QUEUE_UNDO_MESSAGE = "Đã ẩn danh sách đi chợ"
+
+/** Chọn hết; nếu đã chọn đủ thì bỏ chọn hết. */
+internal fun toggleAllBoughtIds(allIds: List<String>, currentBought: Set<String>): Set<String> =
+    if (allIds.isNotEmpty() && allIds.all { it in currentBought }) emptySet() else allIds.toSet()
+
+internal fun selectAllQueueLabel(allSelected: Boolean): String = if (allSelected) "Bỏ chọn" else "Chọn hết"
+
 internal fun shoppingQueueCtaLabel(selectedCount: Int, remainingCount: Int): String =
     if (selectedCount > 0) "Cất $selectedCount món đã chọn vào tủ" else "Cất tất cả $remainingCount món vào tủ"
 
@@ -299,10 +307,12 @@ fun ShoppingQueueFloatingBox(
     onCollapse: () -> Unit,
     modifier: Modifier = Modifier,
     onOpenFullShopping: () -> Unit = {},
+    onToggleSelectAll: () -> Unit = {},
 ) {
     val colors = AppTheme.colors
     val buyItems = remember(items) { shoppingQueueBuyItems(items) }
     val selected = buyItems.count { it.ingredient.id in boughtIds }
+    val allSelected = buyItems.isNotEmpty() && selected == buyItems.size
     BoxWithConstraints(modifier, contentAlignment = Alignment.Center) {
         Box(
             Modifier.fillMaxSize()
@@ -352,10 +362,6 @@ fun ShoppingQueueFloatingBox(
                             style = MaterialTheme.typography.labelMedium,
                         )
                     }
-                    TextButton(
-                        onClick = onOpenFullShopping,
-                        modifier = Modifier.heightIn(min = 48.dp).semantics { contentDescription = "Mở danh sách đi chợ" },
-                    ) { Text("Mở", color = colors.primary, maxLines = 1) }
                     IconButton(onClick = onCollapse, modifier = Modifier.size(48.dp)) {
                         Icon(AppIcons.Close, contentDescription = "Thu gọn", tint = colors.text)
                     }
@@ -363,6 +369,22 @@ fun ShoppingQueueFloatingBox(
                 val progress = if (buyItems.isEmpty()) 0f else selected.toFloat() / buyItems.size
                 Box(Modifier.fillMaxWidth().height(4.dp).background(colors.line)) {
                     Box(Modifier.fillMaxWidth(progress).height(4.dp).background(colors.primary, RoundedCornerShape(2.dp)))
+                }
+                // Hàng phụ dưới thanh tiến độ: ở cỡ chữ 135% header vẫn thoáng, không đè nhau.
+                Row(
+                    Modifier.fillMaxWidth().padding(horizontal = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                ) {
+                    TextButton(
+                        onClick = onToggleSelectAll,
+                        enabled = buyItems.isNotEmpty(),
+                        modifier = Modifier.heightIn(min = 48.dp),
+                    ) { Text(selectAllQueueLabel(allSelected), color = colors.primary, maxLines = 1) }
+                    TextButton(
+                        onClick = onOpenFullShopping,
+                        modifier = Modifier.heightIn(min = 48.dp).semantics { contentDescription = "Mở danh sách đi chợ" },
+                    ) { Text("Mở", color = colors.primary, maxLines = 1) }
                 }
                 LazyColumn(
                     Modifier.weight(1f, fill = false).padding(horizontal = 12.dp, vertical = 8.dp),
