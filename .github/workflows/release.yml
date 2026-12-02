@@ -11,6 +11,32 @@ on:
         description: "versionName hiển thị (ví dụ 1.0.0)"
         required: true
         type: string
+      upload_to_play:
+        description: "Tự động đẩy .aab + mapping.txt lên Google Play Console (cần secret PLAY_SERVICE_ACCOUNT_JSON)"
+        required: false
+        default: true
+        type: boolean
+      track:
+        description: "Kênh Google Play (chỉ cho phép internal hoặc alpha; Production luôn promote tay)"
+        required: false
+        default: "internal"
+        type: choice
+        options:
+          - internal
+          - alpha
+      release_status:
+        description: "Trạng thái release (dùng draft khi app mới chưa publish lần đầu; completed khi đã publish)"
+        required: false
+        default: "draft"
+        type: choice
+        options:
+          - draft
+          - completed
+      release_notes_vi:
+        description: "Ghi chú phát hành tiếng Việt (<= 500 ký tự, tùy chọn)"
+        required: false
+        default: "Cập nhật cải thiện trải nghiệm tủ lạnh, gợi ý món và danh sách đi chợ."
+        type: string
 
 permissions:
   contents: read
@@ -98,6 +124,41 @@ jobs:
             composeApp/build/outputs/mapping/release/mapping.txt
           retention-days: 14
 
+      - name: Prepare Google Play upload payload
+        id: play_prep
+        if: ${{ inputs.upload_to_play }}
+        env:
+          PLAY_SERVICE_ACCOUNT_JSON: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
+          RELEASE_NOTES_VI: ${{ inputs.release_notes_vi }}
+        run: |
+          if [ -z "$PLAY_SERVICE_ACCOUNT_JSON" ]; then
+            echo "::notice::Chưa cấu hình secret PLAY_SERVICE_ACCOUNT_JSON — bỏ qua bước tự đẩy lên Play Console (artifact .aab + mapping.txt đã sẵn sàng tải)."
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          trimmed="$(printf '%s' "$PLAY_SERVICE_ACCOUNT_JSON" | sed 's/^[[:space:]]*//')"
+          if [[ "$trimmed" == "{"* ]]; then
+            printf '%s' "$PLAY_SERVICE_ACCOUNT_JSON" > "$RUNNER_TEMP/play-service-account.json"
+          else
+            printf '%s' "$PLAY_SERVICE_ACCOUNT_JSON" | tr -d '\r\n ' | base64 -d > "$RUNNER_TEMP/play-service-account.json"
+          fi
+          mkdir -p "$RUNNER_TEMP/whatsnew"
+          printf '%s' "${RELEASE_NOTES_VI:0:500}" > "$RUNNER_TEMP/whatsnew/whatsnew-vi-VN"
+          echo "ready=true" >> "$GITHUB_OUTPUT"
+
+      - name: Upload signed AAB and mapping to Google Play
+        if: ${{ inputs.upload_to_play && steps.play_prep.outputs.ready == 'true' }}
+        uses: r0adkll/upload-google-play@v1
+        with:
+          serviceAccountJson: ${{ runner.temp }}/play-service-account.json
+          packageName: com.loitu.yourrefri
+          releaseFiles: composeApp/build/outputs/bundle/release/composeApp-release.aab
+          track: ${{ inputs.track }}
+          status: ${{ inputs.release_status }}
+          releaseName: ${{ inputs.version_name }} (${{ inputs.version_code }})
+          mappingFile: composeApp/build/outputs/mapping/release/mapping.txt
+          whatsNewDirectory: ${{ runner.temp }}/whatsnew
+
       - name: Clean up decoded secrets
         if: always()
-        run: rm -f "$RUNNER_TEMP/upload.jks" composeApp/google-services.json
+        run: rm -rf "$RUNNER_TEMP/upload.jks" "$RUNNER_TEMP/play-service-account.json" "$RUNNER_TEMP/whatsnew" composeApp/google-services.json

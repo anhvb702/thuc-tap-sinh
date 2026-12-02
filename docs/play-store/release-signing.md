@@ -64,3 +64,17 @@ Sau lần tải `.aab` đầu tiên lên Play Console:
 1. Vào **Google Play Console → Setup → App signing → App signing key certificate**, sao chép **SHA-256 certificate fingerprint**.
 2. Dán vào **Firebase Console → Project Settings → Your apps → YourRefri → Add fingerprint**.
 3. Tải lại `google-services.json` mới (nếu thay đổi) và cập nhật secret `GOOGLE_SERVICES_JSON_BASE64`.
+
+## 5. Tự động đẩy `.aab` + `mapping.txt` lên Google Play Internal Testing (Mức 2)
+Workflow `.github/workflows/release.yml` hỗ trợ tự động upload `.aab`, `mapping.txt` và ghi chú phát hành tiếng Việt lên kênh `internal` hoặc `alpha` (không bao giờ tự đẩy thẳng `production`).
+
+Nếu chưa thêm secret `PLAY_SERVICE_ACCOUNT_JSON`, workflow vẫn build `.aab` + xuất artifact bình thường (không fail). Để bật tự động upload, thiết lập **1 lần duy nhất**:
+1. Vào **Google Cloud Console** (project đang liên kết với Play Console) → **APIs & Services → Enable APIs** → bật **Google Play Android Developer API**.
+2. Vào **IAM & Admin → Service Accounts → Create Service Account** (ví dụ `yourrefri-play-uploader`) → tab **Keys → Add Key → Create new key (JSON)** để tải file `.json`.
+3. Vào **Google Play Console → Users and permissions → Invite new users** → dán email của Service Account vừa tạo → trong **App permissions** chọn **YourRefri**, chỉ cấp quyền tối thiểu **View app information and download bulk reports** và **Release to testing tracks** (không cần cấp quyền Production nếu muốn khóa an toàn) → **Invite user**.
+4. Mở **GitHub → Settings → Secrets and variables → Actions → New repository secret**:
+   - Tên: `PLAY_SERVICE_ACCOUNT_JSON`
+   - Giá trị: dán toàn bộ nội dung file `.json` (hoặc chuỗi Base64 của file `.json`; workflow tự nhận diện cả hai).
+   - Xóa file `.json` khỏi thư mục Downloads sau khi lưu an toàn vào trình quản lý mật khẩu.
+
+> **Lưu ý khi app đang ở trạng thái `Draft` (chưa publish lần đầu):** giữ `release_status = draft` khi chạy workflow (Google Play API chỉ cho phép tạo bản `draft` trên app mới); sau khi bản đầu tiên đã publish, chọn `release_status = completed`.
