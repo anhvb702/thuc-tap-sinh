@@ -5,6 +5,8 @@
     <uses-permission android:name="android.permission.ACCESS_ADSERVICES_AD_ID" tools:node="remove" />
     <uses-permission android:name="android.permission.ACCESS_ADSERVICES_ATTRIBUTION" tools:node="remove" />
     <uses-permission android:name="android.permission.INTERNET" />
+    <!-- Chỉ dùng khi bấm "Đi ăn ngoài" để gợi ý quán gần nhà, không lưu vị trí. -->
+    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
     <!-- Chỉ dùng để lấy thời tiết công khai từ Open-Meteo; dữ liệu tủ lạnh chỉ lưu trên máy. -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
