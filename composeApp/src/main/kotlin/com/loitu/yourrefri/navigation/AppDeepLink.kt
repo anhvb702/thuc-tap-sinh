@@ -1,8 +1,8 @@
 package com.loitu.yourrefri.navigation
 
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.receiveAsFlow
 
 sealed interface AppRoute {
     val showsBottomBar: Boolean
@@ -13,6 +13,8 @@ sealed interface AppRoute {
     data object Settings : AppRoute { override val showsBottomBar = true }
     data object WeeklyPlan : AppRoute { override val showsBottomBar = false }
     data object Shopping : AppRoute { override val showsBottomBar = false }
+    /** Hộp nổi "Cần mua": mở chồng lên tab hiện tại, không đổi tab. */
+    data object ShoppingQueue : AppRoute { override val showsBottomBar = true }
     data object CookHistory : AppRoute { override val showsBottomBar = false }
     data class RecipeDetail(val recipeId: String) : AppRoute { override val showsBottomBar = false }
     data class HandsFreeCook(val recipeId: String) : AppRoute { override val showsBottomBar = false }
@@ -42,7 +44,11 @@ object AppDeepLink {
             "recipes" -> if (pathSegment.isEmpty()) AppRoute.Recipes else null
             "settings" -> if (pathSegment.isEmpty()) AppRoute.Settings else null
             "weekly" -> if (pathSegment.isEmpty()) AppRoute.WeeklyPlan else null
-            "shopping" -> if (pathSegment.isEmpty()) AppRoute.Shopping else null
+            "shopping" -> when (pathSegment) {
+                "" -> AppRoute.Shopping
+                "queue" -> AppRoute.ShoppingQueue
+                else -> null
+            }
             "history" -> if (pathSegment.isEmpty()) AppRoute.CookHistory else null
             "recipe" -> if (pathSegment.isNotEmpty() && isValidId(pathSegment)) AppRoute.RecipeDetail(pathSegment) else null
             "cook" -> if (pathSegment.isNotEmpty() && isValidId(pathSegment)) AppRoute.HandsFreeCook(pathSegment) else null
@@ -57,6 +63,7 @@ object AppDeepLink {
         AppRoute.Settings -> "$SCHEME://settings"
         AppRoute.WeeklyPlan -> "$SCHEME://weekly"
         AppRoute.Shopping -> "$SCHEME://shopping"
+        AppRoute.ShoppingQueue -> "$SCHEME://shopping/queue"
         AppRoute.CookHistory -> "$SCHEME://history"
         is AppRoute.RecipeDetail -> "$SCHEME://recipe/${route.recipeId}"
         is AppRoute.HandsFreeCook -> "$SCHEME://cook/${route.recipeId}"
@@ -71,21 +78,19 @@ object AppDeepLink {
     }
 }
 
+/** Hàng đợi liên kết: giao đủ và đúng thứ tự, không gộp (conflate) khi nhiều liên kết đến liên tiếp. */
 object DeepLinkRequest {
-    private val _pending = MutableStateFlow<AppRoute?>(null)
-    val pending: StateFlow<AppRoute?> = _pending.asStateFlow()
+    private val channel = Channel<AppRoute>(Channel.UNLIMITED)
+    val routes: Flow<AppRoute> = channel.receiveAsFlow()
 
     fun requestUri(uri: String?) {
-        AppDeepLink.parse(uri)?.let { _pending.value = it }
+        AppDeepLink.parse(uri)?.let(::requestRoute)
     }
 
     fun requestRoute(route: AppRoute) {
-        _pending.value = route
+        channel.trySend(route)
     }
 
-    fun consume(): AppRoute? {
-        val current = _pending.value
-        _pending.value = null
-        return current
-    }
+    /** Lấy route kế tiếp nếu có, không chờ. Dùng trong test và nơi không chạy coroutine. */
+    fun consume(): AppRoute? = channel.tryReceive().getOrNull()
 }

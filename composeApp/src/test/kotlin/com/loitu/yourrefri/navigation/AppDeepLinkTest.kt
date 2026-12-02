@@ -1,5 +1,9 @@
 package com.loitu.yourrefri.navigation
 
+import kotlinx.coroutines.flow.take
+import kotlinx.coroutines.flow.toList
+import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeout
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -20,6 +24,7 @@ class AppDeepLinkTest {
     @Test fun settingsRoundTrip() = assertRoundTrip(AppRoute.Settings, "yourrefri://settings")
     @Test fun weeklyRoundTrip() = assertRoundTrip(AppRoute.WeeklyPlan, "yourrefri://weekly")
     @Test fun shoppingRoundTrip() = assertRoundTrip(AppRoute.Shopping, "yourrefri://shopping")
+    @Test fun shoppingQueueRoundTrip() = assertRoundTrip(AppRoute.ShoppingQueue, "yourrefri://shopping/queue")
     @Test fun historyRoundTrip() = assertRoundTrip(AppRoute.CookHistory, "yourrefri://history")
     @Test fun recipeDetailRoundTrip() = assertRoundTrip(AppRoute.RecipeDetail("thit-kho-trung"), "yourrefri://recipe/thit-kho-trung")
     @Test fun handsFreeCookRoundTrip() = assertRoundTrip(AppRoute.HandsFreeCook("pho-bo"), "yourrefri://cook/pho-bo")
@@ -82,6 +87,7 @@ class AppDeepLinkTest {
     @Test fun blankUriReturnsNull() = assertNull(AppDeepLink.parse("   "))
     @Test fun missingSchemeReturnsNull() = assertNull(AppDeepLink.parse("//home"))
     @Test fun httpSchemeReturnsNull() = assertNull(AppDeepLink.parse("https://home"))
+    @Test fun shoppingUnknownPathReturnsNull() = assertNull(AppDeepLink.parse("yourrefri://shopping/unknown"))
     @Test fun unknownHostReturnsNull() = assertNull(AppDeepLink.parse("yourrefri://unknown"))
     @Test fun recipeWithNoIdReturnsNull() = assertNull(AppDeepLink.parse("yourrefri://recipe"))
     @Test fun cookWithNoIdReturnsNull() = assertNull(AppDeepLink.parse("yourrefri://cook"))
@@ -111,26 +117,25 @@ class AppDeepLinkTest {
 
     @Test fun requestUriThenConsumeReturnsRoute() {
         DeepLinkRequest.requestUri("yourrefri://weekly")
-        assertEquals(AppRoute.WeeklyPlan, DeepLinkRequest.pending.value)
         val consumed = DeepLinkRequest.consume()
         assertEquals(AppRoute.WeeklyPlan, consumed)
-        assertNull(DeepLinkRequest.pending.value)
+        assertNull(DeepLinkRequest.consume())
     }
 
     @Test fun requestRouteThenConsumeReturnsRoute() {
         DeepLinkRequest.requestRoute(AppRoute.RecipeDetail("bun-bo"))
         assertEquals(AppRoute.RecipeDetail("bun-bo"), DeepLinkRequest.consume())
-        assertNull(DeepLinkRequest.pending.value)
+        assertNull(DeepLinkRequest.consume())
     }
 
     @Test fun invalidUriDoesNotUpdatePending() {
         DeepLinkRequest.requestUri("https://evil.com")
-        assertNull(DeepLinkRequest.pending.value)
+        assertNull(DeepLinkRequest.consume())
     }
 
     @Test fun nullUriDoesNotUpdatePending() {
         DeepLinkRequest.requestUri(null)
-        assertNull(DeepLinkRequest.pending.value)
+        assertNull(DeepLinkRequest.consume())
     }
 
     @Test fun consumeOnEmptyReturnsNull() {
@@ -142,4 +147,15 @@ class AppDeepLinkTest {
         DeepLinkRequest.consume()
         assertNull(DeepLinkRequest.consume())
     }
+
+    // --- giao tuần tự, không gộp ---
+
+    @Test fun routesAreDeliveredInOrderWithoutConflation() = runBlocking {
+        DeepLinkRequest.requestRoute(AppRoute.Home)
+        DeepLinkRequest.requestRoute(AppRoute.ShoppingQueue)
+        val received = withTimeout(5_000) { DeepLinkRequest.routes.take(2).toList() }
+        assertEquals(listOf(AppRoute.Home, AppRoute.ShoppingQueue), received)
+    }
+
+    @Test fun queueRouteKeepsBottomBar() = assertTrue(AppRoute.ShoppingQueue.showsBottomBar)
 }

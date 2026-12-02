@@ -1,5 +1,8 @@
 package com.loitu.yourrefri.ui.components
 
+import com.loitu.yourrefri.feature.pantry.data.Ingredient
+import com.loitu.yourrefri.feature.recipe.data.Measure
+import com.loitu.yourrefri.feature.recipe.logic.ShoppingListItem
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -111,5 +114,70 @@ class ShoppingQueueOverlayTest {
         val (x, y) = quadraticBezierPoint(1.5f, 0f, 0f, 1f, 1f, 2f, 0f)
         assertEquals(2f, x, 0.001f)
         assertEquals(0f, y, 0.001f)
+    }
+
+    // formatQueueMeasures
+
+    @Test
+    fun `format measures - single gram`() {
+        assertEquals("600g", formatQueueMeasures(listOf(Measure(600.0, "g"))))
+    }
+
+    @Test
+    fun `format measures - limited to two units plus remainder`() {
+        val measures = listOf(Measure(2.0, "bó"), Measure(300.0, "g"), Measure(1.0, "củ"))
+        assertEquals("2 bó, 300g +1", formatQueueMeasures(measures))
+    }
+
+    @Test
+    fun `format measures - empty is blank`() {
+        assertEquals("", formatQueueMeasures(emptyList()))
+    }
+
+    // shoppingQueueCtaLabel
+
+    @Test
+    fun `cta label - selected items`() {
+        assertEquals("Cất 2 món đã chọn vào tủ", shoppingQueueCtaLabel(selectedCount = 2, remainingCount = 5))
+    }
+
+    @Test
+    fun `cta label - nothing selected stocks all`() {
+        assertEquals("Cất tất cả 5 món vào tủ", shoppingQueueCtaLabel(selectedCount = 0, remainingCount = 5))
+    }
+
+    // toggleQueueSide / boughtIds
+
+    @Test
+    fun `side toggles both ways`() {
+        assertEquals(QueueSide.START, toggleQueueSide(QueueSide.END))
+        assertEquals(QueueSide.END, toggleQueueSide(QueueSide.START))
+    }
+
+    @Test
+    fun `bought ids toggle on and off`() {
+        val on = toggleBoughtId(emptySet(), "a")
+        assertEquals(setOf("a"), on)
+        assertEquals(emptySet<String>(), toggleBoughtId(on, "a"))
+    }
+
+    // shoppingQueueBuyItems / shoppingQueueStockIds
+
+    private fun item(id: String, inPantry: Boolean, missing: Int) = ShoppingListItem(
+        ingredient = Ingredient(id, id, "g", 3),
+        mealCount = 2, alreadyInPantry = inPantry, availableQuantity = 2 - missing, missingQuantity = missing,
+    )
+
+    @Test
+    fun `buy items - only those still needed`() {
+        val items = listOf(item("a", false, 2), item("b", true, 0), item("c", true, 1))
+        assertEquals(listOf("a", "c"), shoppingQueueBuyItems(items).map { it.ingredient.id })
+    }
+
+    @Test
+    fun `stock ids - bought subset repeats by missing quantity`() {
+        val items = listOf(item("a", false, 2), item("c", true, 1))
+        assertEquals(listOf("a", "a"), shoppingQueueStockIds(items, setOf("a")))
+        assertEquals(listOf("a", "a", "c"), shoppingQueueStockIds(items, emptySet()))
     }
 }
