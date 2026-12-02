@@ -37,6 +37,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.loitu.yourrefri.feature.notice.logic.DEFAULT_WEEKDAY_REMINDER_TIME
+import com.loitu.yourrefri.feature.notice.logic.MealPreferenceMode
+import com.loitu.yourrefri.feature.notice.logic.MealReminderConfig
 import com.loitu.yourrefri.feature.notice.logic.WeekendReminderDay
 import com.loitu.yourrefri.feature.recipe.logic.DietGoal
 import com.loitu.yourrefri.feature.recipe.logic.DietRestriction
@@ -53,6 +55,42 @@ internal data class WeekdayReminderSettings(
 )
 
 internal val LocalWeekdayReminderSettings = compositionLocalOf { WeekdayReminderSettings() }
+
+@Composable
+private fun MealReminderBlock(config: MealReminderConfig, onChange: (MealReminderConfig) -> Unit) {
+    val lunchTitle = "Bữa trưa"
+    ChipRow(lunchTitle, reminderTimeLabel(config.lunchHour, config.lunchMinute)) {
+        ToggleChip(config.lunchEnabled, lunchTitle) { onChange(config.copy(lunchEnabled = it)) }
+    }
+    AnimatedVisibility(visible = config.lunchEnabled) {
+        MealModeChips(config.lunchMode) { onChange(config.copy(lunchMode = it)) }
+    }
+    val dinnerTitle = "Bữa tối"
+    ChipRow(dinnerTitle, reminderTimeLabel(config.dinnerHour, config.dinnerMinute)) {
+        ToggleChip(config.dinnerEnabled, dinnerTitle) { onChange(config.copy(dinnerEnabled = it)) }
+    }
+    AnimatedVisibility(visible = config.dinnerEnabled) {
+        MealModeChips(config.dinnerMode) { onChange(config.copy(dinnerMode = it)) }
+    }
+    val suggestTitle = "Gợi ý đổi bữa ăn ngoài"
+    ChipRow(suggestTitle) {
+        ToggleChip(config.suggestEatOutEnabled, suggestTitle) { onChange(config.copy(suggestEatOutEnabled = it)) }
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun MealModeChips(selected: MealPreferenceMode, onSelect: (MealPreferenceMode) -> Unit) {
+    FlowRow(
+        modifier = Modifier.selectableGroup(),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        for (mode in MealPreferenceMode.entries) {
+            SelectChip(text = mode.labelVi, selected = mode == selected, onClick = { onSelect(mode) })
+        }
+    }
+}
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -86,6 +124,8 @@ fun SettingsScreen(
     onWeekendDayChange: (WeekendReminderDay) -> Unit = {},
     weekdayEnabled: Boolean = false,
     onWeekdayEnabledChange: (Boolean) -> Unit = {},
+    mealReminderConfig: MealReminderConfig = MealReminderConfig(),
+    onMealReminderConfigChange: (MealReminderConfig) -> Unit = {},
 ) {
     val colors = AppTheme.colors
     val context = LocalContext.current
@@ -203,6 +243,7 @@ fun SettingsScreen(
                                 }
                             }
                         }
+                        MealReminderBlock(mealReminderConfig, onMealReminderConfigChange)
                         Text(ReminderCopy.subtitle, fontSize = 12.sp, color = colors.muted)
                         if (shouldShowInlineReminderPreview()) {
                             SecondaryButton(SETTINGS_PREVIEW_REMINDER_LABEL, SETTINGS_PREVIEW_REMINDER_LABEL, onTestReminder, AppIcons.Bell)

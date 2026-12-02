@@ -25,8 +25,13 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import com.loitu.yourrefri.feature.notice.logic.EAT_OUT_SUGGESTION_COPY
 import com.loitu.yourrefri.feature.cooklog.ui.CookHistoryCopy
 import com.loitu.yourrefri.feature.home.presentation.HomeEffect
 import com.loitu.yourrefri.feature.home.presentation.HomeIntent
@@ -71,6 +76,8 @@ fun HomeScreen(
     dietRestriction: DietRestriction = DietRestriction.NONE,
     onClearOverdue: (List<String>) -> Unit = {},
     onOpenDining: () -> Unit = {},
+    showEatOutSuggestion: Boolean = false,
+    onDismissEatOutSuggestion: () -> Unit = {},
 ) {
     val colors = AppTheme.colors
     val bottomBarInset = LocalFloatingBarInset.current
@@ -156,6 +163,9 @@ fun HomeScreen(
             onNavigateToRecipes = onNavigateToRecipes,
             onNavigateToPantry = onNavigateToPantry,
         )
+        if (showEatOutSuggestion) {
+            EatOutSuggestionCard(onOpenDining = onOpenDining, onDismiss = onDismissEatOutSuggestion)
+        }
         NearbyDiningEntryRow(onClick = onOpenDining)
         if (onNavigateToHistory != null) {
             ShortcutCard(
@@ -188,6 +198,35 @@ fun HomeScreen(
         )
     }
 }
+@Composable
+private fun EatOutSuggestionCard(onOpenDining: () -> Unit, onDismiss: () -> Unit) {
+    val colors = AppTheme.colors
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .background(colors.primarySoft, RoundedCornerShape(16.dp))
+            .padding(start = 14.dp, end = 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
+        Text(
+            EAT_OUT_SUGGESTION_COPY,
+            style = MaterialTheme.typography.titleSmall,
+            color = colors.text,
+            modifier = Modifier.weight(1f),
+        )
+        TextButton(onClick = onOpenDining, modifier = Modifier.heightIn(min = 48.dp)) {
+            Text("Xem quán", color = colors.accentText)
+        }
+        TextButton(
+            onClick = onDismiss,
+            modifier = Modifier.heightIn(min = 48.dp).semantics { contentDescription = "Đóng gợi ý" },
+        ) {
+            Text("×", color = colors.muted)
+        }
+    }
+}
+
 @Composable
 private fun HomeHeader(greeting: String, weatherLine: String?, onWeatherClick: () -> Unit) {
     val colors = AppTheme.colors
