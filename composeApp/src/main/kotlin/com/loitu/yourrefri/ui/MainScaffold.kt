@@ -134,6 +134,13 @@ import com.loitu.yourrefri.ui.theme.AppTheme
 import com.loitu.yourrefri.reminder.ReminderPopupBoxDialog
 import com.loitu.yourrefri.reminder.buildReminderPopupData
 import androidx.compose.foundation.background
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Surface
+import androidx.compose.runtime.mutableLongStateOf
+import kotlin.time.Clock
+import com.loitu.yourrefri.feature.recipe.logic.CookingQueueReducer
+import com.loitu.yourrefri.feature.recipe.logic.CookingQueueState
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -179,6 +186,7 @@ internal fun tabStateKey(tab: NavTab): String = when (tab) {
 internal fun shouldComputeGlobalOverlays(showWeeklyOverlay: Boolean, showShoppingOverlay: Boolean): Boolean =
     showWeeklyOverlay || showShoppingOverlay
 
+@OptIn(kotlin.time.ExperimentalTime::class)
 @Composable
 fun MainScaffold(
     state: PantryGridState,
@@ -227,6 +235,16 @@ fun MainScaffold(
     val recentHomeCookCount = cookHistoryState.weeks.firstOrNull()?.entries?.size ?: 0
     // Công thức đang nấu ở chế độ rảnh tay (màn riêng, tạm dùng state cục bộ như màn chi tiết).
     var handsFreeRecipeId by rememberSaveable { mutableStateOf<String?>(null) }
+    // Hàng đợi nhiều món đang nấu; ticker 1 giây chỉ chạy khi có món đang hẹn giờ.
+    var cookingQueue by remember { mutableStateOf(CookingQueueState()) }
+    var cookingNowMs by remember { mutableLongStateOf(Clock.System.now().toEpochMilliseconds()) }
+    val anyQueueTimer = cookingQueue.entries.any { it.timerEndEpochMs != null }
+    LaunchedEffect(anyQueueTimer) {
+        while (anyQueueTimer) {
+            cookingNowMs = Clock.System.now().toEpochMilliseconds()
+            delay(1_000)
+        }
+    }
     // Bấm popup nhắc: mở thẳng nấu rảnh tay của món đó (id do MainActivity đặt vào ReminderOpenRequest).
     val openRequest by ReminderOpenRequest.recipeId.collectAsState()
     LaunchedEffect(openRequest) {
@@ -353,6 +371,9 @@ fun MainScaffold(
         if (dietTooStrict) snackbarHostState.showSnackbar(SettingsPresentation.dietTooStrictNotice)
     }
     val handsFreeRecipe = findRecipeById(handsFreeRecipeId, visibleRecipes, availableRecipes)
+    LaunchedEffect(handsFreeRecipe?.id) {
+        handsFreeRecipe?.let { cookingQueue = CookingQueueReducer.startOrFocus(cookingQueue, it.id, it.title, it.steps.size) }
+    }
 
     // Một chỗ duy nhất khi nấu xong (cả ba luồng): trừ nguyên liệu đang có, ghi một dòng vào "Đã nấu", hiện màn chúc mừng.
     fun completeCook(recipe: Recipe, consumedIds: List<String>) {
@@ -372,6 +393,8 @@ fun MainScaffold(
         onRecordCook(recipe.id, ids, chosenMeal ?: defaultMealFor(currentHour?.invoke() ?: state.hourOfDay)) { id ->
             cookDone = cookDone?.copy(logId = id)
         }
+        // Nấu xong từ màn chi tiết cũng phải gỡ món khỏi hàng đợi, không để nút "Đang nấu" còn sót.
+        cookingQueue = CookingQueueReducer.finishOrRemove(cookingQueue, recipe.id)
         handsFreeRecipeId = null
         openedRecipeId = null
         showHistory = false
@@ -446,9 +469,27 @@ fun MainScaffold(
             } else if (handsFreeRecipe != null) {
                 HandsFreeCookScreen(
                     recipe = handsFreeRecipe,
-                    onClose = { handsFreeRecipeId = null },
-                    onFinished = { finishHandsFree(handsFreeRecipe) },
+                    onClose = {
+                        // Đóng món không hẹn giờ thì bỏ khỏi hàng đợi; món đang hẹn giờ giữ lại để báo "Xong!" ở nền.
+                        if (cookingQueue.entries.firstOrNull { it.recipeId == handsFreeRecipe.id }?.timerEndEpochMs == null) {
+                            cookingQueue = CookingQueueReducer.finishOrRemove(cookingQueue, handsFreeRecipe.id)
+                        }
+                        handsFreeRecipeId = null
+                    },
+                    onFinished = {
+                        cookingQueue = CookingQueueReducer.finishOrRemove(cookingQueue, handsFreeRecipe.id)
+                        finishHandsFree(handsFreeRecipe)
+                    },
                     freezerNames = freezerIngredientNames(handsFreeRecipe, state),
+                    initialStepIndex = cookingQueue.entries.firstOrNull { it.recipeId == handsFreeRecipe.id }?.stepIndex ?: 0,
+                    onStepChanged = { idx -> cookingQueue = CookingQueueReducer.updateStep(cookingQueue, handsFreeRecipe.id, idx) },
+                    queueEntries = cookingQueue.entries,
+                    nowEpochMs = cookingNowMs,
+                    onSelectQueueDish = { id -> cookingQueue = cookingQueue.copy(activeRecipeId = id); handsFreeRecipeId = id },
+                    onAddAnotherDish = { handsFreeRecipeId = null; openedRecipeId = null; navigateTo(AppRoute.Recipes) },
+                    onTimerEndEpochChanged = { endMs ->
+                        cookingQueue = CookingQueueReducer.setTimerEnd(cookingQueue, handsFreeRecipe.id, endMs)
+                    },
                 )
             } else if (showHistory && navState.tab == NavTab.HOME) {
                 com.loitu.yourrefri.feature.cooklog.ui.CookHistoryScreen(
@@ -703,6 +744,27 @@ fun MainScaffold(
                 onCollapse = { navState = AppNavReducer.collapseQueue(navState) },
                 modifier = Modifier.fillMaxSize(),
             )
+            // Nút nổi "Đang nấu (n)" giữa đầu màn: bấm để mở lại màn nấu; viền cam khi có món đã hết giờ.
+            if (queueOverlayAllowed && cookingQueue.entries.isNotEmpty()) {
+                val anyDone = CookingQueueReducer.hasAnyDoneTimer(cookingQueue, cookingNowMs)
+                Surface(
+                    onClick = { handsFreeRecipeId = cookingQueue.activeRecipeId ?: cookingQueue.entries.last().recipeId },
+                    modifier = Modifier.align(Alignment.TopCenter).padding(top = 6.dp),
+                    shape = RoundedCornerShape(999.dp),
+                    color = AppTheme.colors.surface,
+                    border = BorderStroke(1.dp, if (anyDone) AppTheme.colors.cta else AppTheme.colors.line),
+                    shadowElevation = 2.dp,
+                ) {
+                    Box(Modifier.heightIn(min = 48.dp).padding(horizontal = 14.dp), contentAlignment = Alignment.Center) {
+                        Text(
+                            text = "Đang nấu (${cookingQueue.entries.size})",
+                            style = MaterialTheme.typography.labelLarge,
+                            color = AppTheme.colors.text,
+                            fontWeight = FontWeight.SemiBold,
+                        )
+                    }
+                }
+            }
             var diningPermissionRequested by rememberSaveable { mutableStateOf(false) }
             if (navState.diningDialogOpen) {
                 val context = LocalContext.current

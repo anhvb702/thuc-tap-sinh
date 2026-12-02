@@ -32,6 +32,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -60,6 +61,7 @@ import com.loitu.yourrefri.ui.components.areSystemAnimatorsEnabled
 import com.loitu.yourrefri.ui.theme.AppIcons
 import com.loitu.yourrefri.ui.theme.AppTheme
 import kotlinx.coroutines.delay
+import kotlin.time.Clock
 import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.sin
@@ -67,20 +69,34 @@ import kotlin.math.sin
 /** Hẹn giờ 4 phút cho một bước nấu, theo Figma 08. */
 internal const val COOK_TIMER_TOTAL_SEC = 240
 
+@OptIn(kotlin.time.ExperimentalTime::class)
 @Composable
 internal fun CookTimerCard(
     modifier: Modifier = Modifier,
     totalSeconds: Int = 5 * 60,
     stepKey: Int = 0,
     dialSize: Dp = 136.dp,
+    // Số giây còn lại khi màn được dựng lại (ví dụ quay lại món đang hẹn giờ trong hàng đợi); null = đủ giờ.
+    initialRemainingSeconds: Int? = null,
+    // Đang chạy khi dựng lại; chỉ có hiệu lực khi còn giây.
+    initialRunning: Boolean = false,
+    // Báo mốc kết thúc (epoch ms) cho hàng đợi nấu: có khi chạy, null khi tạm dừng/đặt lại, now khi về 0.
+    onTimerEndEpochChanged: (Long?) -> Unit = {},
 ) {
     val colors = AppTheme.colors
     var timer by remember(stepKey, totalSeconds) {
-        mutableStateOf(TimerState(remaining = totalSeconds, running = false))
+        val startRemaining = (initialRemainingSeconds ?: totalSeconds).coerceIn(0, totalSeconds)
+        mutableStateOf(
+            TimerState(
+                remaining = startRemaining,
+                running = initialRunning && startRemaining > 0,
+            ),
+        )
     }
     val running = timer.running
     val tapHint = cookTimerTapHint(timer, totalSeconds)
     val haptic = LocalHapticFeedback.current
+    val onEndChanged by rememberUpdatedState(onTimerEndEpochChanged)
 
     LaunchedEffect(stepKey, totalSeconds, running) {
         while (timer.running) {
@@ -90,6 +106,7 @@ internal fun CookTimerCard(
             timer = next
             if (prevRemaining > 0 && next.remaining == 0) {
                 haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                onEndChanged(Clock.System.now().toEpochMilliseconds())
             }
         }
     }
@@ -114,7 +131,11 @@ internal fun CookTimerCard(
 
             key(stepKey, totalSeconds) {
                 CookTimerDial(timer = timer, totalSeconds = totalSeconds, tapHint = tapHint, dialSize = dialSize) {
-                    timer = toggleTimer(timer, totalSeconds)
+                    val next = toggleTimer(timer, totalSeconds)
+                    timer = next
+                    onEndChanged(
+                        if (next.running) Clock.System.now().toEpochMilliseconds() + next.remaining * 1000L else null,
+                    )
                 }
             }
 
@@ -131,7 +152,10 @@ internal fun CookTimerCard(
                 )
                 if (canResetCookTimer(timer, totalSeconds)) {
                     TextButton(
-                        onClick = { timer = resetCookTimerToFull(totalSeconds) },
+                        onClick = {
+                            timer = resetCookTimerToFull(totalSeconds)
+                            onEndChanged(null)
+                        },
                         modifier = Modifier.heightIn(min = 48.dp),
                     ) {
                         Icon(
