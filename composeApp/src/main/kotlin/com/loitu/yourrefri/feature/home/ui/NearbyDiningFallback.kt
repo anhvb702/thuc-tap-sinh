@@ -16,6 +16,9 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -23,6 +26,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -99,6 +103,21 @@ internal fun composeNearbyDiningQuery(selected: Set<DiningFilterTag>): String {
     return "quán $tokens gần đây"
 }
 
+internal fun normalizeDiningArea(raw: String): String = raw.trim().take(40)
+
+internal fun composeNearbyDiningQuery(selected: Set<DiningFilterTag>, area: String): String {
+    val cleanArea = normalizeDiningArea(area)
+    if (cleanArea.isEmpty()) return composeNearbyDiningQuery(selected)
+    if (selected.isEmpty()) return "quán cơm gia đình ngon tại $cleanArea"
+    val tokens = DiningFilterTag.entries.filter { it in selected }.joinToString(" ") { it.queryToken }
+    return "quán $tokens tại $cleanArea"
+}
+
+internal fun diningSearchCtaLabel(area: String): String {
+    val clean = normalizeDiningArea(area)
+    return if (clean.isEmpty()) NEARBY_DINING_CTA else "Tìm quán tại $clean"
+}
+
 internal fun serializeDiningTags(tags: Set<DiningFilterTag>): String =
     DiningFilterTag.entries.filter { it in tags }.joinToString(",") { it.name }
 
@@ -123,9 +142,12 @@ internal fun NearbyDiningFilterDialog(
     onSearch: (String) -> Unit,
     onDismiss: () -> Unit,
     onSelectedChange: (Set<DiningFilterTag>) -> Unit = {},
+    initialArea: String = "",
+    onAreaChange: (String) -> Unit = {},
 ) {
     val colors = AppTheme.colors
     var selected by remember { mutableStateOf(initialSelected) }
+    var area by remember { mutableStateOf(initialArea) }
     Dialog(onDismissRequest = onDismiss) {
         Surface(
             shape = RoundedCornerShape(24.dp),
@@ -148,7 +170,7 @@ internal fun NearbyDiningFilterDialog(
                     }
                 }
                 Column(
-                    modifier = Modifier.padding(20.dp),
+                    modifier = Modifier.verticalScroll(rememberScrollState()).padding(20.dp),
                     verticalArrangement = Arrangement.spacedBy(16.dp),
                 ) {
                     FlowRow(
@@ -180,13 +202,24 @@ internal fun NearbyDiningFilterDialog(
                             }
                         }
                     }
+                    OutlinedTextField(
+                        value = area,
+                        onValueChange = {
+                            area = it.take(40)
+                            onAreaChange(area)
+                        },
+                        singleLine = true,
+                        placeholder = { Text("Khu vực (trống = gần đây)") },
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(16.dp),
+                    )
                     Button(
-                        onClick = { onSearch(composeNearbyDiningQuery(selected)) },
+                        onClick = { onSearch(composeNearbyDiningQuery(selected, area)) },
                         modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
                         shape = RoundedCornerShape(16.dp),
                         colors = ButtonDefaults.buttonColors(containerColor = colors.primary, contentColor = colors.onPrimary),
                     ) {
-                        Text(NEARBY_DINING_CTA)
+                        Text(diningSearchCtaLabel(area))
                     }
                 }
             }
@@ -194,25 +227,30 @@ internal fun NearbyDiningFilterDialog(
     }
 }
 
-/** Nút gọn "Ăn ngoài" luôn hiện trên Trang chủ. */
+/** Lối vào duy nhất "Đi ăn ngoài" ngay dưới thẻ gợi ý món trên Trang chủ. */
 @Composable
-internal fun DiningShortcutRow(onClick: () -> Unit, modifier: Modifier = Modifier) {
+internal fun NearbyDiningEntryRow(onClick: () -> Unit, modifier: Modifier = Modifier) {
     val colors = AppTheme.colors
     Surface(
         onClick = onClick,
         modifier = modifier.fillMaxWidth().heightIn(min = 48.dp),
         shape = RoundedCornerShape(16.dp),
-        color = colors.surface,
-        border = BorderStroke(1.dp, colors.line),
+        color = colors.primarySoft.copy(alpha = 0.6f),
+        border = BorderStroke(1.dp, colors.primary.copy(alpha = 0.25f)),
     ) {
         Row(
-            modifier = Modifier.padding(horizontal = 14.dp),
+            modifier = Modifier.padding(horizontal = 14.dp, vertical = 6.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            Icon(AppIcons.Utensils, contentDescription = null, tint = colors.accentText, modifier = Modifier.size(22.dp))
+            Box(
+                modifier = Modifier.size(28.dp).background(colors.primary, CircleShape),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(AppIcons.Utensils, contentDescription = null, tint = colors.onPrimary, modifier = Modifier.size(16.dp))
+            }
             Text(
-                "Ăn ngoài",
+                "Đi ăn ngoài",
                 style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
                 color = colors.text,
                 modifier = Modifier.weight(1f),
