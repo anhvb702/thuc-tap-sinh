@@ -17,6 +17,8 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.TextButton
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.contentDescription
@@ -90,6 +92,20 @@ internal fun shoppingQueueCtaLabel(selectedCount: Int, remainingCount: Int): Str
 internal fun shoppingQueueStockIds(items: List<ShoppingListItem>, boughtIds: Set<String>): List<String> =
     items.filter { boughtIds.isEmpty() || it.ingredient.id in boughtIds }
         .flatMap { item -> List(item.missingQuantity.coerceAtLeast(1)) { item.ingredient.id } }
+
+internal fun isShoppingDoneEnabled(selectedCount: Int): Boolean = selectedCount > 0
+
+internal fun shoppingQueueDoneLabel(selectedCount: Int, totalCount: Int): String =
+    if (selectedCount > 0) "Đã đi chợ xong ($selectedCount/$totalCount)" else "Đã đi chợ xong"
+
+internal fun shoppingQueueSummaryRemainingNote(remainingCount: Int): String? =
+    if (remainingCount > 0) "Còn $remainingCount món, mình giữ lại cho lần sau nhé." else null
+
+internal fun shoppingQueueBoughtItems(items: List<ShoppingListItem>, boughtIds: Set<String>): List<ShoppingListItem> =
+    items.filter { it.ingredient.id in boughtIds }
+
+internal fun shoppingQueueRemainingAfterStock(items: List<ShoppingListItem>, boughtIds: Set<String>): Int =
+    items.count { it.ingredient.id !in boughtIds }
 
 internal fun shoppingQueuePillLabel(remainingCount: Int): String = "Cần mua · $remainingCount"
 
@@ -185,11 +201,56 @@ fun FlyToFridgeOverlay(
     }
 }
 
-/** Hộp nổi "Cần mua": tên món + định lượng gọn, chạm để đánh dấu đã mua, một nút cất vào tủ. */
+/** Hộp "Bạn đã mua những gì": liệt kê món đã tick, một nút đưa vào tủ; chạm ngoài hoặc Back để quay lại chỉnh. */
+@Composable
+fun ShoppingPurchaseSummaryDialog(
+    boughtItems: List<ShoppingListItem>,
+    remainingCount: Int,
+    onConfirm: () -> Unit,
+    onDismiss: () -> Unit,
+) {
+    val colors = AppTheme.colors
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        containerColor = colors.surface,
+        title = { Text("Bạn đã mua những gì", color = colors.text) },
+        text = {
+            Column {
+                LazyColumn(Modifier.heightIn(max = 280.dp)) {
+                    items(boughtItems, key = { it.ingredient.id }) { item ->
+                        Row(
+                            Modifier.fillMaxWidth().heightIn(min = 40.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        ) {
+                            Text(item.ingredient.nameVi, color = colors.text, modifier = Modifier.weight(1f))
+                            val measure = formatQueueMeasures(item.totalMeasures)
+                            if (measure.isNotEmpty()) Text(measure, color = colors.muted)
+                        }
+                    }
+                }
+                shoppingQueueSummaryRemainingNote(remainingCount)?.let {
+                    Text(it, color = colors.muted, modifier = Modifier.padding(top = 8.dp))
+                }
+            }
+        },
+        confirmButton = {
+            Button(onClick = onConfirm, modifier = Modifier.heightIn(min = 48.dp)) {
+                Text("Thêm thực phẩm vào tủ")
+            }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text("Quay lại") } },
+    )
+}
+
+/** Hộp nổi "Cần mua": tick 1 chạm các món đã mua; "Đã đi chợ xong" mở hộp tóm tắt để đưa vào tủ. */
 @Composable
 fun ShoppingQueueFloatingBox(
     items: List<ShoppingListItem>,
-    onStock: (List<String>) -> Unit,
+    boughtIds: Set<String>,
+    onToggleBought: (String) -> Unit,
+    onDoneShopping: () -> Unit,
+    onDismissQueue: () -> Unit,
     onCollapse: () -> Unit,
     side: QueueSide,
     onToggleSide: () -> Unit,
@@ -197,9 +258,8 @@ fun ShoppingQueueFloatingBox(
     onOpenFullShopping: () -> Unit = {},
 ) {
     val colors = AppTheme.colors
-    var bought by remember { mutableStateOf(emptySet<String>()) }
     val buyItems = remember(items) { shoppingQueueBuyItems(items) }
-    val selected = bought.count { id -> buyItems.any { it.ingredient.id == id } }
+    val selected = buyItems.count { it.ingredient.id in boughtIds }
     BoxWithConstraints(
         modifier,
         contentAlignment = if (side == QueueSide.END) Alignment.BottomEnd else Alignment.BottomStart,
@@ -228,7 +288,7 @@ fun ShoppingQueueFloatingBox(
                 ),
         ) {
             Column(Modifier.padding(12.dp)) {
-                val sideLabel = if (side == QueueSide.END) "Trái" else "Phải"
+                val sideLabel = if (side == QueueSide.END) "Sang trái" else "Sang phải"
                 val sideDescription = if (side == QueueSide.END) "Chuyển sang trái" else "Chuyển sang phải"
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(
@@ -249,19 +309,39 @@ fun ShoppingQueueFloatingBox(
                         Icon(AppIcons.Close, contentDescription = "Thu gọn", tint = colors.text)
                     }
                 }
-                TextButton(
-                    onClick = onOpenFullShopping,
-                    modifier = Modifier.heightIn(min = 40.dp),
-                ) {
-                    Text("Mở toàn bộ", color = colors.primary, maxLines = 1)
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    TextButton(
+                        onClick = onOpenFullShopping,
+                        modifier = Modifier.heightIn(min = 40.dp),
+                    ) {
+                        Text("Mở toàn bộ", color = colors.primary, maxLines = 1)
+                    }
+                    TextButton(
+                        onClick = onDismissQueue,
+                        modifier = Modifier.heightIn(min = 40.dp),
+                    ) {
+                        Text("Không mua thêm nữa", color = colors.muted, maxLines = 1)
+                    }
+                }
+                Text(
+                    "Đã chọn $selected/${buyItems.size}",
+                    color = colors.muted,
+                    style = MaterialTheme.typography.labelMedium,
+                )
+                if (selected == 0) {
+                    Text(
+                        "Chạm tick món bạn đã mua nhé",
+                        color = colors.muted,
+                        style = MaterialTheme.typography.bodySmall,
+                    )
                 }
                 LazyColumn(Modifier.weight(1f, fill = false)) {
                     items(buyItems, key = { it.ingredient.id }) { item ->
                         val id = item.ingredient.id
-                        val isBought = id in bought
+                        val isBought = id in boughtIds
                         Row(
                             Modifier.fillMaxWidth().heightIn(min = 48.dp)
-                                .clickable { bought = toggleBoughtId(bought, id) },
+                                .clickable { onToggleBought(id) },
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(8.dp),
                         ) {
@@ -278,11 +358,11 @@ fun ShoppingQueueFloatingBox(
                     }
                 }
                 Button(
-                    onClick = { onStock(shoppingQueueStockIds(buyItems, bought)) },
-                    enabled = buyItems.isNotEmpty(),
+                    onClick = onDoneShopping,
+                    enabled = isShoppingDoneEnabled(selected),
                     modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).padding(top = 8.dp),
                 ) {
-                    Text(shoppingQueueCtaLabel(selected, buyItems.size))
+                    Text(shoppingQueueDoneLabel(selected, buyItems.size))
                 }
             }
         }
