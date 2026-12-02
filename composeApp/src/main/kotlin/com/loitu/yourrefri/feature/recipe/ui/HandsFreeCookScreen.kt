@@ -2,6 +2,7 @@ package com.loitu.yourrefri.feature.recipe.ui
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -27,15 +28,18 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -51,6 +55,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.loitu.yourrefri.feature.recipe.data.Recipe
+import com.loitu.yourrefri.feature.recipe.logic.CookingQueueEntry
+import com.loitu.yourrefri.feature.recipe.logic.CookingQueueReducer
 import com.loitu.yourrefri.ui.components.RecipeThumb
 import com.loitu.yourrefri.ui.components.areSystemAnimatorsEnabled
 import com.loitu.yourrefri.ui.components.pressScale
@@ -72,11 +78,19 @@ fun HandsFreeCookScreen(
     onFinished: () -> Unit,
     freezerNames: List<String> = emptyList(),
     modifier: Modifier = Modifier,
+    initialStepIndex: Int = 0,
+    onStepChanged: (Int) -> Unit = {},
+    queueEntries: List<CookingQueueEntry> = emptyList(),
+    nowEpochMs: Long = 0L,
+    onSelectQueueDish: (String) -> Unit = {},
+    onAddAnotherDish: (() -> Unit)? = null,
+    onTimerEndEpochChanged: (Long?) -> Unit = {},
 ) {
     val colors = AppTheme.colors
     val total = recipe.steps.size
-    var savedIndex by rememberSaveable { mutableIntStateOf(0) }
+    var savedIndex by rememberSaveable(recipe.id) { mutableIntStateOf(initialStepIndex) }
     val initialState = HandsFreeState.of(savedIndex, total)
+    val onStep by rememberUpdatedState(onStepChanged)
 
     // Giữ màn hình sáng khi đang nấu, trả lại như cũ khi rời. Không cần quyền nào.
     val view = LocalView.current
@@ -111,6 +125,60 @@ fun HandsFreeCookScreen(
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
+            if (onAddAnotherDish != null) {
+                OutlinedButton(
+                    onClick = onAddAnotherDish,
+                    modifier = Modifier.heightIn(min = 48.dp),
+                    shape = RoundedCornerShape(999.dp),
+                ) {
+                    Text("+ Món", color = colors.text, fontWeight = FontWeight.SemiBold)
+                }
+            }
+        }
+
+        if (queueEntries.size > 1) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .horizontalScroll(rememberScrollState())
+                    .padding(horizontal = 12.dp, vertical = 4.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                queueEntries.forEach { entry ->
+                    val done = CookingQueueReducer.isTimerDone(entry, nowEpochMs)
+                    val remaining = CookingQueueReducer.remainingSeconds(entry, nowEpochMs)
+                    val suffix = when {
+                        done -> "Xong!"
+                        remaining != null -> timerLabel(remaining)
+                        else -> "B${entry.stepIndex + 1}/${entry.totalSteps}"
+                    }
+                    val isActive = entry.recipeId == recipe.id
+                    Surface(
+                        onClick = { onSelectQueueDish(entry.recipeId) },
+                        modifier = Modifier.heightIn(min = 40.dp),
+                        shape = RoundedCornerShape(999.dp),
+                        color = if (isActive) colors.primarySoft else colors.surface,
+                        border = BorderStroke(
+                            1.dp,
+                            when {
+                                isActive -> colors.primary
+                                done -> colors.cta
+                                else -> colors.line
+                            },
+                        ),
+                    ) {
+                        Text(
+                            text = "${entry.title.take(14)} · $suffix",
+                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+                            style = MaterialTheme.typography.labelLarge,
+                            color = colors.text,
+                            fontWeight = FontWeight.SemiBold,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+                }
+            }
         }
 
         if (initialState.isEmpty) {
@@ -118,9 +186,13 @@ fun HandsFreeCookScreen(
             return@Column
         }
 
-        val pagerState = rememberPagerState(initialPage = initialState.stepIndex, pageCount = { total })
+        // Mỗi món có pager riêng: đổi món thì pager dựng lại từ bước đã lưu trong hàng đợi.
+        val pagerState = key(recipe.id) { rememberPagerState(initialPage = initialState.stepIndex, pageCount = { total }) }
         val state = HandsFreeState.of(pagerState.currentPage, total)
-        LaunchedEffect(pagerState.currentPage) { savedIndex = pagerState.currentPage }
+        LaunchedEffect(recipe.id, pagerState.currentPage) {
+            savedIndex = pagerState.currentPage
+            onStep(pagerState.currentPage)
+        }
 
         val animatorsEnabled = areSystemAnimatorsEnabled()
         val fontScale = LocalDensity.current.fontScale
@@ -188,6 +260,9 @@ fun HandsFreeCookScreen(
                         )
                     }
                     val stepText = recipe.steps[page]
+                    // Hẹn giờ của món đang nấu nằm ở bước đã lưu trong hàng đợi; chỉ bước đó nhận lại đồng hồ.
+                    val timerEntry = queueEntries.firstOrNull { it.recipeId == recipe.id }
+                        ?.takeIf { it.timerEndEpochMs != null && it.stepIndex == page }
                     Text(
                         text = stepText,
                         style = MaterialTheme.typography.headlineMedium,
@@ -208,6 +283,9 @@ fun HandsFreeCookScreen(
                             totalSeconds = timerSeconds,
                             stepKey = page,
                             dialSize = slideTimerDialDp(fontScale).dp,
+                            initialRemainingSeconds = timerEntry?.let { CookingQueueReducer.remainingSeconds(it, nowEpochMs) },
+                            initialRunning = timerEntry?.let { !CookingQueueReducer.isTimerDone(it, nowEpochMs) } ?: false,
+                            onTimerEndEpochChanged = onTimerEndEpochChanged,
                         )
                     }
                 }
