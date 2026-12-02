@@ -501,6 +501,7 @@ fun MainScaffold(
                                     requestedRecipeMode = RecipeScreenMode.DAILY
                                     selectTab(NavTab.RECIPES)
                                 },
+                                onOpenFullAddFood = { navigateTo(AppRoute.PantryAdd) },
                             )
                         }
                         NavTab.RECIPES -> {
@@ -756,6 +757,11 @@ fun MainScaffold(
                 )
                 }
             }
+            if (navState.fullScreenRoute == AppRoute.PantryAdd) com.loitu.yourrefri.feature.pantry.ui.PantryAddFullScreen(
+                state = state,
+                onAction = onAction,
+                onClose = { navState = AppNavReducer.closeFullScreen(navState) },
+            )
             val globalPick = globalRandomPick
             if (showGlobalRandomWheel && globalPick != null && availableRecipes.any { it.id == globalPick.recipe.id }) RandomWheelDialog(
                 pool = cookableRecipes(availableRecipes, state), pick = globalPick,

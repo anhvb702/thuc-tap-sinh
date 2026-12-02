@@ -18,6 +18,16 @@ class AppNavStateTest {
         assertFalse(next.shoppingQueueExpanded)
     }
 
+    @Test fun pantryAddOpensFullScreenAndClosesOverlays() {
+        val from = state(NavTab.HOME, expanded = true).copy(diningDialogOpen = true)
+        val next = AppNavReducer.reduce(from, AppRoute.PantryAdd)
+        assertEquals(AppRoute.PantryAdd, next.fullScreenRoute)
+        assertFalse(next.shoppingQueueExpanded)
+        assertFalse(next.diningDialogOpen)
+        assertEquals(NavTab.PANTRY, next.tab)
+        assertNull(AppNavReducer.popBack(next).fullScreenRoute)
+    }
+
     @Test fun queueRouteKeepsTabAndExpandsBox() {
         val next = AppNavReducer.reduce(state(NavTab.PANTRY), AppRoute.ShoppingQueue)
         assertEquals(NavTab.PANTRY, next.tab)

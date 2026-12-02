@@ -48,6 +48,7 @@ fun PantryGridScreen(
     snackbarHostState: SnackbarHostState? = null,
     voiceInputEnabled: Boolean = true,
     onCookFromSoon: () -> Unit = {},
+    onOpenFullAddFood: (() -> Unit)? = null,
 ) {
     val colors = AppTheme.colors
     val context = LocalContext.current
@@ -234,7 +235,7 @@ fun PantryGridScreen(
             onOpenChange = { addMenuOpen = it },
             onFeature = { feature ->
                 when (feature) {
-                    PantryAddFeature.INGREDIENT -> openAdd(choice = AddChoice.ADD_INGREDIENT)
+                    PantryAddFeature.INGREDIENT -> onOpenFullAddFood?.invoke() ?: openAdd(choice = AddChoice.ADD_INGREDIENT)
                     PantryAddFeature.OTHER -> openAdd(choice = AddChoice.ADD_OTHER)
                     PantryAddFeature.LEFTOVER -> showLeftover = true
                     PantryAddFeature.COMBO -> showCombo = true
@@ -269,9 +270,9 @@ fun PantryGridScreen(
         onClearAll = ::clearAll,
         showLeftover = showLeftover,
         onDismissLeftover = { showLeftover = false },
-        onSaveLeftover = { name ->
+        onSaveLeftover = { name, days ->
             if (name.isNotBlank()) {
-                onAction(PantryGridAction.AddCustomFood(name, 2, "khac", "leftover", true))
+                onAction(PantryGridAction.AddCustomFood(name, clampLeftoverDays(days), "khac", "leftover", true))
                 note("Đã cất $name vào Đồ ăn thừa")
             }
             showLeftover = false

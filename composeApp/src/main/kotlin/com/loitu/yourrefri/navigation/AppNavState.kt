@@ -29,6 +29,12 @@ object AppNavReducer {
     fun reduce(state: AppNavState, route: AppRoute): AppNavState = when (route) {
         AppRoute.Home -> selectTab(state, NavTab.HOME)
         AppRoute.Pantry -> selectTab(state, NavTab.PANTRY)
+        AppRoute.PantryAdd -> state.copy(
+            tab = NavTab.PANTRY,
+            fullScreenRoute = AppRoute.PantryAdd,
+            shoppingQueueExpanded = false,
+            diningDialogOpen = false,
+        )
         AppRoute.Recipes -> selectTab(state, NavTab.RECIPES)
         AppRoute.Settings -> selectTab(state, NavTab.SETTINGS)
         AppRoute.WeeklyPlan -> state.copy(fullScreenRoute = AppRoute.WeeklyPlan, shoppingQueueExpanded = false)

@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
@@ -51,7 +52,13 @@ import com.loitu.yourrefri.feature.pantry.logic.PantryCell
 import com.loitu.yourrefri.feature.pantry.logic.PantryGridAction
 import com.loitu.yourrefri.feature.pantry.logic.PantryGridState
 import com.loitu.yourrefri.feature.pantry.logic.SHELF_DAY_OPTIONS
+import com.loitu.yourrefri.ui.theme.AppIcons
 import com.loitu.yourrefri.ui.theme.AppTheme
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.size
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 
 @Composable
 internal fun QuantityInputDialog(cell: PantryCell, onDismiss: () -> Unit, onSave: (Int) -> Unit) {
@@ -111,7 +118,7 @@ internal fun PantryGridDialogs(
     onClearAll: () -> Unit,
     showLeftover: Boolean,
     onDismissLeftover: () -> Unit,
-    onSaveLeftover: (String) -> Unit,
+    onSaveLeftover: (String, Int) -> Unit,
     showMicExplain: Boolean,
     onDismissMicExplain: () -> Unit,
     onRequestMic: () -> Unit,
@@ -163,11 +170,62 @@ internal fun PantryGridDialogs(
 private fun PantryAddFoodSheet(state: PantryGridState, choice: AddChoice, name: String, days: Int?, group: String?, selectedIds: Set<String>, error: Boolean, alreadyPresent: Boolean, heard: String?, onName: (String) -> Unit, onDays: (Int?) -> Unit, onGroup: (String?) -> Unit, onToggleId: (String) -> Unit, onConfirm: () -> Unit, onDismiss: () -> Unit) {
     val colors = AppTheme.colors
     val isOther = choice == AddChoice.ADD_OTHER
-    val suggestions = ingredientOnlySuggestions(quickAddSuggestions(state, name, Int.MAX_VALUE, group)).takeUnless { isOther }.orEmpty()
     ModalBottomSheet(onDismissRequest = onDismiss, shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp), containerColor = colors.background) {
         Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Text(if (isOther) addChoiceLabel(choice) else AddFoodSheetCopy.title, style = androidx.compose.material3.MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold), color = colors.text)
             Text(AddFoodSheetCopy.subtitle, color = colors.muted)
+            PantryAddFoodBody(state, choice, name, days, group, selectedIds, error, alreadyPresent, heard, onName, onDays, onGroup, onToggleId, onConfirm)
+            TextButton(onClick = onDismiss, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) { Text(AddFoodSheetCopy.closeLabel, color = colors.muted) }
+        }
+    }
+}
+
+/** Màn "Chọn đồ có sẵn" toàn màn hình (route PantryAdd): tự giữ lựa chọn, cất xong thì đóng. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+internal fun PantryAddFullScreen(state: PantryGridState, onAction: (PantryGridAction) -> Unit, onClose: () -> Unit) {
+    val colors = AppTheme.colors
+    var name by remember { mutableStateOf("") }
+    var days by remember { mutableStateOf<Int?>(null) }
+    var group by remember { mutableStateOf<String?>(null) }
+    var selectedIds by remember { mutableStateOf(emptySet<String>()) }
+    var error by remember { mutableStateOf(false) }
+    var alreadyPresent by remember { mutableStateOf(false) }
+    Column(Modifier.fillMaxSize().background(colors.background).navigationBarsPadding()) {
+        Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+            IconButton(onClick = onClose, modifier = Modifier.size(48.dp)) { Icon(AppIcons.Back, contentDescription = "Quay lại", tint = colors.text) }
+            Text("Chọn đồ có sẵn", style = androidx.compose.material3.MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, color = colors.text)
+        }
+        Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            PantryAddFoodBody(
+                state, AddChoice.ADD_INGREDIENT, name, days, group, selectedIds, error, alreadyPresent, null,
+                onName = { name = it; error = false; alreadyPresent = false },
+                onDays = { days = it },
+                onGroup = { group = it },
+                onToggleId = { selectedIds = toggleQuickAddSelection(selectedIds, it) },
+                onConfirm = {
+                    val actions = ingredientOnlyConfirmActions(state, selectedIds, name, days)
+                    if (actions.isNotEmpty()) {
+                        actions.forEach(onAction)
+                        onClose()
+                    } else {
+                        error = true
+                        alreadyPresent = selectedIds.any { state.pantry[it]?.have == true }
+                    }
+                },
+            )
+        }
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun PantryAddFoodBody(state: PantryGridState, choice: AddChoice, name: String, days: Int?, group: String?, selectedIds: Set<String>, error: Boolean, alreadyPresent: Boolean, heard: String?, onName: (String) -> Unit, onDays: (Int?) -> Unit, onGroup: (String?) -> Unit, onToggleId: (String) -> Unit, onConfirm: () -> Unit) {
+    val colors = AppTheme.colors
+    val isOther = choice == AddChoice.ADD_OTHER
+    val suggestions = ingredientOnlySuggestions(quickAddSuggestions(state, name, Int.MAX_VALUE, group)).takeUnless { isOther }.orEmpty()
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        run {
             heard?.let { Text(voiceHeardLine(it), color = colors.ctaText, modifier = Modifier.fillMaxWidth().padding(8.dp)) }
             if (!isOther) Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) { quickAddGroupOptions().forEach { option -> FilterChip(selected = group == option.groupId, onClick = { onGroup(option.groupId) }, label = { Text(option.label) }, colors = FilterChipDefaults.filterChipColors(selectedContainerColor = colors.primary, selectedLabelColor = colors.onPrimary)) } }
             OutlinedTextField(name, onName, placeholder = { Text(AddFoodSheetCopy.searchPlaceholder) }, singleLine = true, modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(16.dp), colors = OutlinedTextFieldDefaults.colors(focusedBorderColor = colors.primary, unfocusedBorderColor = colors.line, focusedTextColor = colors.text, unfocusedTextColor = colors.text))
@@ -175,7 +233,6 @@ private fun PantryAddFoodSheet(state: PantryGridState, choice: AddChoice, name: 
             suggestions.chunked(quickAddGridColumns(LocalDensity.current.fontScale)).forEach { row -> FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) { row.forEach { item -> QuickAddTile(item.nameVi, item.id, item.id in selectedIds, { onToggleId(item.id) }, Modifier.weight(1f)) } } }
             AddFoodEstimateSection(state, name, selectedIds, days, onDays)
             Button(onClick = onConfirm, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp), colors = ButtonDefaults.buttonColors(containerColor = colors.primary, contentColor = colors.onPrimary)) { Text(if (isOther) "Thêm vào tủ" else addSelectionLabel(selectedIds.size), fontWeight = FontWeight.Bold) }
-            TextButton(onClick = onDismiss, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) { Text(AddFoodSheetCopy.closeLabel, color = colors.muted) }
         }
     }
 }

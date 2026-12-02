@@ -88,6 +88,32 @@ class PantryQuickActionsTest {
         assertEquals("Thêm 3 món vào tủ", comboConfirmLabel(3))
     }
 
+    @Test fun comboReviewCtaLabel_showsCountOrPlainLabel() {
+        assertEquals("Cất 3 món vào tủ", comboReviewCtaLabel(3))
+        assertEquals("Cất vào tủ", comboReviewCtaLabel(0))
+    }
+
+    @Test fun toggleComboIngredient_removesWhenPresentAddsWhenAbsent() {
+        assertEquals(setOf("b"), toggleComboIngredient(setOf("a", "b"), "a"))
+        assertEquals(setOf("a", "b"), toggleComboIngredient(setOf("a"), "b"))
+    }
+
+    @Test fun formatLeftoverEntryName_neverContainsComma() {
+        assertEquals(false, formatLeftoverEntryName("Thịt kho", "1 hộp, 300g").contains(','))
+    }
+
+    @Test fun formatLeftoverEntryName_appendsQuantityOnlyWhenPresent() {
+        assertEquals("Canh chua (1 hộp)", formatLeftoverEntryName("Canh chua", "1 hộp"))
+        assertEquals("Canh chua", formatLeftoverEntryName("Canh chua", "   "))
+        assertEquals("Thịt kho (1 hộp)", formatLeftoverEntryName("  Thịt kho ", " 1 hộp "))
+    }
+
+    @Test fun clampLeftoverDays_keepsWithinOneToFive() {
+        assertEquals(1, clampLeftoverDays(0))
+        assertEquals(2, clampLeftoverDays(2))
+        assertEquals(5, clampLeftoverDays(9))
+    }
+
     @Test fun comboLabels_containNoBannedCopy() {
         val copy = GROCERY_COMBOS.map { it.titleVi } +
             listOf(comboConfirmLabel(0), comboConfirmLabel(2)) +
