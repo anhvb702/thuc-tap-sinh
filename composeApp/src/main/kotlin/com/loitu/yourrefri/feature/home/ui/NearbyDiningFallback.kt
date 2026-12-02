@@ -33,18 +33,36 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
+import com.loitu.yourrefri.feature.home.domain.model.MAX_RECOMMENDED_PLACES
+import com.loitu.yourrefri.feature.home.domain.model.RecommendedPlace
+import com.loitu.yourrefri.feature.home.domain.model.formatDistanceVi
+import com.loitu.yourrefri.feature.home.domain.model.placePinGeoUri
+import com.loitu.yourrefri.feature.home.domain.model.placePinWebFallbackUri
 import com.loitu.yourrefri.ui.theme.AppIcons
 import com.loitu.yourrefri.ui.theme.AppTheme
+import kotlinx.coroutines.launch
 
 internal const val DEFAULT_NEARBY_DINING_QUERY = "quán cơm gia đình ngon gần đây"
 internal const val NEARBY_DINING_SUBTITLE = "Tìm quán ăn ngon gần nhà để cả nhà vẫn có bữa ấm áp nhé."
 internal const val NEARBY_DINING_CTA = "Tìm quán gần nhà"
+internal const val SMART_DINING_CTA = "Gợi ý 3 quán gần đây"
+internal const val SMART_DINING_LOADING = "Đang tìm quán gần đây..."
+internal const val SMART_DINING_EMPTY = "Chưa tìm thấy quán gần đây"
+internal const val SMART_DINING_ERROR = "Không kết nối được, thử mở Google Maps"
+internal const val SMART_DINING_OPEN_MAPS = "Mở Maps"
+internal const val SMART_DINING_FALLBACK_MAPS = "Mở Google Maps"
 
 internal fun shouldShowNearbyDiningCard(
     pantryHaveCount: Int,
@@ -65,23 +83,24 @@ internal fun nearbyDiningWebFallbackUri(query: String = DEFAULT_NEARBY_DINING_QU
     return "https://www.google.com/maps/search/?api=1&query=" + java.net.URLEncoder.encode(q, "UTF-8")
 }
 
-internal fun openNearbyDiningMaps(context: Context, query: String = DEFAULT_NEARBY_DINING_QUERY): Boolean {
-    val geoIntent = Intent(Intent.ACTION_VIEW, Uri.parse(nearbyDiningGeoUri(query))).apply {
+internal fun openNearbyDiningMaps(context: Context, query: String = DEFAULT_NEARBY_DINING_QUERY): Boolean =
+    openMaps(context, nearbyDiningGeoUri(query), nearbyDiningWebFallbackUri(query))
+
+internal fun openPlacePinOnMaps(context: Context, place: RecommendedPlace): Boolean =
+    openMaps(context, placePinGeoUri(place), placePinWebFallbackUri(place))
+
+private fun openMaps(context: Context, geoUri: String, webUri: String): Boolean =
+    startMapsActivity(context, geoUri) || startMapsActivity(context, webUri)
+
+private fun startMapsActivity(context: Context, uri: String): Boolean {
+    val intent = Intent(Intent.ACTION_VIEW, Uri.parse(uri)).apply {
         addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
     }
     return try {
-        context.startActivity(geoIntent)
+        context.startActivity(intent)
         true
     } catch (_: ActivityNotFoundException) {
-        val webIntent = Intent(Intent.ACTION_VIEW, Uri.parse(nearbyDiningWebFallbackUri(query))).apply {
-            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-        }
-        try {
-            context.startActivity(webIntent)
-            true
-        } catch (_: ActivityNotFoundException) {
-            false
-        }
+        false
     }
 }
 
@@ -144,10 +163,17 @@ internal fun NearbyDiningFilterDialog(
     onSelectedChange: (Set<DiningFilterTag>) -> Unit = {},
     initialArea: String = "",
     onAreaChange: (String) -> Unit = {},
+    onFetchRecommendations: (suspend (Set<DiningFilterTag>) -> Result<List<RecommendedPlace>>)? = null,
+    onOpenPlacePin: (RecommendedPlace) -> Unit = {},
 ) {
     val colors = AppTheme.colors
     var selected by remember { mutableStateOf(initialSelected) }
     var area by remember { mutableStateOf(initialArea) }
+    val scope = rememberCoroutineScope()
+    val isNearby = area.isBlank()
+    val fetchNearby = onFetchRecommendations?.takeIf { isNearby }
+    var loading by remember { mutableStateOf(false) }
+    var outcome by remember(selected, isNearby) { mutableStateOf<Result<List<RecommendedPlace>>?>(null) }
     Dialog(onDismissRequest = onDismiss) {
         Surface(
             shape = RoundedCornerShape(24.dp),
@@ -187,7 +213,10 @@ internal fun NearbyDiningFilterDialog(
                                 shape = RoundedCornerShape(50),
                                 color = if (on) colors.primarySoft else colors.surface,
                                 border = if (on) BorderStroke(1.5.dp, colors.primary) else BorderStroke(1.dp, colors.line),
-                                modifier = Modifier.heightIn(min = 40.dp),
+                                modifier = Modifier.heightIn(min = 48.dp).semantics {
+                                    this.selected = on
+                                    role = Role.Checkbox
+                                },
                             ) {
                                 Box(Modifier.padding(horizontal = 14.dp, vertical = 6.dp), contentAlignment = Alignment.Center) {
                                     Text(
@@ -214,14 +243,98 @@ internal fun NearbyDiningFilterDialog(
                         shape = RoundedCornerShape(16.dp),
                     )
                     Button(
-                        onClick = { onSearch(composeNearbyDiningQuery(selected, area)) },
+                        onClick = {
+                            if (fetchNearby == null) {
+                                onSearch(composeNearbyDiningQuery(selected, area))
+                            } else if (!loading) {
+                                val filters = selected
+                                loading = true
+                                outcome = null
+                                scope.launch {
+                                    try {
+                                        outcome = fetchNearby(filters)
+                                    } finally {
+                                        loading = false
+                                    }
+                                }
+                            }
+                        },
+                        enabled = fetchNearby == null || !loading,
                         modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
                         shape = RoundedCornerShape(16.dp),
                         colors = ButtonDefaults.buttonColors(containerColor = colors.primary, contentColor = colors.onPrimary),
                     ) {
-                        Text(diningSearchCtaLabel(area))
+                        Text(
+                            when {
+                                fetchNearby == null -> diningSearchCtaLabel(area)
+                                loading -> SMART_DINING_LOADING
+                                else -> SMART_DINING_CTA
+                            },
+                        )
+                    }
+                    if (fetchNearby != null) outcome?.let { result ->
+                        val places = result.getOrNull()?.take(MAX_RECOMMENDED_PLACES)
+                        when {
+                            result.isFailure -> Text(SMART_DINING_ERROR, color = colors.text)
+                            places.isNullOrEmpty() -> Text(SMART_DINING_EMPTY, color = colors.text)
+                            else -> places.forEach { place ->
+                                RecommendedPlaceCard(place = place, onOpenMaps = { onOpenPlacePin(place) })
+                            }
+                        }
+                        OutlinedButton(
+                            onClick = { onSearch(composeNearbyDiningQuery(selected, area)) },
+                            modifier = Modifier.heightIn(min = 48.dp),
+                        ) {
+                            Text(SMART_DINING_FALLBACK_MAPS)
+                        }
                     }
                 }
+            }
+        }
+    }
+}
+
+@Composable
+private fun RecommendedPlaceCard(place: RecommendedPlace, onOpenMaps: () -> Unit) {
+    val colors = AppTheme.colors
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(16.dp),
+        border = BorderStroke(1.dp, colors.line),
+        color = colors.surface,
+    ) {
+        Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Text(
+                place.name,
+                style = MaterialTheme.typography.titleSmall,
+                fontWeight = FontWeight.Bold,
+                color = colors.text,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+            )
+            if (place.tag.isNotBlank()) {
+                Text(
+                    place.tag,
+                    modifier = Modifier.background(colors.primarySoft, CircleShape)
+                        .padding(horizontal = 8.dp, vertical = 2.dp),
+                    style = MaterialTheme.typography.labelMedium,
+                    color = colors.accentText,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+            Text(
+                buildString {
+                    append(formatDistanceVi(place.distanceM))
+                    if (place.address.isNotBlank()) append(" · ${place.address}")
+                },
+                style = MaterialTheme.typography.bodySmall,
+                color = colors.muted,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+            )
+            OutlinedButton(onClick = onOpenMaps, modifier = Modifier.heightIn(min = 48.dp)) {
+                Text(SMART_DINING_OPEN_MAPS)
             }
         }
     }

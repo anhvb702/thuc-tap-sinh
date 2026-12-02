@@ -1,5 +1,9 @@
 package com.loitu.yourrefri.ui
 
+import android.Manifest
+import android.content.pm.PackageManager
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.tween
@@ -46,12 +50,17 @@ import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.core.content.ContextCompat
+import com.loitu.yourrefri.feature.home.data.DiningWorkerClient
+import com.loitu.yourrefri.feature.home.data.readLastKnownCoarseLocation
+import com.loitu.yourrefri.feature.home.domain.model.WeatherCity
 import com.loitu.yourrefri.feature.home.ui.HomeScreen
 import com.loitu.yourrefri.feature.home.ui.clearOverdueUndoMessage
 import com.loitu.yourrefri.feature.home.ui.DiningFilterTag
 import com.loitu.yourrefri.feature.home.ui.NearbyDiningFilterDialog
 import com.loitu.yourrefri.feature.home.ui.normalizeDiningArea
 import com.loitu.yourrefri.feature.home.ui.openNearbyDiningMaps
+import com.loitu.yourrefri.feature.home.ui.openPlacePinOnMaps
 import com.loitu.yourrefri.feature.home.ui.initialDiningTags
 import com.loitu.yourrefri.feature.home.ui.parseDiningTags
 import com.loitu.yourrefri.feature.home.ui.serializeDiningTags
@@ -91,6 +100,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import com.loitu.yourrefri.reminder.ReminderOpenRequest
 import androidx.compose.runtime.rememberCoroutineScope
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import com.loitu.yourrefri.feature.recipe.ui.WeeklyMealPlanAction
@@ -690,9 +700,15 @@ fun MainScaffold(
                 onCollapse = { navState = AppNavReducer.collapseQueue(navState) },
                 modifier = Modifier.fillMaxSize(),
             )
+            var diningPermissionRequested by rememberSaveable { mutableStateOf(false) }
             if (navState.diningDialogOpen) {
                 val context = LocalContext.current
                 val diningPrefs = remember { context.getSharedPreferences("dining_filter", android.content.Context.MODE_PRIVATE) }
+                val diningWorker = remember { DiningWorkerClient() }
+                var pendingPermission by remember { mutableStateOf<CompletableDeferred<Boolean>?>(null) }
+                val requestPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+                    pendingPermission?.complete(granted)
+                }
                 NearbyDiningFilterDialog(
                     initialSelected = initialDiningTags(
                         saved = parseDiningTags(diningPrefs.getString("tags", null)),
@@ -701,6 +717,27 @@ fun MainScaffold(
                     initialArea = diningPrefs.getString("dining_area", null).orEmpty(),
                     onAreaChange = { diningPrefs.edit().putString("dining_area", normalizeDiningArea(it)).apply() },
                     onSelectedChange = { diningPrefs.edit().putString("tags", serializeDiningTags(it)).apply() },
+                    onFetchRecommendations = { selected ->
+                        val permission = Manifest.permission.ACCESS_COARSE_LOCATION
+                        var granted = ContextCompat.checkSelfPermission(context, permission) == PackageManager.PERMISSION_GRANTED
+                        if (!granted && !diningPermissionRequested) {
+                            diningPermissionRequested = true
+                            val result = CompletableDeferred<Boolean>()
+                            pendingPermission = result
+                            try {
+                                requestPermission.launch(permission)
+                                granted = result.await()
+                            } finally {
+                                pendingPermission = null
+                            }
+                        }
+                        val weatherCity = homeViewModel?.state?.value?.weatherCity ?: WeatherCity.HANOI
+                        val location = if (granted) readLastKnownCoarseLocation(context) else null
+                        val (lat, lng) = location ?: (weatherCity.latitude to weatherCity.longitude)
+                        val filters = DiningFilterTag.entries.filter { it in selected }.map { it.queryToken }
+                        diningWorker.fetchNearby(lat, lng, filters)
+                    },
+                    onOpenPlacePin = { place -> openPlacePinOnMaps(context, place) },
                     onSearch = { query ->
                         openNearbyDiningMaps(context, query)
                         navState = AppNavReducer.closeDining(navState)

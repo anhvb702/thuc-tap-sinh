@@ -1,5 +1,8 @@
 package com.loitu.yourrefri.feature.home.ui
 
+import com.loitu.yourrefri.feature.home.data.buildDiningWorkerRequestBody
+import com.loitu.yourrefri.feature.home.data.parseDiningWorkerJson
+import com.loitu.yourrefri.feature.home.domain.model.RecommendedPlace
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -106,15 +109,77 @@ class NearbyDiningFallbackTest {
             DEFAULT_NEARBY_DINING_QUERY,
             NEARBY_DINING_SUBTITLE,
             NEARBY_DINING_CTA,
+            SMART_DINING_CTA,
+            SMART_DINING_LOADING,
+            SMART_DINING_EMPTY,
+            SMART_DINING_ERROR,
+            SMART_DINING_OPEN_MAPS,
+            SMART_DINING_FALLBACK_MAPS,
             composeNearbyDiningQuery(DiningFilterTag.entries.toSet()),
             nearbyDiningTitle(0),
             nearbyDiningTitle(1),
         )
-        listOf("hết hạn", "lãng phí", "bỏ lỡ", "bạn quên", "điểm", "streak", "so sánh").forEach { word -> // lint-copy: rule
+        val forbidden = listOf(
+            "hết hạn", "lãng phí", "bỏ lỡ", "bạn quên", "điểm", "streak", "so sánh", // lint-copy: rule
+            "chuỗi ngày liên tiếp", "xếp hạng", "so với người khác", "đáng xấu hổ", // lint-copy: rule
+        )
+        forbidden.forEach { word ->
             copy.forEach { text ->
                 assertFalse(text.contains(word, ignoreCase = true), "$text chứa từ cấm: $word")
             }
         }
+    }
+
+    @Test fun workerRequestContainsCoordinatesAndFilters() {
+        // Kiểm chuỗi chính xác: composeApp không có kotlinx.serialization trên classpath test.
+        assertEquals(
+            """{"lat":21.02626,"lng":105.843304,"filters":["cơm gia đình","bình dân"]}""",
+            buildDiningWorkerRequestBody(21.02626, 105.843304, listOf("cơm gia đình", "bình dân")),
+        )
+    }
+
+    @Test fun workerResponseMapsAllThreePlaces() {
+        val response = """
+            {"places":[
+              {"name":"Quán Ngon","lat":21.02626,"lng":105.843304,"distanceM":1158,"address":"18 Phan Bội Châu","tag":"Cơm gia đình"},
+              {"name":"Phở Nhà","lat":21.03,"lng":105.84,"distanceM":460,"address":"2 Lý Thường Kiệt","tag":"Phở / Bún"},
+              {"name":"Bếp Chay","lat":21.02,"lng":105.85,"distanceM":810,"address":"","tag":"Đồ chay"}
+            ]}
+        """.trimIndent()
+        assertEquals(
+            listOf(
+                RecommendedPlace("Quán Ngon", 21.02626, 105.843304, 1158, "18 Phan Bội Châu", "Cơm gia đình"),
+                RecommendedPlace("Phở Nhà", 21.03, 105.84, 460, "2 Lý Thường Kiệt", "Phở / Bún"),
+                RecommendedPlace("Bếp Chay", 21.02, 105.85, 810, "", "Đồ chay"),
+            ),
+            parseDiningWorkerJson(response),
+        )
+    }
+
+    @Test fun workerResponseReturnsEmptyForInvalidOrEmptyJson() {
+        for (raw in listOf("", "   ", "{invalid", "{}", """{"places":[]}""")) {
+            assertEquals(emptyList(), parseDiningWorkerJson(raw), raw)
+        }
+    }
+
+    @Test fun workerResponseKeepsOnlyTheFirstThreePlaces() {
+        val places = (1..5).joinToString(",") { """{"name":"Quán $it","lat":21,"lng":105}""" }
+        assertEquals(
+            listOf("Quán 1", "Quán 2", "Quán 3"),
+            parseDiningWorkerJson("""{"places":[$places]}""").map { it.name },
+        )
+    }
+
+    @Test fun workerResponseDropsInvalidCoordinates() {
+        val response = """
+            {"places":[
+              {"name":"Sai vĩ độ","lat":99,"lng":105},
+              {"name":"Sai kinh độ","lat":21,"lng":181},
+              {"name":"Thiếu tọa độ","lng":105},
+              {"name":"Quán Ngon","lat":21,"lng":105}
+            ]}
+        """.trimIndent()
+        assertEquals(listOf("Quán Ngon"), parseDiningWorkerJson(response).map { it.name })
     }
 
     // U15-03
