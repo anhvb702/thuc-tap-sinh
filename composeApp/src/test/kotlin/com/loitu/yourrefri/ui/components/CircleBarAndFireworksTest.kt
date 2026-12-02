@@ -2,6 +2,9 @@ package com.loitu.yourrefri.ui.components
 
 import com.loitu.yourrefri.feature.recipe.ui.fireworkParticleAlpha
 import com.loitu.yourrefri.feature.recipe.ui.fireworkParticleOffset
+import androidx.compose.ui.unit.dp
+import com.loitu.yourrefri.ui.FLOATING_TAB_BAR_INSET
+import com.loitu.yourrefri.ui.floatingContentBottomInset
 import java.io.File
 import kotlin.math.PI
 import kotlin.test.Test
@@ -10,6 +13,13 @@ import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 class CircleBarAndFireworksTest {
+    @Test
+    fun floatingContentBottomInsetAddsNavBarOnlyWhenBarShown() {
+        assertEquals(FLOATING_TAB_BAR_INSET + 24.dp, floatingContentBottomInset(true, 24.dp))
+        assertEquals(FLOATING_TAB_BAR_INSET, floatingContentBottomInset(true, 0.dp))
+        assertEquals(0.dp, floatingContentBottomInset(false, 24.dp))
+    }
+
     @Test
     fun notchCentersEachSlotAndClampsInvalidIndices() {
         listOf(0.125f, 0.375f, 0.625f, 0.875f).forEachIndexed { tab, expected ->

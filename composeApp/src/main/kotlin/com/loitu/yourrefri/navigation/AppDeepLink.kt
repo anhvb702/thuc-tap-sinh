@@ -15,6 +15,8 @@ sealed interface AppRoute {
     data object Shopping : AppRoute { override val showsBottomBar = false }
     /** Hộp nổi "Cần mua": mở chồng lên tab hiện tại, không đổi tab. */
     data object ShoppingQueue : AppRoute { override val showsBottomBar = true }
+    /** Hộp gợi ý ăn ngoài: mở chồng lên tab hiện tại, không đổi tab. */
+    data object Dining : AppRoute { override val showsBottomBar = true }
     data object CookHistory : AppRoute { override val showsBottomBar = false }
     data class RecipeDetail(val recipeId: String) : AppRoute { override val showsBottomBar = false }
     data class HandsFreeCook(val recipeId: String) : AppRoute { override val showsBottomBar = false }
@@ -49,6 +51,7 @@ object AppDeepLink {
                 "queue" -> AppRoute.ShoppingQueue
                 else -> null
             }
+            "dining" -> if (pathSegment.isEmpty()) AppRoute.Dining else null
             "history" -> if (pathSegment.isEmpty()) AppRoute.CookHistory else null
             "recipe" -> if (pathSegment.isNotEmpty() && isValidId(pathSegment)) AppRoute.RecipeDetail(pathSegment) else null
             "cook" -> if (pathSegment.isNotEmpty() && isValidId(pathSegment)) AppRoute.HandsFreeCook(pathSegment) else null
@@ -64,6 +67,7 @@ object AppDeepLink {
         AppRoute.WeeklyPlan -> "$SCHEME://weekly"
         AppRoute.Shopping -> "$SCHEME://shopping"
         AppRoute.ShoppingQueue -> "$SCHEME://shopping/queue"
+        AppRoute.Dining -> "$SCHEME://dining"
         AppRoute.CookHistory -> "$SCHEME://history"
         is AppRoute.RecipeDetail -> "$SCHEME://recipe/${route.recipeId}"
         is AppRoute.HandsFreeCook -> "$SCHEME://cook/${route.recipeId}"

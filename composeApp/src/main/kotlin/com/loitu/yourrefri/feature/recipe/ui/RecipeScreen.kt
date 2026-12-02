@@ -204,7 +204,8 @@ fun RecipeScreen(
     }
     val pageScroll = rememberScrollState()
     val scrollScope = rememberCoroutineScope()
-    Column(modifier.fillMaxSize().background(colors.background).verticalScroll(pageScroll).padding(16.dp)) {
+    val bottomBarInset = com.loitu.yourrefri.ui.LocalFloatingBarInset.current
+    Column(modifier.fillMaxSize().background(colors.background).verticalScroll(pageScroll).padding(start = 16.dp, top = 16.dp, end = 16.dp, bottom = 16.dp + bottomBarInset)) {
         Row(
             modifier = Modifier.padding(bottom = 16.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp),

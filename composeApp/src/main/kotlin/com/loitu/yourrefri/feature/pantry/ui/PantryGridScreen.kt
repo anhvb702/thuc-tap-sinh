@@ -8,6 +8,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
@@ -246,7 +247,7 @@ fun PantryGridScreen(
                     }
                 }
             },
-            modifier = Modifier.matchParentSize(),
+            modifier = Modifier.matchParentSize().padding(bottom = com.loitu.yourrefri.ui.LocalFloatingBarInset.current),
         )
     }
     allCells.firstOrNull { it.ingredientId == quantityEditorId && it.have }?.let { cell ->

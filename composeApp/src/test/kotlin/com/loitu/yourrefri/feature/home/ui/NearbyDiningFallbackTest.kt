@@ -33,6 +33,25 @@ class NearbyDiningFallbackTest {
     @Test fun hide_hasPantry_hasCookable_weekend() =
         assertFalse(shouldShowNearbyDiningCard(pantryHaveCount = 3, cookableRecipeCount = 2, isWeekend = true))
 
+    // --- composeNearbyDiningQuery ---
+
+    @Test fun query_emptySelectionIsDefault() =
+        assertEquals(DEFAULT_NEARBY_DINING_QUERY, composeNearbyDiningQuery(emptySet()))
+
+    @Test fun query_singleTag() =
+        assertEquals("quán đồ chay gần đây", composeNearbyDiningQuery(setOf(DiningFilterTag.VEGETARIAN)))
+
+    @Test fun query_stackedTagsKeepDeclarationOrder() {
+        val q = composeNearbyDiningQuery(setOf(DiningFilterTag.KID_FRIENDLY, DiningFilterTag.FAMILY_RICE, DiningFilterTag.BUDGET))
+        assertEquals("quán cơm gia đình bình dân có chỗ cho trẻ em gần đây", q)
+    }
+
+    // --- shouldShowNearbyDiningEntry ---
+
+    @Test fun entry_emptyPantry() = assertTrue(shouldShowNearbyDiningEntry(0, 3))
+    @Test fun entry_noCookable() = assertTrue(shouldShowNearbyDiningEntry(5, 0))
+    @Test fun entry_hasBoth() = assertFalse(shouldShowNearbyDiningEntry(5, 2))
+
     // --- nearbyDiningTitle ---
 
     @Test fun title_emptyPantry() =
@@ -87,6 +106,7 @@ class NearbyDiningFallbackTest {
             DEFAULT_NEARBY_DINING_QUERY,
             NEARBY_DINING_SUBTITLE,
             NEARBY_DINING_CTA,
+            composeNearbyDiningQuery(DiningFilterTag.entries.toSet()),
             nearbyDiningTitle(0),
             nearbyDiningTitle(1),
         )

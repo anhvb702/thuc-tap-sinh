@@ -5,12 +5,14 @@ description: Bộ tiêu chuẩn và kịch bản Persona khách hàng (phụ huy
 
 # Customer Persona UX Evaluation Guide
 
-## 1. Persona Khách Hàng
-- **Chị Mai:** 30–45 tuổi, có con nhỏ, bận việc nhà; muốn thêm món ít chạm và mở app là thấy vài lựa chọn thiết thực.
-- **Anh Nam:** 30–45 tuổi, cùng nấu ăn; muốn hiểu món cần gì, thời gian nấu, thao tác sau khi nấu và cách tránh trừ nhầm.
-- **Cô Hạnh (exploratory):** thành viên lớn tuổi trong gia đình; tập trung vào chữ lớn, tên món không bị cắt, nhãn dễ hiểu, TalkBack và backup dễ theo. Đây là góc nhìn giả lập, không đại diện nghiên cứu hoặc bằng chứng người dùng thật.
-- **Phân khúc chính Mai/Nam:** 30–45 tuổi, gia đình có con nhỏ, lịch nấu ăn bận rộn. **Hạnh:** nhóm exploratory lớn tuổi, không đồng nhất với phân khúc nghiên cứu chính.
-- **Tâm lý tiếp nhận:** Mệt mỏi sau ngày dài làm việc, muốn mở app ra là biết ngay tối nay nấu được món gì từ đồ có sẵn. Không muốn suy nghĩ nhiều, không muốn nhập liệu phức tạp.
+## 1. Persona Khách Hàng (Trải dài 18–60 tuổi)
+- **Minh (18–24 tuổi — Sinh viên / mới ra ở riêng):** Tủ ít đồ, hay bận học/làm thêm không kịp chuẩn bị cả tuần; thích giao diện ít chữ, tốc độ nhanh, thường dùng gợi ý nấu nhanh hoặc ăn ngoài gần nhà.
+- **Linh (25–29 tuổi — Nhân viên văn phòng trẻ, sống 1–2 người):** Chú trọng giao diện thoáng, hiện đại, ít chữ thừa; thích lên thực đơn gọn nhẹ và lọc quán ăn theo nhu cầu (bình dân, ít dầu mỡ, mở muộn).
+- **Chị Mai (30–45 tuổi — Phụ huynh có con nhỏ, bận việc nhà):** Phân khúc chính; cần thêm/tick món ít chạm bằng 1 tay khi đi chợ và mở app 5 giây là thấy ngay lựa chọn thiết thực.
+- **Anh Nam (30–45 tuổi — Cùng nấu ăn trong gia đình):** Phân khúc chính; muốn rõ định lượng, khẩu phần, rà lại danh sách trước khi cất vào tủ và tránh thao tác nhầm.
+- **Cô Hạnh (50–60 tuổi — Thành viên lớn tuổi trong gia đình, exploratory):** Tập trung vào cỡ chữ lớn (135%), tên món không bị cắt, tương phản rõ, nhãn dễ hiểu, TalkBack và luôn có nút quay lại rõ ràng.
+- *Lưu ý phương pháp:* Bộ 5 persona trải dài 18–60 tuổi là góc nhìn giả lập giúp soi đa chiều UI/UX, không thay thế nghiên cứu hay bằng chứng người dùng thật.
+- **Tâm lý tiếp nhận:** Mệt mỏi sau ngày dài làm việc/học tập, muốn mở app ra là biết ngay hôm nay nấu gì hoặc ăn gì, tối giản chữ thừa, không nhập liệu phức tạp.
 
 ## 2. Tiêu chí Đánh giá (Chỉ đánh giá trải nghiệm, không đánh giá kỹ thuật)
 

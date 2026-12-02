@@ -30,6 +30,9 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.compositionLocalOf
+import androidx.compose.ui.unit.Dp
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -45,6 +48,11 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.loitu.yourrefri.feature.home.ui.HomeScreen
 import com.loitu.yourrefri.feature.home.ui.clearOverdueUndoMessage
+import com.loitu.yourrefri.feature.home.ui.DiningFilterTag
+import com.loitu.yourrefri.feature.home.ui.NearbyDiningFilterDialog
+import com.loitu.yourrefri.feature.home.ui.openNearbyDiningMaps
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.ui.platform.LocalContext
 import com.loitu.yourrefri.feature.pantry.logic.PantryGridAction
 import com.loitu.yourrefri.feature.pantry.logic.PantryGridState
 import com.loitu.yourrefri.feature.pantry.ui.PantryGridScreen
@@ -93,11 +101,9 @@ import com.loitu.yourrefri.feature.recipe.ui.WeeklyShoppingSection
 import com.loitu.yourrefri.feature.settings.ui.SettingsScreen
 import com.loitu.yourrefri.ui.components.CircleTabBar
 import com.loitu.yourrefri.ui.components.FlyToFridgeOverlay
-import com.loitu.yourrefri.ui.components.QueueSide
 import com.loitu.yourrefri.ui.components.ShoppingQueueFloatingBox
-import com.loitu.yourrefri.ui.components.ShoppingQueueFloatingPill
+import com.loitu.yourrefri.ui.components.ShoppingQueueFloatingCircleButton
 import com.loitu.yourrefri.ui.components.shoppingQueueBuyItems
-import com.loitu.yourrefri.ui.components.toggleQueueSide
 import com.loitu.yourrefri.ui.components.areSystemAnimatorsEnabled
 import com.loitu.yourrefri.ui.components.shoppingQueueRemainingIds
 import com.loitu.yourrefri.ui.components.shouldShowShoppingQueuePill
@@ -129,6 +135,12 @@ internal fun navLabelFontSizeSp(fontScale: Float): Float =
 
 // Đệm đáy chừa cho thanh tab nổi (chưa gồm thanh điều hướng hệ thống).
 internal val FLOATING_TAB_BAR_INSET = 84.dp
+
+// Đệm đáy mà các màn cuộn cần chừa để mục cuối không bị thanh tab nổi che; nội dung vẫn chảy tràn sau thanh.
+val LocalFloatingBarInset = compositionLocalOf { 0.dp }
+
+internal fun floatingContentBottomInset(showBar: Boolean, navBarBottom: Dp): Dp =
+    if (showBar) FLOATING_TAB_BAR_INSET + navBarBottom else 0.dp
 
 enum class NavTab(val label: String, val icon: ImageVector) {
     HOME("Trang chủ", AppIcons.Home),
@@ -174,7 +186,6 @@ fun MainScaffold(
     val onUnlockMysteryRecipe = collections.onUnlockMysteryRecipe
     // Mặc định mở Trang chủ theo triết lý Warm Minimalism. Mọi thay đổi tab/màn toàn màn hình đi qua AppNavReducer.
     var navState by rememberSaveable(stateSaver = AppNavStateSaver) { mutableStateOf(AppNavState()) }
-    var queueSide by rememberSaveable { mutableStateOf(QueueSide.END) }
     // Món đã tick ở hộp "Cần mua": giữ ở đây để thu gọn rồi mở lại không mất dấu tick đang chọn dở.
     var boughtIds by rememberSaveable(
         stateSaver = listSaver<Set<String>, String>(save = { it.toList() }, restore = { it.toSet() }),
@@ -359,9 +370,11 @@ fun MainScaffold(
     val showBottomBar = handsFreeRecipe == null && cookDone == null && !showHistory && navState.fullScreenRoute == null
     // Thanh tab nổi phủ lên nội dung; chừa đệm đáy để chữ cuối danh sách và các nút nổi nằm phía trên thanh.
     val navBarBottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
-    val floatingBarInset = if (showBottomBar) FLOATING_TAB_BAR_INSET + navBarBottom else 0.dp
+    val floatingBarInset = floatingContentBottomInset(showBottomBar, navBarBottom)
+    CompositionLocalProvider(LocalFloatingBarInset provides floatingBarInset) {
     Scaffold(
         modifier = modifier.fillMaxSize(),
+        contentWindowInsets = WindowInsets(0),
         snackbarHost = {
             SnackbarHost(snackbarHostState, modifier = Modifier.padding(bottom = 8.dp + floatingBarInset)) { data ->
                 val colors = AppTheme.colors
@@ -385,12 +398,8 @@ fun MainScaffold(
         },
     ) { innerPadding ->
         val animatorsEnabled = areSystemAnimatorsEnabled()
-        Box(Modifier.fillMaxSize().padding(innerPadding)) {
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(bottom = floatingBarInset)
-        ) {
+        Box(Modifier.fillMaxSize().statusBarsPadding().padding(innerPadding)) {
+        Box(modifier = Modifier.fillMaxSize()) {
             val doneNow = cookDone
             if (doneNow != null) {
                 CookDoneScreen(
@@ -465,6 +474,7 @@ fun MainScaffold(
                                     selectTab(NavTab.RECIPES)
                                 },
                                 onNavigateToHistory = { showHistory = true },
+                                onOpenDining = { navigateTo(AppRoute.Dining) },
                                 meal = currentMeal,
                                 onMealChange = { chosenMeal = it },
                                 tasteProfile = tasteProfile,
@@ -588,14 +598,13 @@ fun MainScaffold(
             val queueBoxOpen = navState.shoppingQueueExpanded && queueOverlayAllowed && queueBuyItems.isNotEmpty()
             val showHomeFabs = shouldShowGlobalFloatingActions(navState.tab, cookDone != null, handsFreeRecipe != null, showHistory) &&
                 navState.fullScreenRoute == null && !queueBoxOpen
-            val queueAlignment = if (queueSide == QueueSide.END) Alignment.BottomEnd else Alignment.BottomStart
             AnimatedVisibility(
                 visible = showHomeFabs,
                 enter = fadeIn(tween(if (animatorsEnabled) 180 else 0)),
                 exit = fadeOut(tween(if (animatorsEnabled) 140 else 0)),
                 modifier = Modifier
                     .align(Alignment.BottomEnd)
-                    .padding(end = 16.dp, bottom = 16.dp),
+                    .padding(end = 16.dp, bottom = 16.dp + floatingBarInset),
             ) {
                 GlobalFloatingActionButtons(
                     onOpenWeeklyPlan = { navigateTo(AppRoute.WeeklyPlan) },
@@ -610,13 +619,12 @@ fun MainScaffold(
                     modifier = Modifier,
                 )
             }
-            // Nút nổi nằm góc dưới trên mọi tab; trên Trang chủ bên phải thì nâng lên để không đè hai nút nổi sẵn có.
-            val pillLift = if (navState.tab == NavTab.HOME && queueSide == QueueSide.END) 96.dp else 0.dp
+            // Nút tròn nhỏ "Cần mua" ở góc trên-phải, không đè hai nút nổi góc dưới.
             AnimatedVisibility(
                 visible = shouldShowShoppingQueuePill(navState.shoppingQueuePinned, queueRemainingCount, queueOverlayAllowed) && !queueBoxOpen,
-                modifier = Modifier.align(queueAlignment).padding(start = 16.dp, end = 16.dp, bottom = 16.dp + pillLift),
+                modifier = Modifier.align(Alignment.TopEnd).statusBarsPadding().padding(top = 10.dp, end = 16.dp),
             ) {
-                ShoppingQueueFloatingPill(queueRemainingCount, onClick = { navigateTo(AppRoute.ShoppingQueue) })
+                ShoppingQueueFloatingCircleButton(queueRemainingCount, onClick = { navigateTo(AppRoute.ShoppingQueue) })
             }
             if (queueBoxOpen && !showPurchaseSummary) ShoppingQueueFloatingBox(
                 items = queueBuyItems,
@@ -630,10 +638,19 @@ fun MainScaffold(
                 },
                 onOpenFullShopping = { navigateTo(AppRoute.Shopping) },
                 onCollapse = { navState = AppNavReducer.collapseQueue(navState) },
-                side = queueSide,
-                onToggleSide = { queueSide = toggleQueueSide(queueSide) },
                 modifier = Modifier.fillMaxSize(),
             )
+            if (navState.diningDialogOpen) {
+                val context = LocalContext.current
+                NearbyDiningFilterDialog(
+                    initialSelected = if (dietRestriction == DietRestriction.VEGETARIAN) setOf(DiningFilterTag.VEGETARIAN) else emptySet(),
+                    onSearch = { query ->
+                        openNearbyDiningMaps(context, query)
+                        navState = AppNavReducer.closeDining(navState)
+                    },
+                    onDismiss = { navState = AppNavReducer.closeDining(navState) },
+                )
+            }
             LaunchedEffect(queueBoxOpen) { if (!queueBoxOpen) showPurchaseSummary = false }
             if (showPurchaseSummary && queueBoxOpen) {
                 val boughtItems = shoppingQueueBoughtItems(queueBuyItems, boughtIds)
@@ -734,6 +751,7 @@ fun MainScaffold(
             }
         }
         }
+    }
     }
     if (showGlobalNoCookable) AlertDialog(
         onDismissRequest = { showGlobalNoCookable = false }, containerColor = AppTheme.colors.surface,
