@@ -59,6 +59,9 @@ import com.loitu.yourrefri.ui.components.DISMISS_QUEUE_UNDO_MESSAGE
 import com.loitu.yourrefri.ui.components.toggleAllBoughtIds
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.ui.platform.LocalContext
+import com.loitu.yourrefri.feature.notice.logic.parseMealReminderConfig
+import com.loitu.yourrefri.feature.notice.logic.serializeMealReminderConfig
+import com.loitu.yourrefri.feature.notice.logic.shouldSuggestEatOutBreak
 import com.loitu.yourrefri.feature.pantry.logic.PantryGridAction
 import com.loitu.yourrefri.feature.pantry.logic.PantryGridState
 import com.loitu.yourrefri.feature.pantry.ui.PantryGridScreen
@@ -206,6 +209,10 @@ fun MainScaffold(
     // Công thức đang mở ở màn chi tiết. Tạm dùng state cục bộ; khi có Navigation Compose sẽ thành route RecipeDetail.
     var openedRecipeId by rememberSaveable { mutableStateOf<String?>(null) }
     var showReminderPopup by rememberSaveable { mutableStateOf(false) }
+    val mealPrefs = LocalContext.current.getSharedPreferences("meal_reminder_config", android.content.Context.MODE_PRIVATE)
+    var mealReminderConfig by remember { mutableStateOf(parseMealReminderConfig(mealPrefs.getString("config", null))) }
+    var eatOutBannerDismissed by rememberSaveable { mutableStateOf(false) }
+    val recentHomeCookCount = cookHistoryState.weeks.firstOrNull()?.entries?.size ?: 0
     // Công thức đang nấu ở chế độ rảnh tay (màn riêng, tạm dùng state cục bộ như màn chi tiết).
     var handsFreeRecipeId by rememberSaveable { mutableStateOf<String?>(null) }
     // Bấm popup nhắc: mở thẳng nấu rảnh tay của món đó (id do MainActivity đặt vào ReminderOpenRequest).
@@ -487,6 +494,10 @@ fun MainScaffold(
                                 },
                                 onNavigateToHistory = { showHistory = true },
                                 onOpenDining = { navigateTo(AppRoute.Dining) },
+                                showEatOutSuggestion = shouldSuggestEatOutBreak(
+                                    recentHomeCookCount, mealReminderConfig.suggestEatOutEnabled, eatOutBannerDismissed,
+                                ),
+                                onDismissEatOutSuggestion = { eatOutBannerDismissed = true },
                                 meal = currentMeal,
                                 onMealChange = { chosenMeal = it },
                                 tasteProfile = tasteProfile,
@@ -602,6 +613,12 @@ fun MainScaffold(
                                 onWeekdayEnabledChange = settings.onWeekdayEnabledChange,
                                 tasteProfile = settings.uiState.tasteProfile,
                                 onTasteProfileChange = settings.onTasteProfileChange,
+                                mealReminderConfig = mealReminderConfig,
+                                onMealReminderConfigChange = {
+                                    mealReminderConfig = it
+                                    mealPrefs.edit().putString("config", serializeMealReminderConfig(it)).apply()
+                                    settings.onWeekdayEnabledChange(it.lunchEnabled || it.dinnerEnabled)
+                                },
                             )
                         }
                     }
