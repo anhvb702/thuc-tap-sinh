@@ -3,6 +3,7 @@ package com.loitu.yourrefri.ui.components
 import com.loitu.yourrefri.feature.pantry.data.Ingredient
 import com.loitu.yourrefri.feature.recipe.data.Measure
 import com.loitu.yourrefri.feature.recipe.logic.ShoppingListItem
+import com.loitu.yourrefri.feature.recipe.ui.WEEKLY_SHOPPING_CONFIRM_BUTTON_LABEL
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -172,6 +173,48 @@ class ShoppingQueueOverlayTest {
     fun `buy items - only those still needed`() {
         val items = listOf(item("a", false, 2), item("b", true, 0), item("c", true, 1))
         assertEquals(listOf("a", "c"), shoppingQueueBuyItems(items).map { it.ingredient.id })
+    }
+
+    // U12-01: luồng "Đã đi chợ xong" → "Bạn đã mua những gì"
+
+    @Test
+    fun `done label - nothing selected has no counter`() {
+        assertEquals("Đã đi chợ xong", shoppingQueueDoneLabel(0, 4))
+    }
+
+    @Test
+    fun `done label - shows selected over total`() {
+        assertEquals("Đã đi chợ xong (2/4)", shoppingQueueDoneLabel(2, 4))
+    }
+
+    @Test
+    fun `weekly shopping confirm button label`() {
+        assertEquals("Chốt đi chợ", WEEKLY_SHOPPING_CONFIRM_BUTTON_LABEL)
+    }
+
+    @Test
+    fun `done enabled only when something selected`() {
+        assertFalse(isShoppingDoneEnabled(0))
+        assertTrue(isShoppingDoneEnabled(1))
+    }
+
+    @Test
+    fun `summary remaining note - shown only when items remain`() {
+        assertEquals("Còn 2 món, mình giữ lại cho lần sau nhé.", shoppingQueueSummaryRemainingNote(2))
+        assertEquals(null, shoppingQueueSummaryRemainingNote(0))
+    }
+
+    @Test
+    fun `bought items - filters by bought ids`() {
+        val items = listOf(item("a", false, 1), item("b", false, 1), item("c", false, 1))
+        assertEquals(listOf("a", "c"), shoppingQueueBoughtItems(items, setOf("a", "c")).map { it.ingredient.id })
+    }
+
+    @Test
+    fun `remaining after stock - counts items not bought`() {
+        val items = listOf(item("a", false, 1), item("b", false, 1), item("c", false, 1))
+        assertEquals(2, shoppingQueueRemainingAfterStock(items, setOf("a")))
+        assertEquals(0, shoppingQueueRemainingAfterStock(items, setOf("a", "b", "c")))
     }
 
     @Test

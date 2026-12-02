@@ -84,7 +84,7 @@ internal fun potSteamAlpha(progress: Float): Float {
 internal fun gearRotationDegrees(progress: Float): Float = progress.coerceIn(0f, 1f) * 180f
 
 private val BubbleSize = 52.dp
-private val BarTop = 28.dp
+private val BarTop = 20.dp
 
 @Composable
 internal fun CircleTabBar(
@@ -108,7 +108,7 @@ internal fun CircleTabBar(
     val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
     val labelSize = navLabelFontSizeSp(LocalDensity.current.fontScale).sp
     BoxWithConstraints(
-        modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = 16.dp, vertical = 8.dp),
+        modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = 16.dp, vertical = 4.dp),
     ) {
         val barWidth = maxWidth
         fun centerFraction(): Float {

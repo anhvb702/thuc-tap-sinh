@@ -65,6 +65,7 @@ import com.loitu.yourrefri.ui.theme.AppIcons
 import com.loitu.yourrefri.ui.theme.AppTheme
 
 internal const val WEEKLY_SHOPPING_HELPER_BANNER = "Mua đến đâu, cất đến đó."
+internal const val WEEKLY_SHOPPING_CONFIRM_BUTTON_LABEL = "Chốt đi chợ"
 
 @Composable
 private fun DropdownFieldText(text: String) {
@@ -320,6 +321,7 @@ internal fun WeeklyMealPlanSection(
                                     weekConfirmed = false
                                     goalMenuOpen = false
                                 },
+                                trailingIcon = { Checkbox(checked = (item == goal), onCheckedChange = null) },
                                 modifier = Modifier.heightIn(min = 48.dp),
                             )
                         }
@@ -441,17 +443,15 @@ internal fun WeeklyShoppingSection(
     shopping: List<com.loitu.yourrefri.feature.recipe.logic.ShoppingListItem>,
     uncheckedIds: Set<String>,
     onToggleChecked: (String, Boolean) -> Unit,
-    onStock: ((List<String>) -> Unit)?,
+    onStock: ((List<String>) -> Unit)? = null,
     modifier: Modifier = Modifier,
     servings: Int = DEFAULT_WEEKLY_SERVINGS,
     onServingsChange: ((Int) -> Unit)? = null,
+    onConfirmShoppingPlan: (() -> Unit)? = null,
 ) {
     val colors = AppTheme.colors
     var result by remember { mutableStateOf<String?>(null) }
     val buyItems = shopping.filter { !it.alreadyInPantry || it.missingQuantity > 0 }
-    // "Đã mua" theo món: chỉ trong bộ nhớ màn hình (ruling: không lưu sau khi rời màn).
-    var bought by remember { mutableStateOf(setOf<String>()) }
-    val buyIds = buyItems.map { it.ingredient.id }.toSet()
     val selectedIds = shoppingIdsToStock(shopping, uncheckedIds)
     val stockListForAction = remember(shopping, uncheckedIds) {
         shopping.filter { (!it.alreadyInPantry || it.missingQuantity > 0) && it.ingredient.id !in uncheckedIds }
@@ -466,21 +466,6 @@ internal fun WeeklyShoppingSection(
                 modifier = Modifier.padding(top = 8.dp),
             )
         }
-        Surface(
-            Modifier.fillMaxWidth().padding(top = 8.dp),
-            shape = RoundedCornerShape(20.dp),
-            color = colors.primarySoft,
-        ) {
-            Column(Modifier.padding(16.dp)) {
-                Text(shoppingSummaryText(buyItems.size, shopping.size - buyItems.size), style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold), color = colors.accentText)
-                Text(
-                    "${servingsSummaryLabel(servings)} · ${shoppingProgressLabel(bought = bought.count { it in buyIds }, total = buyItems.size)}",
-                    color = colors.accentText,
-                    style = MaterialTheme.typography.bodySmall,
-                )
-                Text(WEEKLY_SHOPPING_HELPER_BANNER, color = colors.muted, style = MaterialTheme.typography.bodySmall)
-            }
-        }
         buyItems.forEach { item ->
             val measureBadge = remember(item.totalMeasures) { formatMeasuresVi(item.totalMeasures) }
             Surface(
@@ -490,17 +475,9 @@ internal fun WeeklyShoppingSection(
                 border = BorderStroke(1.dp, colors.line),
             ) {
                 Row(Modifier.fillMaxWidth().heightIn(min = 64.dp).padding(horizontal = 12.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Checkbox(
-                        checked = item.ingredient.id !in uncheckedIds,
-                        onCheckedChange = { onToggleChecked(item.ingredient.id, it) },
-                        colors = CheckboxDefaults.colors(checkedColor = colors.primary, uncheckedColor = colors.muted, checkmarkColor = colors.onPrimary),
-                    )
                     FoodThumb(ingredientId = item.ingredient.id, size = 36.dp)
-                    Column(
-                        Modifier.weight(1f).padding(start = 12.dp, end = 8.dp)
-                            .clickable { bought = if (item.ingredient.id in bought) bought - item.ingredient.id else bought + item.ingredient.id },
-                    ) {
-                        Text(item.ingredient.nameVi, color = colors.text, fontWeight = FontWeight.Medium, textDecoration = if (item.ingredient.id in bought) TextDecoration.LineThrough else null)
+                    Column(Modifier.weight(1f).padding(start = 12.dp, end = 8.dp)) {
+                        Text(item.ingredient.nameVi, color = colors.text, fontWeight = FontWeight.Medium)
                         Text(
                             text = shoppingItemQuantitySubtitle(
                                 measures = item.totalMeasures,
@@ -529,23 +506,18 @@ internal fun WeeklyShoppingSection(
                 }
             }
         }
-        val haveItems = shopping.filter { it.alreadyInPantry && it.missingQuantity == 0 }
-        if (haveItems.isNotEmpty()) {
-            val haveText = haveItems.joinToString(", ") { item ->
-                val m = formatMeasuresVi(item.totalMeasures)
-                if (m.isEmpty()) item.ingredient.nameVi else "${item.ingredient.nameVi} ($m)"
-            }
-            Text("Đã đủ cho cả tuần: $haveText", color = colors.muted, modifier = Modifier.padding(top = 4.dp))
-        }
         if (buyItems.isEmpty()) {
             Text("Tuần này nhà mình đã đủ nguyên liệu", Modifier.padding(top = 8.dp), color = colors.accentText)
         } else {
             Button(onClick = {
-                onStock?.invoke(stockListForAction)
-                if (onStock != null) result = stockResultMessage(selectedIds.size)
-            }, enabled = onStock != null && selectedIds.isNotEmpty(), colors = ButtonDefaults.buttonColors(containerColor = colors.primary, contentColor = colors.onPrimary, disabledContainerColor = colors.line, disabledContentColor = colors.muted), shape = RoundedCornerShape(20.dp), modifier = Modifier.fillMaxWidth().heightIn(min = 50.dp)) {
-                // stockActionButtonLabel còn emoji vì test SW-02 khóa chuỗi gốc; giao diện chỉ hiện phần chữ.
-                Text(stockActionButtonLabel(selectedIds.size).removeSuffix(" 🧊")) // guard:allow
+                if (onConfirmShoppingPlan != null) onConfirmShoppingPlan()
+                else if (onStock != null) {
+                    // Đường lui cho nơi gọi cũ (tab Món ăn): vẫn cất theo các món đang chọn.
+                    onStock.invoke(stockListForAction)
+                    result = stockResultMessage(selectedIds.size)
+                }
+            }, enabled = onConfirmShoppingPlan != null || (onStock != null && selectedIds.isNotEmpty()), colors = ButtonDefaults.buttonColors(containerColor = colors.primary, contentColor = colors.onPrimary, disabledContainerColor = colors.line, disabledContentColor = colors.muted), shape = RoundedCornerShape(20.dp), modifier = Modifier.fillMaxWidth().padding(top = 12.dp).heightIn(min = 50.dp)) {
+                Text(WEEKLY_SHOPPING_CONFIRM_BUTTON_LABEL)
             }
         }
         result?.let { Text(it, Modifier.padding(top = 8.dp), color = colors.accentText) }

@@ -7,6 +7,14 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.navigationBars
+import com.loitu.yourrefri.ui.components.ShoppingPurchaseSummaryDialog
+import com.loitu.yourrefri.ui.components.shoppingQueueBoughtItems
+import com.loitu.yourrefri.ui.components.shoppingQueueRemainingAfterStock
+import com.loitu.yourrefri.ui.components.shoppingQueueStockIds
+import com.loitu.yourrefri.ui.components.toggleBoughtId
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
@@ -42,6 +50,7 @@ import com.loitu.yourrefri.feature.pantry.logic.PantryGridState
 import com.loitu.yourrefri.feature.pantry.ui.PantryGridScreen
 import androidx.activity.compose.BackHandler
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.saveable.listSaver
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import com.loitu.yourrefri.feature.recipe.ui.RecipeDetailScreen
 import com.loitu.yourrefri.feature.recipe.ui.RecipeScreen
@@ -118,6 +127,9 @@ internal const val NAV_LABEL_MAX_DISPLAY_SP = 18f
 internal fun navLabelFontSizeSp(fontScale: Float): Float =
     if (fontScale <= 0f) 14f else minOf(14f, NAV_LABEL_MAX_DISPLAY_SP / fontScale)
 
+// Đệm đáy chừa cho thanh tab nổi (chưa gồm thanh điều hướng hệ thống).
+internal val FLOATING_TAB_BAR_INSET = 84.dp
+
 enum class NavTab(val label: String, val icon: ImageVector) {
     HOME("Trang chủ", AppIcons.Home),
     PANTRY("Tủ lạnh", AppIcons.Fridge),
@@ -163,6 +175,11 @@ fun MainScaffold(
     // Mặc định mở Trang chủ theo triết lý Warm Minimalism. Mọi thay đổi tab/màn toàn màn hình đi qua AppNavReducer.
     var navState by rememberSaveable(stateSaver = AppNavStateSaver) { mutableStateOf(AppNavState()) }
     var queueSide by rememberSaveable { mutableStateOf(QueueSide.END) }
+    // Món đã tick ở hộp "Cần mua": giữ ở đây để thu gọn rồi mở lại không mất dấu tick đang chọn dở.
+    var boughtIds by rememberSaveable(
+        stateSaver = listSaver<Set<String>, String>(save = { it.toList() }, restore = { it.toSet() }),
+    ) { mutableStateOf(emptySet<String>()) }
+    var showPurchaseSummary by remember { mutableStateOf(false) }
     fun selectTab(tab: NavTab) { navState = AppNavReducer.selectTab(navState, tab) }
     var showGlobalRandomWheel by remember { mutableStateOf(false) }
     var showGlobalNoCookable by remember { mutableStateOf(false) }
@@ -338,10 +355,15 @@ fun MainScaffold(
         )
     }
 
+    // Đang nấu rảnh tay thì ẩn thanh tab để màn hình tập trung vào bước nấu.
+    val showBottomBar = handsFreeRecipe == null && cookDone == null && !showHistory && navState.fullScreenRoute == null
+    // Thanh tab nổi phủ lên nội dung; chừa đệm đáy để chữ cuối danh sách và các nút nổi nằm phía trên thanh.
+    val navBarBottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+    val floatingBarInset = if (showBottomBar) FLOATING_TAB_BAR_INSET + navBarBottom else 0.dp
     Scaffold(
         modifier = modifier.fillMaxSize(),
         snackbarHost = {
-            SnackbarHost(snackbarHostState, modifier = Modifier.padding(bottom = 8.dp)) { data ->
+            SnackbarHost(snackbarHostState, modifier = Modifier.padding(bottom = 8.dp + floatingBarInset)) { data ->
                 val colors = AppTheme.colors
                 Snackbar(
                     containerColor = colors.snackbar,
@@ -361,27 +383,13 @@ fun MainScaffold(
                 }
             }
         },
-        bottomBar = {
-            // Đang nấu rảnh tay thì ẩn thanh tab để màn hình tập trung vào bước nấu.
-            if (handsFreeRecipe == null && cookDone == null && !showHistory && navState.fullScreenRoute == null) {
-                navState.tab.let { currentTab ->
-                    CircleTabBar(currentTab, onSelectTab = { tab ->
-                        if (tab != currentTab) requestedRecipeId = null
-                        if (tab == NavTab.RECIPES) requestedRecipeMode = RecipeScreenMode.DAILY
-                        cookDone = null
-                        showHistory = false
-                        openedRecipeId = null
-                        selectTab(tab)
-                    })
-                }
-            }
-        }
     ) { innerPadding ->
         val animatorsEnabled = areSystemAnimatorsEnabled()
+        Box(Modifier.fillMaxSize().padding(innerPadding)) {
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(innerPadding)
+                .padding(bottom = floatingBarInset)
         ) {
             val doneNow = cookDone
             if (doneNow != null) {
@@ -610,16 +618,15 @@ fun MainScaffold(
             ) {
                 ShoppingQueueFloatingPill(queueRemainingCount, onClick = { navigateTo(AppRoute.ShoppingQueue) })
             }
-            if (queueBoxOpen) ShoppingQueueFloatingBox(
+            if (queueBoxOpen && !showPurchaseSummary) ShoppingQueueFloatingBox(
                 items = queueBuyItems,
-                onStock = { ids ->
-                    stockIngredients(ids)
-                    val anythingLeft = queueBuyItems.any { it.ingredient.id !in ids.toSet() }
-                    navState = AppNavReducer.afterStock(navState, anythingLeft = anythingLeft)
-                    if (ids.isNotEmpty()) {
-                        flyToFridgeBurst = ids.size
-                        scope.launch { snackbarHostState.showSnackbar(stockedToFridgeSnackbarMessage(ids.size)) }
-                    }
+                boughtIds = boughtIds,
+                onToggleBought = { id -> boughtIds = toggleBoughtId(boughtIds, id) },
+                onDoneShopping = { showPurchaseSummary = true },
+                onDismissQueue = {
+                    boughtIds = emptySet()
+                    showPurchaseSummary = false
+                    navState = AppNavReducer.afterStock(navState, anythingLeft = false)
                 },
                 onOpenFullShopping = { navigateTo(AppRoute.Shopping) },
                 onCollapse = { navState = AppNavReducer.collapseQueue(navState) },
@@ -627,6 +634,25 @@ fun MainScaffold(
                 onToggleSide = { queueSide = toggleQueueSide(queueSide) },
                 modifier = Modifier.fillMaxSize(),
             )
+            LaunchedEffect(queueBoxOpen) { if (!queueBoxOpen) showPurchaseSummary = false }
+            if (showPurchaseSummary && queueBoxOpen) {
+                val boughtItems = shoppingQueueBoughtItems(queueBuyItems, boughtIds)
+                if (boughtItems.isNotEmpty()) ShoppingPurchaseSummaryDialog(
+                    boughtItems = boughtItems,
+                    remainingCount = shoppingQueueRemainingAfterStock(queueBuyItems, boughtIds),
+                    onDismiss = { showPurchaseSummary = false },
+                    onConfirm = {
+                        val remaining = shoppingQueueRemainingAfterStock(queueBuyItems, boughtIds)
+                        val stockedCount = boughtItems.size
+                        stockIngredients(shoppingQueueStockIds(boughtItems, boughtIds))
+                        boughtIds = boughtIds - boughtItems.map { it.ingredient.id }.toSet()
+                        showPurchaseSummary = false
+                        navState = AppNavReducer.afterStock(navState, anythingLeft = remaining > 0)
+                        flyToFridgeBurst = stockedCount
+                        scope.launch { snackbarHostState.showSnackbar(stockedToFridgeSnackbarMessage(stockedCount)) }
+                    },
+                )
+            }
             if (navState.fullScreenRoute == AppRoute.WeeklyPlan && globalWeeklyPlan != null) Column(
                 Modifier.fillMaxSize().background(AppTheme.colors.background)
             ) {
@@ -672,17 +698,8 @@ fun MainScaffold(
                     onToggleChecked = { id, checked -> onWeeklyMealPlanAction(WeeklyMealPlanAction.ToggleIngredient(id, checked)) },
                     servings = weeklyMealPlanState.servings,
                     onServingsChange = { onWeeklyMealPlanAction(WeeklyMealPlanAction.SetServings(it)) },
-                    onStock = { ids ->
-                        stockIngredients(ids)
-                        navState = AppNavReducer.afterStock(
-                            AppNavReducer.closeFullScreen(navState),
-                            anythingLeft = false,
-                        )
-                        if (ids.isNotEmpty()) {
-                            flyToFridgeBurst = ids.size
-                            scope.launch { snackbarHostState.showSnackbar(stockedToFridgeSnackbarMessage(ids.size)) }
-                        }
-                    },
+                    // Chốt đi chợ: Shopping đã tự ghim nút nổi; về Trang chủ qua deep link yourrefri://home.
+                    onConfirmShoppingPlan = { navigateTo(AppRoute.Home) },
                 )
                 }
             }
@@ -699,6 +716,23 @@ fun MainScaffold(
                 onOpenRecipe = { recipe -> showGlobalRandomWheel = false; showHistory = false; cookDone = null; handsFreeRecipeId = null; navigateTo(AppRoute.RecipeDetail(recipe.id)) },
                 onDismiss = { showGlobalRandomWheel = false },
             )
+        }
+        if (showBottomBar) {
+            navState.tab.let { currentTab ->
+                CircleTabBar(
+                    currentTab,
+                    onSelectTab = { tab ->
+                        if (tab != currentTab) requestedRecipeId = null
+                        if (tab == NavTab.RECIPES) requestedRecipeMode = RecipeScreenMode.DAILY
+                        cookDone = null
+                        showHistory = false
+                        openedRecipeId = null
+                        selectTab(tab)
+                    },
+                    modifier = Modifier.align(Alignment.BottomCenter),
+                )
+            }
+        }
         }
     }
     if (showGlobalNoCookable) AlertDialog(
