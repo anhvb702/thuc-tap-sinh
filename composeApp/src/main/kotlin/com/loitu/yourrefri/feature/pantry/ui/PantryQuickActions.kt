@@ -9,6 +9,11 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.material3.Checkbox
+import androidx.compose.material3.CheckboxDefaults
+import androidx.compose.ui.semantics.Role
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
@@ -85,7 +90,24 @@ internal fun comboChipLabel(item: ComboIngredientItem): String =
 internal fun comboConfirmLabel(selectedCount: Int): String =
     if (selectedCount > 0) "Thêm $selectedCount món vào tủ" else "Chọn ít nhất 1 món"
 
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
+internal fun comboReviewCtaLabel(selectedCount: Int): String =
+    if (selectedCount > 0) "Cất $selectedCount món vào tủ" else "Cất vào tủ"
+
+internal fun toggleComboIngredient(selected: Set<String>, id: String): Set<String> =
+    if (id in selected) selected - id else selected + id
+
+internal fun formatLeftoverEntryName(name: String, quantity: String): String {
+    val n = name.trim()
+    val q = quantity.trim().replace(",", " ·")
+    return if (q.isEmpty()) n else "$n ($q)"
+}
+
+internal fun clampLeftoverDays(days: Int): Int = days.coerceIn(1, 5)
+
+internal val LEFTOVER_DAY_CHOICES = listOf(1, 2, 3)
+internal const val LEFTOVER_DEFAULT_DAYS = 2
+
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun GroceryComboSheet(
     combos: List<GroceryCombo>,
@@ -93,19 +115,13 @@ internal fun GroceryComboSheet(
     onConfirm: (GroceryCombo, Set<String>) -> Unit,
     onDismiss: () -> Unit,
 ) {
-    val firstCombo = combos.firstOrNull() ?: return
+    if (combos.isEmpty()) return
     val colors = AppTheme.colors
-    var activeCombo by remember(combos) { mutableStateOf(firstCombo) }
-    var deselectedIds by remember(activeCombo) { mutableStateOf(emptySet<String>()) }
-    val items = comboItemsFor(activeCombo, state)
-    val selectedIds = items.map { it.id }.toSet() - deselectedIds
-    val chipColors = FilterChipDefaults.filterChipColors(
-        containerColor = colors.surface,
-        labelColor = colors.text,
-        selectedContainerColor = colors.primary,
-        selectedLabelColor = colors.onPrimary,
-        selectedTrailingIconColor = colors.onPrimary,
-    )
+    // Bước 1: chọn gói. Bước 2: xem trước, bỏ bớt món nhà đã có rồi mới cất.
+    var activeCombo by remember(combos) { mutableStateOf<GroceryCombo?>(null) }
+    var selectedIds by remember { mutableStateOf(emptySet<String>()) }
+    val combo = activeCombo
+    val items = combo?.let { comboItemsFor(it, state) }.orEmpty()
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
@@ -118,50 +134,68 @@ internal fun GroceryComboSheet(
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text("Thêm nhanh gói đi chợ", Modifier.weight(1f), style = MaterialTheme.typography.titleLarge)
+                if (combo != null) {
+                    IconButton(onClick = { activeCombo = null }, modifier = Modifier.size(48.dp)) {
+                        Icon(AppIcons.Back, contentDescription = "Quay lại", tint = colors.text)
+                    }
+                }
+                Text(combo?.titleVi ?: "Thêm nhanh gói đi chợ", Modifier.weight(1f), style = MaterialTheme.typography.titleLarge)
                 IconButton(onClick = onDismiss, modifier = Modifier.size(48.dp)) {
                     Icon(AppIcons.Close, contentDescription = "Đóng", tint = colors.text)
                 }
             }
-            Column(
-                Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()),
-                verticalArrangement = Arrangement.spacedBy(12.dp),
-            ) {
-                FlowRow(Modifier.selectableGroup(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    combos.forEach { combo ->
-                        FilterChip(
-                            selected = activeCombo == combo,
-                            onClick = { activeCombo = combo },
-                            label = { Text(combo.titleVi) },
-                            modifier = Modifier.heightIn(min = 48.dp),
-                            colors = chipColors,
-                        )
+            if (combo == null) {
+                Column(
+                    Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    combos.forEach { option ->
+                        Row(
+                            Modifier.fillMaxWidth().heightIn(min = 56.dp)
+                                .clickable(role = Role.Button) {
+                                    activeCombo = option
+                                    selectedIds = comboItemsFor(option, state).map { it.id }.toSet()
+                                }
+                                .padding(vertical = 8.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Text(option.titleVi, Modifier.weight(1f), color = colors.text)
+                            Text("${comboItemsFor(option, state).size}", color = colors.muted)
+                        }
                     }
                 }
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            } else {
+                Column(
+                    Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()),
+                    verticalArrangement = Arrangement.spacedBy(4.dp),
+                ) {
                     items.forEach { item ->
-                        val selected = item.id in selectedIds
-                        FilterChip(
-                            selected = selected,
-                            onClick = { deselectedIds = toggleQuickAddSelection(deselectedIds, item.id) },
-                            label = { Text(comboChipLabel(item)) },
-                            leadingIcon = { FoodThumb(item.id, size = 24.dp, shape = CircleShape) },
-                            trailingIcon = if (selected) {
-                                { Icon(AppIcons.Check, contentDescription = null, modifier = Modifier.size(16.dp)) }
-                            } else null,
-                            modifier = Modifier.heightIn(min = 48.dp),
-                            colors = chipColors,
-                        )
+                        val checked = item.id in selectedIds
+                        Row(
+                            Modifier.fillMaxWidth().heightIn(min = 48.dp)
+                                .toggleable(value = checked, role = Role.Checkbox) {
+                                    selectedIds = toggleComboIngredient(selectedIds, item.id)
+                                },
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Checkbox(
+                                checked = checked,
+                                onCheckedChange = null,
+                                colors = CheckboxDefaults.colors(checkedColor = colors.primary, checkmarkColor = colors.onPrimary),
+                            )
+                            FoodThumb(item.id, size = 28.dp, shape = CircleShape)
+                            Text(comboChipLabel(item), Modifier.padding(start = 12.dp), color = colors.text)
+                        }
                     }
                 }
-            }
-            Button(
-                onClick = { onConfirm(activeCombo, selectedIds) },
-                enabled = selectedIds.isNotEmpty(),
-                modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
-                colors = ButtonDefaults.buttonColors(containerColor = colors.primary, contentColor = colors.onPrimary),
-            ) {
-                Text(comboConfirmLabel(selectedIds.size))
+                Button(
+                    onClick = { onConfirm(combo, selectedIds) },
+                    enabled = selectedIds.isNotEmpty(),
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+                    colors = ButtonDefaults.buttonColors(containerColor = colors.primary, contentColor = colors.onPrimary),
+                ) {
+                    Text(comboReviewCtaLabel(selectedIds.size))
+                }
             }
         }
     }
@@ -169,26 +203,38 @@ internal fun GroceryComboSheet(
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-internal fun QuickLeftoverDialog(onSave: (String) -> Unit, onDismiss: () -> Unit) {
+internal fun QuickLeftoverDialog(onSave: (String, Int) -> Unit, onDismiss: () -> Unit) {
     val colors = AppTheme.colors
     var name by remember { mutableStateOf("") }
+    var quantity by remember { mutableStateOf("") }
+    var days by remember { mutableStateOf(LEFTOVER_DEFAULT_DAYS) }
     AlertDialog(
         onDismissRequest = onDismiss,
         containerColor = colors.surface,
         title = { Text("Cất món thừa", color = colors.text) },
         text = {
-            androidx.compose.foundation.layout.Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                Text("Mình sẽ ghi hạn dùng ước tính khoảng 2 ngày.", color = colors.muted)
+            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 OutlinedTextField(value = name, onValueChange = { name = it }, singleLine = true, label = { Text("Tên món") }, modifier = Modifier.fillMaxWidth())
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     LEFTOVER_PRESETS.forEach { preset ->
                         FilterChip(selected = name == preset, onClick = { name = preset }, label = { Text(preset) }, modifier = Modifier.heightIn(min = 48.dp))
                     }
                 }
+                OutlinedTextField(value = quantity, onValueChange = { quantity = it }, singleLine = true, label = { Text("Định lượng") }, placeholder = { Text("1 hộp · 300g…") }, modifier = Modifier.fillMaxWidth())
+                Text("Hạn ước tính", color = colors.muted)
+                FlowRow(Modifier.selectableGroup(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    LEFTOVER_DAY_CHOICES.forEach { d ->
+                        FilterChip(selected = days == d, onClick = { days = clampLeftoverDays(d) }, label = { Text("$d ngày") }, modifier = Modifier.heightIn(min = 48.dp))
+                    }
+                }
             }
         },
         confirmButton = {
-            Button(onClick = { onSave(name.trim()) }, enabled = name.trim().isNotEmpty(), modifier = Modifier.heightIn(min = 48.dp)) { Text("Cất vào Đồ ăn thừa") }
+            Button(
+                onClick = { onSave(formatLeftoverEntryName(name, quantity), clampLeftoverDays(days)) },
+                enabled = name.trim().isNotEmpty(),
+                modifier = Modifier.heightIn(min = 48.dp),
+            ) { Text("Cất vào Đồ ăn thừa") }
         },
         dismissButton = { TextButton(onClick = onDismiss, modifier = Modifier.heightIn(min = 48.dp)) { Text("Để sau", color = colors.muted) } },
     )

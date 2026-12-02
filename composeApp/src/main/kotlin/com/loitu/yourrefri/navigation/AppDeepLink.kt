@@ -9,6 +9,8 @@ sealed interface AppRoute {
 
     data object Home : AppRoute { override val showsBottomBar = true }
     data object Pantry : AppRoute { override val showsBottomBar = true }
+    /** Màn "Chọn đồ có sẵn" toàn màn hình, thuộc tab Tủ lạnh. */
+    data object PantryAdd : AppRoute { override val showsBottomBar = false }
     data object Recipes : AppRoute { override val showsBottomBar = true }
     data object Settings : AppRoute { override val showsBottomBar = true }
     data object WeeklyPlan : AppRoute { override val showsBottomBar = false }
@@ -42,7 +44,11 @@ object AppDeepLink {
 
         return when (host) {
             "home" -> if (pathSegment.isEmpty()) AppRoute.Home else null
-            "pantry" -> if (pathSegment.isEmpty()) AppRoute.Pantry else null
+            "pantry" -> when (pathSegment) {
+                "" -> AppRoute.Pantry
+                "add" -> AppRoute.PantryAdd
+                else -> null
+            }
             "recipes" -> if (pathSegment.isEmpty()) AppRoute.Recipes else null
             "settings" -> if (pathSegment.isEmpty()) AppRoute.Settings else null
             "weekly" -> if (pathSegment.isEmpty()) AppRoute.WeeklyPlan else null
@@ -62,6 +68,7 @@ object AppDeepLink {
     fun toUri(route: AppRoute): String = when (route) {
         AppRoute.Home -> "$SCHEME://home"
         AppRoute.Pantry -> "$SCHEME://pantry"
+        AppRoute.PantryAdd -> "$SCHEME://pantry/add"
         AppRoute.Recipes -> "$SCHEME://recipes"
         AppRoute.Settings -> "$SCHEME://settings"
         AppRoute.WeeklyPlan -> "$SCHEME://weekly"
