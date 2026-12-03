@@ -67,4 +67,35 @@ class QuickAddConfirmTest {
         assertEquals(emptyList(), quickAddConfirmActions(state, emptySet(), "ca, rot", null))
         assertEquals(emptyList(), quickAddConfirmActions(state, emptySet(), "a".repeat(41), null))
     }
+
+    // U17-01: chọn 2 cột và chỉnh số lượng
+
+    @Test fun u1701_toggleSelectsNewItemWithQuantityOne() =
+        assertEquals(mapOf("ca_chua" to 1), toggleQuickAddQuantity(emptyMap(), "ca_chua"))
+
+    @Test fun u1701_toggleDeselectsExistingItem() =
+        assertEquals(emptyMap(), toggleQuickAddQuantity(mapOf("ca_chua" to 3), "ca_chua"))
+
+    @Test fun u1701_setQuantityChangesValue() =
+        assertEquals(mapOf("ca_chua" to 5), setQuickAddQuantity(mapOf("ca_chua" to 1), "ca_chua", 5))
+
+    @Test fun u1701_setQuantityZeroRemovesItem() =
+        assertEquals(emptyMap(), setQuickAddQuantity(mapOf("ca_chua" to 1), "ca_chua", 0))
+
+    @Test fun u1701_setQuantityClampsToMax() =
+        assertEquals(mapOf("trung" to MAX_QUICK_ADD_QUANTITY), setQuickAddQuantity(emptyMap(), "trung", 99))
+
+    @Test fun u1701_actionsCarryQuantity() =
+        assertEquals(
+            listOf(
+                PantryGridAction.AddIngredient("trung", null),
+                PantryGridAction.SetQuantity("trung", 3),
+            ),
+            quickAddActionsWithQuantities(mapOf("trung" to 3), null),
+        )
+
+    @Test fun u1701_totalSummaryLabel() {
+        assertEquals("Thêm 2 món vào tủ", quickAddTotalSummaryLabel(mapOf("a" to 2, "b" to 1)))
+        assertEquals("Chọn món để thêm", quickAddTotalSummaryLabel(emptyMap()))
+    }
 }
