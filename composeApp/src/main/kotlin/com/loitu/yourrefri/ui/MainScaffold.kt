@@ -58,7 +58,7 @@ import com.loitu.yourrefri.feature.home.data.resolveDiningLocation
 import com.loitu.yourrefri.feature.home.domain.model.WeatherCity
 import com.loitu.yourrefri.feature.home.ui.HomeScreen
 import com.loitu.yourrefri.feature.home.ui.clearOverdueUndoMessage
-import com.loitu.yourrefri.feature.home.ui.DiningFilterTag
+import com.loitu.yourrefri.feature.home.ui.buildDiningWorkerFilters
 import com.loitu.yourrefri.feature.home.ui.NearbyDiningFilterDialog
 import com.loitu.yourrefri.feature.home.ui.normalizeDiningArea
 import com.loitu.yourrefri.feature.home.ui.openNearbyDiningMaps
@@ -785,7 +785,7 @@ fun MainScaffold(
                     initialArea = diningPrefs.getString("dining_area", null).orEmpty(),
                     onAreaChange = { diningPrefs.edit().putString("dining_area", normalizeDiningArea(it)).apply() },
                     onSelectedChange = { diningPrefs.edit().putString("tags", serializeDiningTags(it)).apply() },
-                    onFetchRecommendations = { selected ->
+                    onFetchRecommendationsWithCraving = { tags, craving ->
                         val permission = Manifest.permission.ACCESS_COARSE_LOCATION
                         var granted = ContextCompat.checkSelfPermission(context, permission) == PackageManager.PERMISSION_GRANTED
                         if (!granted && !diningPermissionRequested) {
@@ -803,7 +803,7 @@ fun MainScaffold(
                         val deviceCoords = fetchFreshCoarseLocation(context)
                         val resolved = resolveDiningLocation(deviceCoords, weatherCity.latitude, weatherCity.longitude)
                         diningLocationHint = fallbackCityHint(resolved.usedFallbackCity, weatherCity.labelVi)
-                        val filters = DiningFilterTag.entries.filter { it in selected }.map { it.queryToken }
+                        val filters = buildDiningWorkerFilters(tags, craving)
                         diningWorker.fetchNearby(resolved.lat, resolved.lng, filters)
                     },
                     locationHint = diningLocationHint,

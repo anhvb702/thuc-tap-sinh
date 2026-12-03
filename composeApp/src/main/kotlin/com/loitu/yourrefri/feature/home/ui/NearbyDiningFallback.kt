@@ -1,9 +1,13 @@
 package com.loitu.yourrefri.feature.home.ui
 
+import android.Manifest
 import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.net.Uri
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -30,6 +34,7 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -37,6 +42,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.selected
@@ -45,11 +51,15 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
+import androidx.core.content.ContextCompat
 import com.loitu.yourrefri.feature.home.domain.model.MAX_RECOMMENDED_PLACES
 import com.loitu.yourrefri.feature.home.domain.model.RecommendedPlace
 import com.loitu.yourrefri.feature.home.domain.model.formatDistanceVi
 import com.loitu.yourrefri.feature.home.domain.model.placePinGeoUri
 import com.loitu.yourrefri.feature.home.domain.model.placePinWebFallbackUri
+import com.loitu.yourrefri.feature.pantry.ui.VoiceSession
+import com.loitu.yourrefri.feature.pantry.ui.isVoiceInputAvailable
+import com.loitu.yourrefri.feature.pantry.ui.startVoiceSession
 import com.loitu.yourrefri.ui.theme.AppIcons
 import com.loitu.yourrefri.ui.theme.AppTheme
 import kotlinx.coroutines.launch
@@ -63,6 +73,7 @@ internal const val SMART_DINING_EMPTY = "Chưa tìm thấy quán gần đây"
 internal const val SMART_DINING_ERROR = "Không kết nối được, thử mở Google Maps"
 internal const val SMART_DINING_OPEN_MAPS = "Mở Maps"
 internal const val SMART_DINING_FALLBACK_MAPS = "Mở Google Maps"
+internal const val DINING_CRAVING_PLACEHOLDER = "Muốn ăn gì? (gõ hoặc bấm micro)"
 
 internal fun shouldShowNearbyDiningCard(
     pantryHaveCount: Int,
@@ -132,6 +143,24 @@ internal fun composeNearbyDiningQuery(selected: Set<DiningFilterTag>, area: Stri
     return "quán $tokens tại $cleanArea"
 }
 
+internal fun normalizeDiningCraving(raw: String): String = raw.trim().take(40)
+
+/** Danh sách lọc gửi Worker: nhu cầu tự do lên đầu (nếu có), rồi tới các chip; tối đa 8 mục. */
+internal fun buildDiningWorkerFilters(selected: Set<DiningFilterTag>, craving: String): List<String> {
+    val cleanCraving = normalizeDiningCraving(craving)
+    val tokens = DiningFilterTag.entries.filter { it in selected }.map { it.queryToken }
+    return (listOfNotNull(cleanCraving.ifEmpty { null }) + tokens).take(8)
+}
+
+internal fun composeNearbyDiningQuery(selected: Set<DiningFilterTag>, area: String, craving: String): String {
+    val cleanCraving = normalizeDiningCraving(craving)
+    if (cleanCraving.isEmpty()) return composeNearbyDiningQuery(selected, area)
+    val cleanArea = normalizeDiningArea(area)
+    val combined = (listOf(cleanCraving) + DiningFilterTag.entries.filter { it in selected }.map { it.queryToken })
+        .joinToString(" ")
+    return if (cleanArea.isEmpty()) "quán $combined gần đây" else "quán $combined tại $cleanArea"
+}
+
 internal fun diningSearchCtaLabel(area: String): String {
     val clean = normalizeDiningArea(area)
     return if (clean.isEmpty()) NEARBY_DINING_CTA else "Tìm quán tại $clean"
@@ -166,15 +195,65 @@ internal fun NearbyDiningFilterDialog(
     onFetchRecommendations: (suspend (Set<DiningFilterTag>) -> Result<List<RecommendedPlace>>)? = null,
     onOpenPlacePin: (RecommendedPlace) -> Unit = {},
     locationHint: String? = null,
+    onFetchRecommendationsWithCraving: (suspend (Set<DiningFilterTag>, String) -> Result<List<RecommendedPlace>>)? = null,
 ) {
     val colors = AppTheme.colors
+    val context = LocalContext.current
     var selected by remember { mutableStateOf(initialSelected) }
     var area by remember { mutableStateOf(initialArea) }
+    var craving by remember { mutableStateOf("") }
+    var listeningCraving by remember { mutableStateOf(false) }
+    var cravingVoice by remember { mutableStateOf<VoiceSession?>(null) }
+    DisposableEffect(Unit) {
+        onDispose {
+            cravingVoice?.destroy()
+            cravingVoice = null
+        }
+    }
     val scope = rememberCoroutineScope()
     val isNearby = area.isBlank()
-    val fetchNearby = onFetchRecommendations?.takeIf { isNearby }
+    val canFetchNearby = isNearby && (onFetchRecommendationsWithCraving != null || onFetchRecommendations != null)
     var loading by remember { mutableStateOf(false) }
     var outcome by remember(selected, isNearby) { mutableStateOf<Result<List<RecommendedPlace>>?>(null) }
+    val micAvailable = isVoiceInputAvailable(context)
+
+    fun startCravingVoice() {
+        cravingVoice?.destroy()
+        listeningCraving = true
+        cravingVoice = startVoiceSession(
+            context,
+            onPartial = { if (it.isNotBlank()) craving = it.take(40) },
+            onResult = {
+                if (it.isNotBlank()) craving = it.take(40)
+                listeningCraving = false
+            },
+            onFailure = { listeningCraving = false },
+        )
+        if (cravingVoice == null) listeningCraving = false
+    }
+
+    val micPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        if (granted) startCravingVoice()
+    }
+    val micIcon: @Composable () -> Unit = {
+        IconButton(
+            onClick = {
+                when {
+                    listeningCraving -> cravingVoice?.stop()
+                    ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) ==
+                        PackageManager.PERMISSION_GRANTED -> startCravingVoice()
+                    else -> micPermission.launch(Manifest.permission.RECORD_AUDIO)
+                }
+            },
+            modifier = Modifier.size(48.dp),
+        ) {
+            Icon(
+                AppIcons.Mic,
+                contentDescription = if (listeningCraving) "Dừng nghe" else "Nói nhu cầu ăn ngoài",
+                tint = if (listeningCraving) colors.cta else colors.accentText,
+            )
+        }
+    }
     Dialog(onDismissRequest = onDismiss) {
         Surface(
             shape = RoundedCornerShape(24.dp),
@@ -233,6 +312,15 @@ internal fun NearbyDiningFilterDialog(
                         }
                     }
                     OutlinedTextField(
+                        value = craving,
+                        onValueChange = { craving = it.take(40) },
+                        singleLine = true,
+                        placeholder = { Text(DINING_CRAVING_PLACEHOLDER, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(16.dp),
+                        trailingIcon = if (micAvailable) micIcon else null,
+                    )
+                    OutlinedTextField(
                         value = area,
                         onValueChange = {
                             area = it.take(40)
@@ -245,35 +333,37 @@ internal fun NearbyDiningFilterDialog(
                     )
                     Button(
                         onClick = {
-                            if (fetchNearby == null) {
-                                onSearch(composeNearbyDiningQuery(selected, area))
+                            if (!canFetchNearby) {
+                                onSearch(composeNearbyDiningQuery(selected, area, craving))
                             } else if (!loading) {
-                                val filters = selected
+                                val tags = selected
+                                val text = craving
                                 loading = true
                                 outcome = null
                                 scope.launch {
                                     try {
-                                        outcome = fetchNearby(filters)
+                                        outcome = onFetchRecommendationsWithCraving?.invoke(tags, text)
+                                            ?: onFetchRecommendations?.invoke(tags)
                                     } finally {
                                         loading = false
                                     }
                                 }
                             }
                         },
-                        enabled = fetchNearby == null || !loading,
+                        enabled = !canFetchNearby || !loading,
                         modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
                         shape = RoundedCornerShape(16.dp),
                         colors = ButtonDefaults.buttonColors(containerColor = colors.primary, contentColor = colors.onPrimary),
                     ) {
                         Text(
                             when {
-                                fetchNearby == null -> diningSearchCtaLabel(area)
+                                !canFetchNearby -> diningSearchCtaLabel(area)
                                 loading -> SMART_DINING_LOADING
                                 else -> SMART_DINING_CTA
                             },
                         )
                     }
-                    if (fetchNearby != null) outcome?.let { result ->
+                    if (canFetchNearby) outcome?.let { result ->
                         val places = result.getOrNull()?.take(MAX_RECOMMENDED_PLACES)
                         locationHint?.let { hint ->
                             Text(
@@ -292,7 +382,7 @@ internal fun NearbyDiningFilterDialog(
                             }
                         }
                         OutlinedButton(
-                            onClick = { onSearch(composeNearbyDiningQuery(selected, area)) },
+                            onClick = { onSearch(composeNearbyDiningQuery(selected, area, craving)) },
                             modifier = Modifier.heightIn(min = 48.dp),
                         ) {
                             Text(SMART_DINING_FALLBACK_MAPS)
