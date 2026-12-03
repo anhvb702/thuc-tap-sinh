@@ -3,7 +3,13 @@ package com.loitu.yourrefri.feature.home.ui
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.Icon
+import androidx.compose.material3.Surface
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Arrangement
@@ -28,10 +34,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import com.loitu.yourrefri.feature.notice.logic.EAT_OUT_SUGGESTION_COPY
 import com.loitu.yourrefri.feature.cooklog.ui.CookHistoryCopy
 import com.loitu.yourrefri.feature.home.presentation.HomeEffect
 import com.loitu.yourrefri.feature.home.presentation.HomeIntent
@@ -48,7 +54,6 @@ import com.loitu.yourrefri.feature.recipe.logic.defaultMealFor
 import com.loitu.yourrefri.feature.recipe.logic.filterRecipesByDiet
 import com.loitu.yourrefri.feature.recipe.ui.RandomRecipeCopy
 import com.loitu.yourrefri.feature.recipe.ui.RandomWheelDialog
-import com.loitu.yourrefri.feature.recipe.ui.ShortcutCard
 import com.loitu.yourrefri.feature.recipe.ui.randomWheelPool
 import com.loitu.yourrefri.ui.LocalFloatingBarInset
 import com.loitu.yourrefri.ui.theme.AppIcons
@@ -139,7 +144,7 @@ fun HomeScreen(
             .background(colors.background)
             .verticalScroll(rememberScrollState())
             .padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = bottomBarInset + 84.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
         HomeHeader(
             greeting = userGreetingText(userName),
@@ -163,17 +168,11 @@ fun HomeScreen(
             onNavigateToRecipes = onNavigateToRecipes,
             onNavigateToPantry = onNavigateToPantry,
         )
-        if (showEatOutSuggestion) {
-            EatOutSuggestionCard(onOpenDining = onOpenDining, onDismiss = onDismissEatOutSuggestion)
-        }
-        NearbyDiningEntryRow(onClick = onOpenDining)
-        if (onNavigateToHistory != null) {
-            ShortcutCard(
-                icon = AppIcons.Clock,
-                title = CookHistoryCopy.title,
-                subtitle = CookHistoryCopy.homeSubtitle,
-                onClick = onNavigateToHistory,
-            )
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            HomeQuickTile(AppIcons.Utensils, "Đi ăn ngoài", onOpenDining, Modifier.weight(1f))
+            if (onNavigateToHistory != null) {
+                HomeQuickTile(AppIcons.Clock, CookHistoryCopy.title, onNavigateToHistory, Modifier.weight(1f))
+            }
         }
     }
     activeBucket?.let { bucket ->
@@ -199,30 +198,30 @@ fun HomeScreen(
     }
 }
 @Composable
-private fun EatOutSuggestionCard(onOpenDining: () -> Unit, onDismiss: () -> Unit) {
+private fun HomeQuickTile(icon: ImageVector, label: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
     val colors = AppTheme.colors
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .background(colors.primarySoft, RoundedCornerShape(16.dp))
-            .padding(start = 14.dp, end = 4.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(4.dp),
+    Surface(
+        onClick = onClick,
+        shape = RoundedCornerShape(16.dp),
+        color = colors.surface,
+        border = BorderStroke(1.dp, colors.line),
+        modifier = modifier.heightIn(min = 52.dp),
     ) {
-        Text(
-            EAT_OUT_SUGGESTION_COPY,
-            style = MaterialTheme.typography.titleSmall,
-            color = colors.text,
-            modifier = Modifier.weight(1f),
-        )
-        TextButton(onClick = onOpenDining, modifier = Modifier.heightIn(min = 48.dp)) {
-            Text("Xem quán", color = colors.accentText)
-        }
-        TextButton(
-            onClick = onDismiss,
-            modifier = Modifier.heightIn(min = 48.dp).semantics { contentDescription = "Đóng gợi ý" },
+        Row(
+            Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalAlignment = Alignment.CenterVertically,
         ) {
-            Text("×", color = colors.muted)
+            Box(Modifier.size(30.dp).background(colors.primarySoft, CircleShape), contentAlignment = Alignment.Center) {
+                Icon(icon, contentDescription = null, tint = colors.primary, modifier = Modifier.size(16.dp))
+            }
+            Text(
+                label,
+                style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
+                color = colors.text,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
         }
     }
 }

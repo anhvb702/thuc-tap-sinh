@@ -27,7 +27,6 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.offset
-import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
@@ -128,15 +127,12 @@ internal enum class PantryAddFeature(val title: String, val subtitle: String, va
     OTHER(ADD_SHEET_OTHER_TITLE, ADD_SHEET_OTHER_SUBTITLE, AppIcons.Pencil),
 }
 
-/** Lệch lên (dp) của từng nút trong quạt, tính từ mép trên FAB; nút thứ i theo thứ tự hiển thị. */
+/** Khoảng cách (dp) từ mép trên FAB đến mép trên mỗi nút trong speed-dial. */
 private val RADIAL_WING_LIFT_DP = intArrayOf(68, 130, 192, 254)
 
-/** Lệch sang trái (dp) tạo đường cong nhẹ; nút giữa dạt ra xa mép phải hơn. */
-private val RADIAL_WING_CURVE_DP = intArrayOf(8, 28, 38, 28)
-
 /**
- * Nút `+` Material 3 mở quạt 4 nút (3 nếu không có micro) đi lên-trái.
- * Chạm nút nào cũng đóng quạt và chạy việc đó ngay; chạm `+` hoặc nền mờ để đóng.
+ * Nút `+` mở speed-dial theo cột dọc ngay phía trên FAB, với 3 hoặc 4 lựa chọn tùy micro.
+ * Chạm nhãn hoặc biểu tượng để chọn; chạm `+` hoặc nền mờ để đóng.
  */
 @Composable
 internal fun PantryAddFab(
@@ -184,81 +180,78 @@ internal fun PantryAddFab(
                     ),
             ) {}
         }
-        Box(
-            Modifier
+        if (open || fanProgress.value > 0f) {
+            wings.forEachIndexed { index, feature ->
+                RadialWing(
+                    feature = feature,
+                    open = open,
+                    liftDp = RADIAL_WING_LIFT_DP[index],
+                    index = index,
+                    count = wings.size,
+                    progress = { fanProgress.value },
+                    shiftPx = shiftPx,
+                    onClick = {
+                        onOpenChange(false)
+                        onFeature(feature)
+                    },
+                    // The 8.dp difference in height aligns the top edges before applying lift.
+                    modifier = Modifier.align(Alignment.BottomEnd).padding(end = 16.dp, bottom = 24.dp),
+                )
+            }
+        }
+        FloatingActionButton(
+            onClick = { onOpenChange(!open) },
+            modifier = Modifier
                 .align(Alignment.BottomEnd)
                 .padding(end = 16.dp, bottom = 16.dp)
                 .size(56.dp),
+            shape = RoundedCornerShape(16.dp),
+            containerColor = colors.primary,
+            contentColor = colors.onPrimary,
         ) {
-            if (open || fanProgress.value > 0f) {
-                wings.forEachIndexed { index, feature ->
-                    RadialWing(
-                        feature = feature,
-                        open = open,
-                        liftDp = RADIAL_WING_LIFT_DP[index],
-                        curveDp = RADIAL_WING_CURVE_DP[index],
-                        index = index,
-                        count = wings.size,
-                        progress = { fanProgress.value },
-                        shiftPx = shiftPx,
-                        onClick = {
-                            onOpenChange(false)
-                            onFeature(feature)
-                        },
-                    )
-                }
-            }
-            FloatingActionButton(
-                onClick = { onOpenChange(!open) },
-                modifier = Modifier.fillMaxSize(),
-                shape = RoundedCornerShape(16.dp),
-                containerColor = colors.primary,
-                contentColor = colors.onPrimary,
-            ) {
-                Icon(
-                    AppIcons.Add,
-                    contentDescription = "Thêm vào tủ lạnh",
-                    modifier = Modifier.graphicsLayer { rotationZ = plusRotation },
-                )
-            }
+            Icon(
+                AppIcons.Add,
+                contentDescription = "Thêm vào tủ lạnh",
+                modifier = Modifier.graphicsLayer { rotationZ = plusRotation },
+            )
         }
     }
 }
 
 /**
- * Một nút của quạt: nhãn pill nằm bên trái nút tròn 48dp. Vị trí neo ở mép phải-dưới FAB,
- * bung ra theo lò xo (scale + alpha + dịch chuyển) với độ trễ nhỏ giữa các nút.
+ * Một lựa chọn trong speed-dial có nhãn pill cạnh nút tròn 48dp.
+ * Nút tròn nằm cùng trục với FAB và trượt lên theo lò xo với độ trễ giữa các lựa chọn.
  */
 @Composable
 private fun RadialWing(
     feature: PantryAddFeature,
     open: Boolean,
     liftDp: Int,
-    curveDp: Int,
     index: Int,
     count: Int,
     progress: () -> Float,
     shiftPx: Float,
     onClick: () -> Unit,
+    modifier: Modifier = Modifier,
 ) {
     val colors = AppTheme.colors
     val label = feature.fanLabel()
     Row(
-        modifier = Modifier
-            .wrapContentSize(Alignment.BottomEnd, unbounded = true)
-            .offset(x = (-curveDp).dp, y = (-liftDp).dp)
+        modifier = modifier
+            .offset(x = (-4).dp, y = (-liftDp).dp)
             .graphicsLayer {
                 val wing = radialWingProgress(progress(), index, count)
                 alpha = wing
                 scaleX = 0.6f + 0.4f * wing
                 scaleY = scaleX
-                translationX = (1f - wing) * shiftPx
                 translationY = (1f - wing) * shiftPx
             },
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         Surface(
+            onClick = onClick,
+            enabled = open,
             shape = RoundedCornerShape(50),
             color = colors.surface,
             border = BorderStroke(1.dp, colors.line),

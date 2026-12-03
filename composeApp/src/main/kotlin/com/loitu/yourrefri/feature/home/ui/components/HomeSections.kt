@@ -151,19 +151,27 @@ internal fun PantryOverviewSection(
         label = "pantryCount",
     )
     Surface(
-        modifier = Modifier.fillMaxWidth().clickable(role = Role.Button, onClick = onOpenPantry),
-        shape = RoundedCornerShape(22.dp),
-        color = colors.primary,
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(18.dp),
+        color = colors.surface,
+        border = BorderStroke(1.dp, colors.line),
     ) {
-        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                Text("Trong tủ hiện có", style = MaterialTheme.typography.bodyMedium, color = colors.onPrimary)
-                Text("$animatedTotalCount nguyên liệu", style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.ExtraBold), color = colors.onPrimary)
+        Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Row(
+                Modifier.fillMaxWidth().clickable(role = Role.Button, onClick = onOpenPantry),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text("Tủ lạnh", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, color = colors.text)
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text("$animatedTotalCount nguyên liệu", style = MaterialTheme.typography.bodyMedium, color = colors.muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Icon(AppIcons.Chevron, contentDescription = null, tint = colors.muted, modifier = Modifier.size(18.dp))
+                }
             }
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                PantryBucketButton("Ngăn mát", fridgeCount, colors.primary, Modifier.weight(1f)) { onSelectBucket(PantryOverviewBucket.FRIDGE) }
-                PantryBucketButton("Ngăn đông", freezerCount, colors.primary, Modifier.weight(1f)) { onSelectBucket(PantryOverviewBucket.FREEZER) }
-                PantryBucketButton("Dùng ngay", urgentCount, colors.cta, Modifier.weight(1f), isUrgent = true) {
+                PantryBucketPill("Mát", fridgeCount, Modifier.weight(1f)) { onSelectBucket(PantryOverviewBucket.FRIDGE) }
+                PantryBucketPill("Đông", freezerCount, Modifier.weight(1f)) { onSelectBucket(PantryOverviewBucket.FREEZER) }
+                PantryBucketPill("Dùng sớm", urgentCount, Modifier.weight(1f), isUrgent = true) {
                     onSelectBucket(PantryOverviewBucket.URGENT)
                 }
             }
@@ -172,10 +180,9 @@ internal fun PantryOverviewSection(
 }
 
 @Composable
-private fun PantryBucketButton(
+private fun PantryBucketPill(
     label: String,
     count: Int,
-    circleColor: Color,
     modifier: Modifier = Modifier,
     isUrgent: Boolean = false,
     onClick: () -> Unit,
@@ -193,41 +200,34 @@ private fun PantryBucketButton(
         spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessMedium),
         label = "bucketPress",
     )
-    val animatorsEnabled = remember { Build.VERSION.SDK_INT < 26 || ValueAnimator.areAnimatorsEnabled() }
-    val circleModifier = if (isUrgent && count > 0 && animatorsEnabled) {
-        val pulse = rememberInfiniteTransition(label = "urgentPulse")
-        val urgentScale by pulse.animateFloat(
-            1f,
-            1.05f,
-            infiniteRepeatable(tween(1200, easing = FastOutSlowInEasing), RepeatMode.Reverse),
-            label = "urgentScale",
-        )
-        Modifier.graphicsLayer {
-            scaleX = urgentScale
-            scaleY = urgentScale
-        }
-    } else {
-        Modifier
-    }
+    val highlight = isUrgent && count > 0
     Surface(
         onClick = onClick,
         interactionSource = interaction,
         modifier = modifier
+            .heightIn(min = 40.dp)
             .semantics { role = Role.Button }
             .graphicsLayer {
                 scaleX = scale
                 scaleY = scale
             },
-        shape = RoundedCornerShape(16.dp), color = colors.surface,
-        shadowElevation = 4.dp,
+        shape = RoundedCornerShape(12.dp),
+        color = if (highlight) colors.cta.copy(alpha = 0.14f) else colors.surfaceSoft,
+        border = if (highlight) BorderStroke(1.dp, colors.cta.copy(alpha = 0.35f)) else null,
     ) {
-        Column(Modifier.padding(vertical = 10.dp, horizontal = 4.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Surface(shape = CircleShape, color = circleColor, shadowElevation = 3.dp, modifier = circleModifier.size(32.dp)) {
-                Box(contentAlignment = Alignment.Center) {
-                    Text(animatedCount.toString(), color = if (circleColor == colors.cta) colors.onCta else colors.onPrimary, fontWeight = FontWeight.ExtraBold)
-                }
-            }
-            Text(label, style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold), color = colors.text, maxLines = 1)
+        Box(Modifier.padding(horizontal = 8.dp, vertical = 8.dp), contentAlignment = Alignment.Center) {
+            Text(
+                "$label $animatedCount",
+                style = MaterialTheme.typography.labelLarge,
+                fontWeight = if (highlight) FontWeight.Bold else FontWeight.SemiBold,
+                color = when {
+                    highlight -> colors.cta
+                    isUrgent -> colors.muted
+                    else -> colors.text
+                },
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
         }
     }
 }
