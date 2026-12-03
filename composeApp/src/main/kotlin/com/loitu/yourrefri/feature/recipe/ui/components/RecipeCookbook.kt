@@ -105,6 +105,7 @@ import com.loitu.yourrefri.feature.recipe.ui.shouldSpinRewardWheel
 import com.loitu.yourrefri.feature.recipe.ui.toCookbookDurations
 import com.loitu.yourrefri.feature.recipe.ui.toDurationMask
 import com.loitu.yourrefri.feature.recipe.ui.toggleCookbookFavoriteOnly
+import com.loitu.yourrefri.ui.LocalFloatingBarInset
 import com.loitu.yourrefri.ui.components.RecipeThumb
 import com.loitu.yourrefri.ui.components.areSystemAnimatorsEnabled
 import com.loitu.yourrefri.ui.theme.AppIcons
@@ -122,6 +123,7 @@ internal fun RecipeCookbook(
 ) {
     val colors = AppTheme.colors
     val animatorsEnabled = areSystemAnimatorsEnabled()
+    val bottomBarInset = LocalFloatingBarInset.current
     var canCookOnly by rememberSaveable { mutableStateOf(false) }
     var favoriteOnly by rememberSaveable { mutableStateOf(false) }
     var durationMask by rememberSaveable { mutableStateOf(ALL_COOKBOOK_DURATIONS.toDurationMask()) }
@@ -143,7 +145,7 @@ internal fun RecipeCookbook(
         LazyVerticalGrid(
             columns = GridCells.Fixed(2),
             modifier = Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(start = 16.dp, top = 18.dp, end = 16.dp, bottom = 112.dp),
+            contentPadding = PaddingValues(start = 16.dp, top = 18.dp, end = 16.dp, bottom = bottomBarInset + 88.dp),
             horizontalArrangement = Arrangement.spacedBy(12.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
@@ -154,11 +156,6 @@ internal fun RecipeCookbook(
                     allDurationsSelected = allDurationsSelected,
                     onToggleFavoriteFilter = toggleFavoriteFilter,
                     onSelectDuration = selectDuration,
-                    reward = reward,
-                    animatorsEnabled = animatorsEnabled,
-                    onRewardClick = { status ->
-                        if (isRewardFabReady(status)) onSpin() else showRewardHint = true
-                    },
                     searchVisible = searchVisible,
                     onToggleSearch = {
                         searchVisible = !searchVisible
@@ -242,6 +239,14 @@ internal fun RecipeCookbook(
                 )
             }
         }
+        if (reward != null && shouldShowRewardFab(reward)) {
+            RewardProgressFab(
+                status = reward,
+                animatorsEnabled = animatorsEnabled,
+                onClick = { if (isRewardFabReady(reward)) onSpin() else showRewardHint = true },
+                modifier = Modifier.align(Alignment.BottomEnd).padding(end = 16.dp, bottom = bottomBarInset + 16.dp),
+            )
+        }
     }
     if (showRewardHint && reward != null && !isRewardFabReady(reward) && !reward.allUnlocked) {
         AlertDialog(
@@ -292,7 +297,12 @@ private fun CookbookPresenceSwitch(canCookOnly: Boolean, onChange: (Boolean) -> 
 }
 
 @Composable
-private fun RewardProgressFab(status: MysteryUnlockStatus, animatorsEnabled: Boolean, onClick: () -> Unit) {
+private fun RewardProgressFab(
+    status: MysteryUnlockStatus,
+    animatorsEnabled: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
     val colors = AppTheme.colors
     val ready = isRewardFabReady(status)
     val foreground = if (ready) colors.onCta else colors.ctaText
@@ -313,7 +323,7 @@ private fun RewardProgressFab(status: MysteryUnlockStatus, animatorsEnabled: Boo
     val description = rewardFabContentDescription(status)
     val fontScale = LocalDensity.current.fontScale.coerceAtLeast(1f)
     val badgeLabelSp = minOf(11f, 13.5f / fontScale).sp
-    Box(Modifier.size(48.dp).scale(scale)) {
+    Box(modifier.size(56.dp).scale(scale)) {
         Surface(
             onClick = onClick,
             interactionSource = interactionSource,
@@ -403,9 +413,6 @@ private fun CookbookHeader(
     allDurationsSelected: Boolean,
     onToggleFavoriteFilter: () -> Unit,
     onSelectDuration: (CookbookDurationGroup?) -> Unit,
-    reward: MysteryUnlockStatus?,
-    animatorsEnabled: Boolean,
-    onRewardClick: (MysteryUnlockStatus) -> Unit,
     searchVisible: Boolean,
     onToggleSearch: () -> Unit,
 ) {
@@ -437,9 +444,6 @@ private fun CookbookHeader(
             )
         }
         CookbookDurationMenu(activeDuration, allDurationsSelected, onSelectDuration)
-        if (reward != null && shouldShowRewardFab(reward)) {
-            RewardProgressFab(reward, animatorsEnabled) { onRewardClick(reward) }
-        }
         IconButton(onClick = onToggleSearch, modifier = Modifier.size(48.dp).background(colors.primarySoft, CircleShape)) {
             Icon(
                 if (searchVisible) AppIcons.Close else AppIcons.Search,

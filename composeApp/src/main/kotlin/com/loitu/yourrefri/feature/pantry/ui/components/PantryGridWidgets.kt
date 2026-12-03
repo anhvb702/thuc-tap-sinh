@@ -290,7 +290,7 @@ private fun radialWingProgress(progress: Float, index: Int, count: Int): Float {
 
 private fun PantryAddFeature.fanLabel(): String = when (this) {
     PantryAddFeature.INGREDIENT -> "Chọn đồ"
-    PantryAddFeature.VOICE -> "Nói Mic"
+    PantryAddFeature.VOICE -> "Trợ lý"
     PantryAddFeature.LEFTOVER -> "Đồ thừa"
     PantryAddFeature.OTHER -> "Tự tạo"
 }
