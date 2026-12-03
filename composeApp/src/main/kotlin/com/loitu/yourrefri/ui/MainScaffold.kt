@@ -52,7 +52,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import com.loitu.yourrefri.feature.home.data.DiningWorkerClient
-import com.loitu.yourrefri.feature.home.data.readLastKnownCoarseLocation
+import com.loitu.yourrefri.feature.home.data.fallbackCityHint
+import com.loitu.yourrefri.feature.home.data.fetchFreshCoarseLocation
+import com.loitu.yourrefri.feature.home.data.resolveDiningLocation
 import com.loitu.yourrefri.feature.home.domain.model.WeatherCity
 import com.loitu.yourrefri.feature.home.ui.HomeScreen
 import com.loitu.yourrefri.feature.home.ui.clearOverdueUndoMessage
@@ -771,6 +773,7 @@ fun MainScaffold(
                 val diningPrefs = remember { context.getSharedPreferences("dining_filter", android.content.Context.MODE_PRIVATE) }
                 val diningWorker = remember { DiningWorkerClient() }
                 var pendingPermission by remember { mutableStateOf<CompletableDeferred<Boolean>?>(null) }
+                var diningLocationHint by remember { mutableStateOf<String?>(null) }
                 val requestPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
                     pendingPermission?.complete(granted)
                 }
@@ -797,11 +800,13 @@ fun MainScaffold(
                             }
                         }
                         val weatherCity = homeViewModel?.state?.value?.weatherCity ?: WeatherCity.HANOI
-                        val location = if (granted) readLastKnownCoarseLocation(context) else null
-                        val (lat, lng) = location ?: (weatherCity.latitude to weatherCity.longitude)
+                        val deviceCoords = fetchFreshCoarseLocation(context)
+                        val resolved = resolveDiningLocation(deviceCoords, weatherCity.latitude, weatherCity.longitude)
+                        diningLocationHint = fallbackCityHint(resolved.usedFallbackCity, weatherCity.labelVi)
                         val filters = DiningFilterTag.entries.filter { it in selected }.map { it.queryToken }
-                        diningWorker.fetchNearby(lat, lng, filters)
+                        diningWorker.fetchNearby(resolved.lat, resolved.lng, filters)
                     },
+                    locationHint = diningLocationHint,
                     onOpenPlacePin = { place -> openPlacePinOnMaps(context, place) },
                     onSearch = { query ->
                         openNearbyDiningMaps(context, query)

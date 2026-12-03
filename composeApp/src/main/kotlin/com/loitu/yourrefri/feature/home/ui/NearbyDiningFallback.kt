@@ -165,6 +165,7 @@ internal fun NearbyDiningFilterDialog(
     onAreaChange: (String) -> Unit = {},
     onFetchRecommendations: (suspend (Set<DiningFilterTag>) -> Result<List<RecommendedPlace>>)? = null,
     onOpenPlacePin: (RecommendedPlace) -> Unit = {},
+    locationHint: String? = null,
 ) {
     val colors = AppTheme.colors
     var selected by remember { mutableStateOf(initialSelected) }
@@ -274,6 +275,15 @@ internal fun NearbyDiningFilterDialog(
                     }
                     if (fetchNearby != null) outcome?.let { result ->
                         val places = result.getOrNull()?.take(MAX_RECOMMENDED_PLACES)
+                        locationHint?.let { hint ->
+                            Text(
+                                hint,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = colors.muted,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        }
                         when {
                             result.isFailure -> Text(SMART_DINING_ERROR, color = colors.text)
                             places.isNullOrEmpty() -> Text(SMART_DINING_EMPTY, color = colors.text)

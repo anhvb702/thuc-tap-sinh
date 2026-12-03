@@ -1,7 +1,10 @@
 package com.loitu.yourrefri.feature.home.ui
 
+import com.loitu.yourrefri.feature.home.data.ResolvedDiningLocation
 import com.loitu.yourrefri.feature.home.data.buildDiningWorkerRequestBody
+import com.loitu.yourrefri.feature.home.data.fallbackCityHint
 import com.loitu.yourrefri.feature.home.data.parseDiningWorkerJson
+import com.loitu.yourrefri.feature.home.data.resolveDiningLocation
 import com.loitu.yourrefri.feature.home.domain.model.RecommendedPlace
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -232,5 +235,47 @@ class NearbyDiningFallbackTest {
             setOf(DiningFilterTag.BUDGET),
             initialDiningTags(setOf(DiningFilterTag.BUDGET), isVegetarianDiet = false),
         )
+    }
+
+    // U16-04
+
+    @Test fun location_validDeviceCoordsUsed() =
+        assertEquals(
+            ResolvedDiningLocation(21.03, 105.80, usedFallbackCity = false),
+            resolveDiningLocation(21.03 to 105.80, 21.0285, 105.8542),
+        )
+
+    @Test fun location_nullDeviceCoordsFallsBackToCity() =
+        assertEquals(
+            ResolvedDiningLocation(21.0285, 105.8542, usedFallbackCity = true),
+            resolveDiningLocation(null, 21.0285, 105.8542),
+        )
+
+    @Test fun location_invalidDeviceCoordsFallsBackToCity() =
+        assertEquals(
+            ResolvedDiningLocation(21.0285, 105.8542, usedFallbackCity = true),
+            resolveDiningLocation(99.0 to 105.0, 21.0285, 105.8542),
+        )
+
+    @Test fun cityHint_deviceLocationHasNoHint() =
+        assertEquals(null, fallbackCityHint(false, "Hà Nội"))
+
+    @Test fun cityHint_fallbackShowsCityName() =
+        assertEquals("Đang tìm quanh trung tâm Hà Nội", fallbackCityHint(true, "Hà Nội"))
+
+    @Test fun cityHint_blankCityHasNoHint() =
+        assertEquals(null, fallbackCityHint(true, "   "))
+
+    @Test fun cityHint_copyAvoidsForbiddenWords() {
+        val copy = listOfNotNull(fallbackCityHint(true, "Hà Nội"), fallbackCityHint(true, "TP.HCM"))
+        val forbidden = listOf(
+            "hết hạn", "lãng phí", "bỏ lỡ", "bạn quên", "điểm", "streak", "so sánh", // lint-copy: rule
+            "chuỗi ngày liên tiếp", "xếp hạng", "so với người khác", "đáng xấu hổ", // lint-copy: rule
+        )
+        forbidden.forEach { word ->
+            copy.forEach { text ->
+                assertFalse(text.contains(word, ignoreCase = true), "$text chứa từ cấm: $word")
+            }
+        }
     }
 }
