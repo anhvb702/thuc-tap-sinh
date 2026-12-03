@@ -5,7 +5,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
@@ -61,21 +60,19 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Surface
-import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.lazy.grid.GridCells
-import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
-import androidx.compose.foundation.lazy.grid.items
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.semantics.Role
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.window.Dialog
 import com.loitu.yourrefri.feature.pantry.data.Ingredient
+import com.loitu.yourrefri.feature.pantry.logic.QUICK_ADD_STAPLE_IDS
+import com.loitu.yourrefri.feature.pantry.logic.formatQuantityWithUnit
+import com.loitu.yourrefri.feature.pantry.logic.naturalUnitFor
 
 @Composable
 internal fun QuantityInputDialog(cell: PantryCell, onDismiss: () -> Unit, onSave: (Int) -> Unit) {
@@ -233,19 +230,49 @@ internal fun PantryAddFullScreen(state: PantryGridState, onAction: (PantryGridAc
             shape = RoundedCornerShape(16.dp),
             colors = OutlinedTextFieldDefaults.colors(focusedBorderColor = colors.primary, unfocusedBorderColor = colors.line, focusedTextColor = colors.text, unfocusedTextColor = colors.text),
         )
-        LazyVerticalGrid(
-            columns = GridCells.Fixed(2),
+        val staples = if (name.isBlank() && group == null) {
+            val present = state.ingredients.associateBy { it.id }
+            QUICK_ADD_STAPLE_IDS.mapNotNull { present[it] }
+        } else {
+            emptyList()
+        }
+        if (staples.isNotEmpty()) {
+            Text(
+                "Hay mua nhanh",
+                style = androidx.compose.material3.MaterialTheme.typography.labelLarge,
+                fontWeight = FontWeight.SemiBold,
+                color = colors.text,
+                modifier = Modifier.padding(start = 16.dp, top = 8.dp),
+            )
+            Row(
+                Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 4.dp),
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                staples.forEach { item ->
+                    val qty = selectedQuantities[item.id] ?: 0
+                    FilterChip(
+                        selected = qty > 0,
+                        onClick = { selectedQuantities = setQuickAddQuantity(selectedQuantities, item.id, qty + 1) },
+                        label = {
+                            Text(if (qty > 0) "✓ ${item.nameVi} (${formatQuantityWithUnit(qty, item.id, item.group)})" else item.nameVi)
+                        },
+                        colors = FilterChipDefaults.filterChipColors(selectedContainerColor = colors.primary, selectedLabelColor = colors.onPrimary),
+                    )
+                }
+            }
+        }
+        LazyColumn(
             modifier = Modifier.weight(1f).fillMaxWidth(),
-            contentPadding = PaddingValues(16.dp),
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
+            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             items(suggestions, key = { it.id }) { item ->
-                QuickAddIngredientCard(
+                val qty = selectedQuantities[item.id] ?: 0
+                QuickAddRow(
                     name = item.nameVi,
                     ingredientId = item.id,
-                    quantity = selectedQuantities[item.id] ?: 0,
-                    onSelect = { selectedQuantities = toggleQuickAddQuantity(selectedQuantities, item.id) },
+                    group = item.group,
+                    quantity = qty,
                     onQuantityChange = { selectedQuantities = setQuickAddQuantity(selectedQuantities, item.id, it) },
                 )
             }
@@ -264,64 +291,79 @@ internal fun PantryAddFullScreen(state: PantryGridState, onAction: (PantryGridAc
     }
 }
 
-/** Thẻ nguyên liệu trong lưới 2 cột: chưa chọn thì chạm để chọn; đã chọn thì hiện bộ chỉnh số lượng. */
+/** Dòng 1 cột: chạm bất kỳ đâu để +1; chưa chọn thì hiện nút "+ 1 đơn vị", đã chọn thì hiện bộ chỉnh `−  [2 bó]  +`. */
 @Composable
-private fun QuickAddIngredientCard(
+private fun QuickAddRow(
     name: String,
     ingredientId: String,
+    group: String,
     quantity: Int,
-    onSelect: () -> Unit,
     onQuantityChange: (Int) -> Unit,
 ) {
     val colors = AppTheme.colors
     val selected = quantity > 0
-    val cardShape = RoundedCornerShape(20.dp)
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .heightIn(min = 180.dp)
-            .clip(cardShape)
-            .background(if (selected) colors.primarySoft else colors.surfaceSoft)
-            .border(if (selected) 2.dp else 1.dp, if (selected) colors.primary else colors.line, cardShape)
-            .then(if (selected) Modifier else Modifier.clickable(role = Role.Checkbox, onClick = onSelect))
-            .padding(12.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.SpaceBetween,
+    Surface(
+        onClick = { onQuantityChange(quantity + 1) },
+        modifier = Modifier.fillMaxWidth().heightIn(min = 60.dp),
+        shape = RoundedCornerShape(16.dp),
+        color = if (selected) colors.primarySoft else colors.surfaceSoft,
+        border = BorderStroke(if (selected) 2.dp else 1.dp, if (selected) colors.primary else colors.line),
     ) {
-        FoodThumb(ingredientId = ingredientId, size = 64.dp, shape = CircleShape)
-        Text(
-            name,
-            style = androidx.compose.material3.MaterialTheme.typography.titleSmall,
-            fontWeight = FontWeight.Bold,
-            color = colors.text,
-            textAlign = TextAlign.Center,
-            maxLines = 2,
-            overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.padding(vertical = 8.dp),
-        )
-        if (selected) {
-            QuickAddQuantityStepper(quantity = quantity, onChange = onQuantityChange)
-        } else {
-            Spacer(Modifier.height(40.dp))
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            FoodThumb(ingredientId = ingredientId, size = 40.dp, shape = RoundedCornerShape(10.dp))
+            Text(
+                name,
+                style = androidx.compose.material3.MaterialTheme.typography.titleSmall,
+                fontWeight = FontWeight.Bold,
+                color = colors.text,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f),
+            )
+            if (selected) {
+                QuickAddQuantityStepper(
+                    quantity = quantity,
+                    label = formatQuantityWithUnit(quantity, ingredientId, group),
+                    onChange = onQuantityChange,
+                )
+            } else {
+                Surface(
+                    shape = RoundedCornerShape(50),
+                    color = colors.surface,
+                    border = BorderStroke(1.dp, colors.line),
+                ) {
+                    Text(
+                        "+ 1 ${naturalUnitFor(ingredientId, group)}",
+                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+                        style = androidx.compose.material3.MaterialTheme.typography.labelMedium,
+                        color = colors.accentText,
+                        maxLines = 1,
+                    )
+                }
+            }
         }
     }
 }
 
-/** Bộ chỉnh số lượng `−  [qty]  +`; giảm về 0 thì món bị bỏ chọn (xử lý ở nơi gọi). */
+/** Bộ chỉnh số lượng `−  [label]  +`; giảm về 0 thì món bị bỏ chọn (xử lý ở nơi gọi). */
 @Composable
-internal fun QuickAddQuantityStepper(quantity: Int, onChange: (Int) -> Unit, modifier: Modifier = Modifier) {
+internal fun QuickAddQuantityStepper(quantity: Int, label: String, onChange: (Int) -> Unit, modifier: Modifier = Modifier) {
     val colors = AppTheme.colors
     Row(modifier = modifier, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center) {
         IconButton(onClick = { onChange(quantity - 1) }, modifier = Modifier.size(40.dp)) {
             Icon(AppIcons.Minus, contentDescription = "Giảm", tint = colors.text)
         }
         Text(
-            quantity.toString(),
+            label,
             style = androidx.compose.material3.MaterialTheme.typography.titleMedium,
             fontWeight = FontWeight.Bold,
             color = colors.text,
             textAlign = TextAlign.Center,
-            modifier = Modifier.widthIn(min = 32.dp),
+            modifier = Modifier.widthIn(min = 64.dp),
         )
         IconButton(
             onClick = { onChange(quantity + 1) },
@@ -343,7 +385,7 @@ internal fun VoiceConfirmAddDialog(
     onDismiss: () -> Unit,
 ) {
     val colors = AppTheme.colors
-    val names = remember(ingredients) { ingredients.associate { it.id to it.nameVi } }
+    val byId = remember(ingredients) { ingredients.associateBy { it.id } }
     Dialog(onDismissRequest = onDismiss) {
         Surface(
             shape = RoundedCornerShape(24.dp),
@@ -369,7 +411,7 @@ internal fun VoiceConfirmAddDialog(
                     quantities.forEach { (id, qty) ->
                         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                             Text(
-                                names[id] ?: id,
+                                byId[id]?.nameVi ?: id,
                                 style = androidx.compose.material3.MaterialTheme.typography.bodyLarge,
                                 fontWeight = FontWeight.Bold,
                                 color = colors.text,
@@ -377,7 +419,11 @@ internal fun VoiceConfirmAddDialog(
                                 overflow = TextOverflow.Ellipsis,
                                 modifier = Modifier.weight(1f),
                             )
-                            QuickAddQuantityStepper(quantity = qty, onChange = { onChangeQuantity(id, it) })
+                            QuickAddQuantityStepper(
+                                quantity = qty,
+                                label = byId[id]?.let { formatQuantityWithUnit(qty, id, it.group) } ?: "$qty",
+                                onChange = { onChangeQuantity(id, it) },
+                            )
                         }
                     }
                 }

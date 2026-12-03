@@ -128,6 +128,7 @@ import com.loitu.yourrefri.feature.pantry.logic.PantryCell
 import com.loitu.yourrefri.feature.pantry.logic.PantryGridAction
 import com.loitu.yourrefri.feature.pantry.logic.PantryGridState
 import com.loitu.yourrefri.feature.pantry.logic.SHELF_DAY_OPTIONS
+import com.loitu.yourrefri.feature.pantry.logic.formatQuantityWithUnit
 import com.loitu.yourrefri.ui.theme.AppIcons
 import com.loitu.yourrefri.ui.theme.AppTheme
 
@@ -298,11 +299,7 @@ internal fun PantryAddSpeedDial(
                             scaleY = scaleX
                             alpha = dim * progress
                         },
-                    onClick = {
-                        val decision = resolveRadialTap(focusedIndex, index)
-                        focusedIndex = decision.focusedIndex
-                        if (decision.outcome == RadialTapOutcome.TRIGGER) activate(index)
-                    },
+                    onClick = { activate(index) },
                     enabled = open && !dragging,
                     shape = CircleShape,
                     color = if (focused) colors.primary else colors.surface,
@@ -422,13 +419,8 @@ private fun PantryAddFeaturePreview(
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                Text(
-                    if (dragging) "Thả để mở" else "Chạm để mở",
-                    style = MaterialTheme.typography.labelMedium,
-                    color = colors.accentText,
-                )
-                Icon(AppIcons.ArrowRight, contentDescription = null, tint = colors.accentText, modifier = Modifier.size(14.dp))
+            if (dragging) {
+                Text("Thả để mở", style = MaterialTheme.typography.labelMedium, color = colors.accentText)
             }
         }
     }
@@ -764,7 +756,8 @@ internal fun WarmFoodCard(
                 QuantityStepper(
                     name = cell.nameVi,
                     quantity = quantity,
-                    unit = cell.unit,
+                    ingredientId = cell.ingredientId,
+                    group = cell.group.orEmpty(),
                     onDecrease = onDecreaseQty,
                     onIncrease = onIncreaseQty,
                     onEdit = onEditQuantity,
@@ -920,7 +913,8 @@ private fun UrgentPulseDot(animatorsEnabled: Boolean) {
 internal fun QuantityStepper(
     name: String,
     quantity: Int,
-    unit: String,
+    ingredientId: String,
+    group: String,
     onDecrease: () -> Unit,
     onIncrease: () -> Unit,
     onEdit: () -> Unit,
@@ -994,7 +988,7 @@ internal fun QuantityStepper(
                 label = "pantry qty counter",
             ) { animatedQty ->
                 Text(
-                    text = "$animatedQty $unit",
+                    text = formatQuantityWithUnit(animatedQty, ingredientId, group),
                     style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
                     color = colors.text,
                     textAlign = TextAlign.Center,
