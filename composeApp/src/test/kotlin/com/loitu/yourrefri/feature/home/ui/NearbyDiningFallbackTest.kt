@@ -240,6 +240,53 @@ class NearbyDiningFallbackTest {
         )
     }
 
+    // U17-02
+
+    @Test fun craving_normalizeTrimsAndCaps() {
+        assertEquals("bún chả không cay", normalizeDiningCraving("  bún chả không cay  "))
+        assertEquals(40, normalizeDiningCraving("a".repeat(60)).length)
+    }
+
+    @Test fun craving_workerFiltersCravingFirstThenChips() =
+        assertEquals(listOf("bún chả", "bình dân"), buildDiningWorkerFilters(setOf(DiningFilterTag.BUDGET), "bún chả"))
+
+    @Test fun craving_workerFiltersCravingOnly() =
+        assertEquals(listOf("lẩu nấm cho bé"), buildDiningWorkerFilters(emptySet(), "lẩu nấm cho bé"))
+
+    @Test fun craving_workerFiltersBothBlankIsEmpty() =
+        assertEquals(emptyList(), buildDiningWorkerFilters(emptySet(), "   "))
+
+    @Test fun craving_workerFiltersCappedAtEightWithCraving() {
+        val filters = buildDiningWorkerFilters(DiningFilterTag.entries.toSet(), "bún chả")
+        assertEquals(8, filters.size)
+        assertEquals("bún chả", filters.first())
+    }
+
+    @Test fun craving_mapsQueryWithCravingAndArea() =
+        assertEquals(
+            "quán bún chả bình dân tại Gia Lâm",
+            composeNearbyDiningQuery(setOf(DiningFilterTag.BUDGET), "Gia Lâm", "bún chả"),
+        )
+
+    @Test fun craving_mapsQueryCravingOnlyIsNearby() =
+        assertEquals(
+            "quán bún chả bình dân gần đây",
+            composeNearbyDiningQuery(setOf(DiningFilterTag.BUDGET), "", "bún chả"),
+        )
+
+    @Test fun craving_placeholderAvoidsForbiddenWords() {
+        val forbidden = listOf(
+            "hết hạn", "lãng phí", "bỏ lỡ", "bạn quên", "điểm", "streak", "so sánh", // lint-copy: rule
+            "chuỗi ngày liên tiếp", "xếp hạng", "so với người khác", "đáng xấu hổ", // lint-copy: rule
+        )
+        forbidden.forEach { word ->
+            assertFalse(
+                DINING_CRAVING_PLACEHOLDER.contains(word, ignoreCase = true),
+                "${DINING_CRAVING_PLACEHOLDER} chứa từ cấm: $word",
+            )
+        }
+    }
+
     // U16-04
 
     @Test fun location_validDeviceCoordsUsed() =
