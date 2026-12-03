@@ -266,11 +266,11 @@ class RecipeCookbookLogicTest {
     }
 
     @Test
-    fun cookbookHasNoBottomEndButtonOverlay() {
+    fun cookbookFloatsRewardFabAtBottomEnd() {
         val source = readRecipeUiSource("components/RecipeCookbook.kt")
-        assertFalse(
+        assertTrue(
             Regex("""\.\s*align\s*\(\s*Alignment\s*\.\s*BottomEnd\s*\)""").containsMatchIn(source),
-            "Cookbook buttons must not float over the recipe grid",
+            "Mystery reward FAB should float at BottomEnd above the navigation bar",
         )
         assertFalse(source.contains("FavoriteFilterFab"), "The header heart replaces the floating button")
     }

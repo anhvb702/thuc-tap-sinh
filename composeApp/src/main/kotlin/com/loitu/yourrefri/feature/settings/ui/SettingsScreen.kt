@@ -61,7 +61,10 @@ internal val LocalWeekdayReminderSettings = compositionLocalOf { WeekdayReminder
 private fun MealReminderBlock(config: MealReminderConfig, onChange: (MealReminderConfig) -> Unit) {
     val context = LocalContext.current
     val lunchTitle = "Bữa trưa"
-    ChipRow(lunchTitle) {
+    ChipRow(
+        lunchTitle,
+        mealReminderSubtitle(config.lunchEnabled, config.lunchHour, config.lunchMinute, config.lunchMode),
+    ) {
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
             ValueChip(
                 text = reminderTimeLabel(config.lunchHour, config.lunchMinute),
@@ -83,7 +86,10 @@ private fun MealReminderBlock(config: MealReminderConfig, onChange: (MealReminde
         MealModeChips(config.lunchMode) { onChange(config.copy(lunchMode = it)) }
     }
     val dinnerTitle = "Bữa tối"
-    ChipRow(dinnerTitle) {
+    ChipRow(
+        dinnerTitle,
+        mealReminderSubtitle(config.dinnerEnabled, config.dinnerHour, config.dinnerMinute, config.dinnerMode),
+    ) {
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
             ValueChip(
                 text = reminderTimeLabel(config.dinnerHour, config.dinnerMinute),
@@ -104,8 +110,9 @@ private fun MealReminderBlock(config: MealReminderConfig, onChange: (MealReminde
     AnimatedVisibility(visible = config.dinnerEnabled) {
         MealModeChips(config.dinnerMode) { onChange(config.copy(dinnerMode = it)) }
     }
-    val suggestTitle = "Gợi ý đổi bữa ăn ngoài"
-    ChipRow(suggestTitle) {
+    val suggestTitle = "Đổi gió ăn ngoài"
+    val suggestSubtitle = "Nhắc nhẹ đi ăn ngoài khi nấu ở nhà nhiều bữa liên tiếp"
+    ChipRow(suggestTitle, suggestSubtitle) {
         ToggleChip(config.suggestEatOutEnabled, suggestTitle) { onChange(config.copy(suggestEatOutEnabled = it)) }
     }
 }
@@ -119,10 +126,22 @@ private fun MealModeChips(selected: MealPreferenceMode, onSelect: (MealPreferenc
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         for (mode in MealPreferenceMode.entries) {
-            SelectChip(text = mode.labelVi, selected = mode == selected, onClick = { onSelect(mode) })
+            SelectChip(text = mealModeChipLabel(mode), selected = mode == selected, onClick = { onSelect(mode) })
         }
     }
 }
+
+private fun mealModeChipLabel(mode: MealPreferenceMode): String = when (mode) {
+    MealPreferenceMode.COOK_AT_HOME -> "Nhắc nấu món"
+    MealPreferenceMode.EAT_OUT -> "Nhắc tìm quán"
+}
+
+internal fun mealReminderSubtitle(enabled: Boolean, hour: Int, minute: Int, mode: MealPreferenceMode): String =
+    when {
+        !enabled -> "Đang tắt"
+        mode == MealPreferenceMode.COOK_AT_HOME -> "Nhắc gợi ý món nấu lúc ${reminderTimeLabel(hour, minute)}"
+        else -> "Nhắc tìm quán gần đây lúc ${reminderTimeLabel(hour, minute)}"
+    }
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
