@@ -73,6 +73,18 @@ import com.loitu.yourrefri.feature.pantry.data.Ingredient
 import com.loitu.yourrefri.feature.pantry.logic.QUICK_ADD_STAPLE_IDS
 import com.loitu.yourrefri.feature.pantry.logic.formatQuantityWithUnit
 import com.loitu.yourrefri.feature.pantry.logic.naturalUnitFor
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.PickVisualMediaRequest
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.width
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.platform.LocalContext
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 @Composable
 internal fun QuantityInputDialog(cell: PantryCell, onDismiss: () -> Unit, onSave: (Int) -> Unit) {
@@ -203,10 +215,54 @@ internal fun PantryAddFullScreen(state: PantryGridState, onAction: (PantryGridAc
     var group by remember { mutableStateOf<String?>(null) }
     var selectedQuantities by remember { mutableStateOf<Map<String, Int>>(emptyMap()) }
     val suggestions = ingredientOnlySuggestions(quickAddSuggestions(state, name, Int.MAX_VALUE, group))
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val scanner = remember(context) { FirebaseReceiptVisionScanner(context.applicationContext) }
+    var showScanSource by remember { mutableStateOf(false) }
+    var scanning by remember { mutableStateOf(false) }
+    var scanStatus by remember { mutableStateOf<String?>(null) }
+
+    // Ảnh đã nén (hoặc null nếu lỗi/hủy) -> Gemini -> món khớp danh mục, cộng dồn vào lựa chọn (tối đa 20/món).
+    fun scanImage(prepare: suspend () -> ByteArray?) {
+        scope.launch {
+            scanning = true
+            scanStatus = null
+            try {
+                val jpeg = prepare() ?: return@launch
+                val raw = scanner.scanJpeg(jpeg)
+                val found = parseScannedReceiptItems(raw.orEmpty(), state.ingredients)
+                if (found.isEmpty()) {
+                    scanStatus = RECEIPT_SCAN_EMPTY
+                } else {
+                    selectedQuantities = found.entries.fold(selectedQuantities) { acc, (id, qty) ->
+                        setQuickAddQuantity(acc, id, (acc[id] ?: 0) + qty)
+                    }
+                    scanStatus = receiptFoundLabel(found.size)
+                }
+            } finally {
+                scanning = false
+            }
+        }
+    }
+    val takePicture = rememberLauncherForActivityResult(ActivityResultContracts.TakePicturePreview()) { bitmap ->
+        if (bitmap != null) scanImage { withContext(Dispatchers.IO) { bitmapToCompactJpeg(bitmap) } }
+    }
+    val pickImage = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
+        if (uri != null) scanImage { uriToCompactJpeg(context, uri) }
+    }
+
     Column(Modifier.fillMaxSize().background(colors.background).statusBarsPadding().navigationBarsPadding()) {
         Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
             IconButton(onClick = onClose, modifier = Modifier.size(48.dp)) { Icon(AppIcons.Back, contentDescription = "Quay lại", tint = colors.text) }
             Text("Chọn đồ có sẵn", style = androidx.compose.material3.MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, color = colors.text)
+            Spacer(Modifier.width(8.dp))
+            OutlinedButton(
+                onClick = { showScanSource = true },
+                modifier = Modifier.heightIn(min = 48.dp),
+                shape = RoundedCornerShape(50),
+                border = BorderStroke(1.dp, colors.line),
+                colors = ButtonDefaults.outlinedButtonColors(contentColor = colors.accentText),
+            ) { Text(RECEIPT_SCAN_BUTTON, style = androidx.compose.material3.MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold, maxLines = 1) }
         }
         Row(
             Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp),
@@ -230,6 +286,20 @@ internal fun PantryAddFullScreen(state: PantryGridState, onAction: (PantryGridAc
             shape = RoundedCornerShape(16.dp),
             colors = OutlinedTextFieldDefaults.colors(focusedBorderColor = colors.primary, unfocusedBorderColor = colors.line, focusedTextColor = colors.text, unfocusedTextColor = colors.text),
         )
+        if (scanning) {
+            Row(
+                Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                CircularProgressIndicator(Modifier.size(18.dp), color = colors.primary, strokeWidth = 2.dp)
+                Spacer(Modifier.width(8.dp))
+                Text(RECEIPT_SCAN_LOADING, color = colors.muted)
+            }
+        } else {
+            scanStatus?.let { status ->
+                Text(status, color = colors.text, modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp))
+            }
+        }
         val staples = if (name.isBlank() && group == null) {
             val present = state.ingredients.associateBy { it.id }
             QUICK_ADD_STAPLE_IDS.mapNotNull { present[it] }
@@ -287,6 +357,35 @@ internal fun PantryAddFullScreen(state: PantryGridState, onAction: (PantryGridAc
                 modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp),
                 colors = ButtonDefaults.buttonColors(containerColor = colors.primary, contentColor = colors.onPrimary),
             ) { Text(quickAddTotalSummaryLabel(selectedQuantities), fontWeight = FontWeight.Bold) }
+        }
+    }
+    if (showScanSource) {
+        Dialog(onDismissRequest = { showScanSource = false }) {
+            Surface(shape = RoundedCornerShape(24.dp), color = colors.surface, shadowElevation = 10.dp) {
+                Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Text(
+                        RECEIPT_SOURCE_TITLE,
+                        style = androidx.compose.material3.MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
+                        color = colors.text,
+                    )
+                    Button(
+                        onClick = {
+                            showScanSource = false
+                            takePicture.launch(null)
+                        },
+                        modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+                        colors = ButtonDefaults.buttonColors(containerColor = colors.primary, contentColor = colors.onPrimary),
+                    ) { Text(RECEIPT_SOURCE_CAMERA, fontWeight = FontWeight.Bold) }
+                    OutlinedButton(
+                        onClick = {
+                            showScanSource = false
+                            pickImage.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
+                        },
+                        modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+                        border = BorderStroke(1.dp, colors.line),
+                    ) { Text(RECEIPT_SOURCE_GALLERY, color = colors.text) }
+                }
+            }
         }
     }
 }
