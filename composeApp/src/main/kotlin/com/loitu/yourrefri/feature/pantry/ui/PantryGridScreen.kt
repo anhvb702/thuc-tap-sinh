@@ -75,6 +75,7 @@ fun PantryGridScreen(
     var voicePartial by remember { mutableStateOf("") }
     var voiceLevel by remember { mutableFloatStateOf(0f) }
     var voiceNote by remember { mutableStateOf<String?>(null) }
+    var voiceConfirmQuantities by remember { mutableStateOf<Map<String, Int>>(emptyMap()) }
     val voiceAvailable = voiceInputEnabled && remember { isVoiceInputAvailable(context) }
     val voiceGate = remember(context) {
         val clock = Clock.System
@@ -128,7 +129,7 @@ fun PantryGridScreen(
                     }
                     else -> {
                         voicePhase = VoicePhase.IDLE
-                        openAdd(preselected = addable.toSet(), heard = voiceHeardText(text))
+                        voiceConfirmQuantities = addable.associateWith { 1 }
                     }
                 }
             },
@@ -352,6 +353,20 @@ fun PantryGridScreen(
                 voicePhase = VoicePhase.IDLE
                 openAdd()
             },
+        )
+    }
+    if (voiceConfirmQuantities.isNotEmpty()) {
+        VoiceConfirmAddDialog(
+            ingredients = state.ingredients,
+            quantities = voiceConfirmQuantities,
+            onChangeQuantity = { id, quantity -> voiceConfirmQuantities = setQuickAddQuantity(voiceConfirmQuantities, id, quantity) },
+            onConfirm = {
+                val count = voiceConfirmQuantities.size
+                quickAddActionsWithQuantities(voiceConfirmQuantities, null).forEach(onAction)
+                note("Đã thêm $count món vào tủ")
+                voiceConfirmQuantities = emptyMap()
+            },
+            onDismiss = { voiceConfirmQuantities = emptyMap() },
         )
     }
 }

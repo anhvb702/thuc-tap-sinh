@@ -57,7 +57,7 @@ import kotlinx.coroutines.launch
 internal const val DEFAULT_NEARBY_DINING_QUERY = "quán cơm gia đình ngon gần đây"
 internal const val NEARBY_DINING_SUBTITLE = "Tìm quán ăn ngon gần nhà để cả nhà vẫn có bữa ấm áp nhé."
 internal const val NEARBY_DINING_CTA = "Tìm quán gần nhà"
-internal const val SMART_DINING_CTA = "Gợi ý 3 quán gần đây"
+internal const val SMART_DINING_CTA = "Gợi ý quán gần đây"
 internal const val SMART_DINING_LOADING = "Đang tìm quán gần đây..."
 internal const val SMART_DINING_EMPTY = "Chưa tìm thấy quán gần đây"
 internal const val SMART_DINING_ERROR = "Không kết nối được, thử mở Google Maps"

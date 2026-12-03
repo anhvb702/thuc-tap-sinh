@@ -107,6 +107,9 @@ class NearbyDiningFallbackTest {
 
     // --- forbidden words ---
 
+    @Test fun smartDiningCtaIsHonestLabel() =
+        assertEquals("Gợi ý quán gần đây", SMART_DINING_CTA)
+
     @Test fun copyAvoidsForbiddenWords() {
         val copy = listOf(
             DEFAULT_NEARBY_DINING_QUERY,
