@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
@@ -276,7 +277,7 @@ internal fun NearbyDiningFilterDialog(
                     }
                 }
                 Column(
-                    modifier = Modifier.verticalScroll(rememberScrollState()).padding(20.dp),
+                    modifier = Modifier.imePadding().verticalScroll(rememberScrollState()).padding(20.dp),
                     verticalArrangement = Arrangement.spacedBy(16.dp),
                 ) {
                     FlowRow(
@@ -327,7 +328,7 @@ internal fun NearbyDiningFilterDialog(
                             onAreaChange(area)
                         },
                         singleLine = true,
-                        placeholder = { Text("Khu vực (trống = gần đây)") },
+                        placeholder = { Text("Khu vực") },
                         modifier = Modifier.fillMaxWidth(),
                         shape = RoundedCornerShape(16.dp),
                     )

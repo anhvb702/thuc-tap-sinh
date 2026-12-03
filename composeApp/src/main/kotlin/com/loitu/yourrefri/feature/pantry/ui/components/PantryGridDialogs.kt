@@ -45,6 +45,10 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.graphics.Color
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
 import com.loitu.yourrefri.feature.pantry.data.PANTRY_UNITS
 import com.loitu.yourrefri.feature.pantry.logic.MAX_PANTRY_QUANTITY
 import com.loitu.yourrefri.feature.pantry.logic.PantryCell
@@ -211,6 +215,8 @@ private fun PantryAddFoodSheet(state: PantryGridState, choice: AddChoice, name: 
 @Composable
 internal fun PantryAddFullScreen(state: PantryGridState, onAction: (PantryGridAction) -> Unit, onClose: () -> Unit) {
     val colors = AppTheme.colors
+    val haptic = LocalHapticFeedback.current
+    BackHandler(onBack = onClose)
     var name by remember { mutableStateOf("") }
     var group by remember { mutableStateOf<String?>(null) }
     var selectedQuantities by remember { mutableStateOf<Map<String, Int>>(emptyMap()) }
@@ -251,7 +257,7 @@ internal fun PantryAddFullScreen(state: PantryGridState, onAction: (PantryGridAc
         if (uri != null) scanImage { uriToCompactJpeg(context, uri) }
     }
 
-    Column(Modifier.fillMaxSize().background(colors.background).statusBarsPadding().navigationBarsPadding()) {
+    Column(Modifier.fillMaxSize().background(colors.background).statusBarsPadding().imePadding().navigationBarsPadding()) {
         Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
             IconButton(onClick = onClose, modifier = Modifier.size(48.dp)) { Icon(AppIcons.Back, contentDescription = "Quay lại", tint = colors.text) }
             Text("Chọn đồ có sẵn", style = androidx.compose.material3.MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, color = colors.text)
@@ -350,6 +356,7 @@ internal fun PantryAddFullScreen(state: PantryGridState, onAction: (PantryGridAc
         Box(Modifier.fillMaxWidth().padding(16.dp)) {
             Button(
                 onClick = {
+                    haptic.performHapticFeedback(HapticFeedbackType.LongPress)
                     quickAddActionsWithQuantities(selectedQuantities, null).forEach(onAction)
                     onClose()
                 },
@@ -485,6 +492,7 @@ internal fun VoiceConfirmAddDialog(
 ) {
     val colors = AppTheme.colors
     val byId = remember(ingredients) { ingredients.associateBy { it.id } }
+    val haptic = LocalHapticFeedback.current
     Dialog(onDismissRequest = onDismiss) {
         Surface(
             shape = RoundedCornerShape(24.dp),
@@ -527,7 +535,10 @@ internal fun VoiceConfirmAddDialog(
                     }
                 }
                 Button(
-                    onClick = onConfirm,
+                    onClick = {
+                        haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                        onConfirm()
+                    },
                     enabled = quantities.isNotEmpty(),
                     modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
                     colors = ButtonDefaults.buttonColors(containerColor = colors.primary, contentColor = colors.onPrimary),
