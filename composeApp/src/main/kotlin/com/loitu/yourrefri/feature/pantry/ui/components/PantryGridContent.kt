@@ -8,6 +8,9 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -16,13 +19,15 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyGridItemSpanScope
 import androidx.compose.foundation.lazy.grid.LazyGridScope
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
-import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -34,8 +39,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Switch
-import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -47,6 +50,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.LocalDensity
@@ -56,7 +60,6 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.loitu.yourrefri.feature.pantry.logic.PantryCell
 import com.loitu.yourrefri.feature.pantry.logic.PantryGridAction
-import com.loitu.yourrefri.feature.pantry.logic.PantryGridState
 import com.loitu.yourrefri.ui.components.areSystemAnimatorsEnabled
 import com.loitu.yourrefri.ui.theme.AppIcons
 import com.loitu.yourrefri.ui.theme.AppTheme
@@ -141,50 +144,71 @@ internal fun PantryGridHeader(
     }
 }
 
+/** Dải chip lọc một chạm, cuộn ngang; chỉ chip đang chọn được tô đặc. */
 @Composable
-internal fun PantryGridStatusSwitch(presentOnly: Boolean, onChange: (Boolean) -> Unit) {
+internal fun PantryTabFilterStrip(
+    selected: PantryTabFilter,
+    haveCount: Int,
+    useSoonCount: Int,
+    onSelect: (PantryTabFilter) -> Unit,
+) {
     val colors = AppTheme.colors
-    Surface(
-        modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(16.dp),
-        color = colors.surface,
-        border = BorderStroke(1.dp, colors.line),
+    Row(
+        modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        Row(
-            modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
-                .toggleable(value = presentOnly, role = Role.Switch, onValueChange = onChange)
-                .padding(horizontal = 16.dp),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Text(pantryStatusSwitchLabel(presentOnly), color = colors.text, modifier = Modifier.weight(1f))
-            Switch(
-                checked = presentOnly,
-                onCheckedChange = null,
-                colors = SwitchDefaults.colors(
-                    checkedThumbColor = colors.onPrimary,
-                    checkedTrackColor = colors.primary,
-                    checkedBorderColor = colors.primary,
-                    uncheckedThumbColor = colors.muted,
-                    uncheckedTrackColor = colors.surfaceSoft,
-                    uncheckedBorderColor = colors.line,
-                ),
-            )
+        PantryTabFilter.entries.forEach { tab ->
+            val isSelected = tab == selected
+            val isUseSoon = tab == PantryTabFilter.USE_SOON
+            val accent = if (isUseSoon) colors.cta else colors.primary
+            val container = if (isSelected) accent else colors.surface
+            val textColor = when {
+                isSelected && isUseSoon -> colors.onCta
+                isSelected -> colors.onPrimary
+                else -> colors.text
+            }
+            val borderColor = when {
+                isSelected -> accent
+                isUseSoon && useSoonCount > 0 -> colors.cta.copy(alpha = 0.5f)
+                else -> colors.line
+            }
+            val shape = RoundedCornerShape(50)
+            Box(
+                modifier = Modifier
+                    .heightIn(min = 40.dp)
+                    .clip(shape)
+                    .background(container)
+                    .border(1.dp, borderColor, shape)
+                    .selectable(selected = isSelected, role = Role.Tab, onClick = { onSelect(tab) })
+                    .padding(horizontal = 14.dp, vertical = 8.dp),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(
+                    text = pantryTabChipLabel(tab, haveCount, useSoonCount),
+                    style = MaterialTheme.typography.labelLarge.copy(
+                        fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
+                    ),
+                    color = textColor,
+                    maxLines = 1,
+                )
+            }
         }
     }
 }
 
 @Composable
 internal fun PantryGridContent(
-    state: PantryGridState,
     cells: List<PantryCell>,
+    haveCount: Int,
+    useSoonCount: Int,
+    selectedTab: PantryTabFilter,
+    onSelectTab: (PantryTabFilter) -> Unit,
     selectedIds: Set<String>,
-    filters: PantryGridFilters,
-    onFilters: (PantryGridFilters) -> Unit,
     onAction: (PantryGridAction) -> Unit,
     onUndo: (PantryCell) -> Unit,
     onEditQuantity: (PantryCell) -> Unit,
     onCookFromSoon: () -> Unit,
+    onOpenAdd: () -> Unit,
     modifier: Modifier = Modifier,
     header: @Composable () -> Unit,
     voiceNote: String?,
@@ -192,9 +216,7 @@ internal fun PantryGridContent(
 ) {
     val colors = AppTheme.colors
     val fullRow: LazyGridItemSpanScope.() -> GridItemSpan = { GridItemSpan(maxLineSpan) }
-    val groupedCells = if (filters.storageTab != StorageTab.SOON && cells.isNotEmpty()) {
-        remember(cells, state.ingredients) { groupCellsByCategory(cells, state.ingredients) }
-    } else emptyList()
+    val visible = remember(cells, selectedTab) { filterPantryCells(cells, selectedTab) }
     LazyVerticalGrid(
         columns = GridCells.Fixed(pantryGridColumns(LocalDensity.current.fontScale)),
         modifier = modifier.fillMaxSize(),
@@ -203,35 +225,57 @@ internal fun PantryGridContent(
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         item(key = "pantry-header", span = fullRow) { header() }
-        item(key = "pantry-status", span = fullRow) {
-            PantryGridStatusSwitch(filters.presentOnly) { onFilters(filters.copy(presentOnly = it)) }
-        }
-        item(key = "pantry-filters", span = fullRow) {
-            PantryCategoryChips(filters.selectedCategories) {
-                onFilters(filters.copy(selectedCategories = togglePantryCategory(filters.selectedCategories, it)))
-            }
+        item(key = "pantry-tabs", span = fullRow) {
+            PantryTabFilterStrip(selectedTab, haveCount, useSoonCount, onSelectTab)
         }
         if (voiceNote != null) {
             item(key = "pantry-voice-note", span = fullRow) { Text(voiceNote, color = colors.warnText) }
         }
-        if (cells.isEmpty()) {
-            item(key = "pantry-empty", span = fullRow) { emptyContent() }
-        } else if (filters.storageTab == StorageTab.SOON) {
-            foodCards(cells, selectedIds, onAction, onUndo, onEditQuantity)
-            item(key = "cook-from-soon", span = fullRow) {
-                Button(
-                    onClick = onCookFromSoon,
-                    modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp),
-                    colors = ButtonDefaults.buttonColors(containerColor = colors.primary, contentColor = colors.onPrimary),
-                ) { Text(PantryScreenCopy.cookFromSoonAction, fontWeight = FontWeight.Bold) }
-            }
-        } else {
-            groupedCells.forEach { group ->
-                item(key = "header-${group.key}", span = fullRow) {
-                    CategoryHeader(group)
+        when {
+            visible.isNotEmpty() -> {
+                foodCards(visible, selectedIds, onAction, onUndo, onEditQuantity)
+                if (selectedTab == PantryTabFilter.USE_SOON) {
+                    item(key = "cook-from-soon", span = fullRow) {
+                        Button(
+                            onClick = onCookFromSoon,
+                            modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp),
+                            colors = ButtonDefaults.buttonColors(containerColor = colors.primary, contentColor = colors.onPrimary),
+                        ) { Text(PantryScreenCopy.cookFromSoonAction, fontWeight = FontWeight.Bold) }
+                    }
                 }
-                foodCards(group.cells, selectedIds, onAction, onUndo, onEditQuantity)
             }
+            haveCount == 0 -> item(key = "pantry-empty-fridge", span = fullRow) { FridgeEmptyCard(onOpenAdd) }
+            else -> item(key = "pantry-empty", span = fullRow) { emptyContent() }
+        }
+    }
+}
+
+/** Tủ trống hẳn: thẻ ấm và nút chính mở màn chọn nguyên liệu. */
+@Composable
+private fun FridgeEmptyCard(onOpenAdd: () -> Unit) {
+    val colors = AppTheme.colors
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(20.dp),
+        color = colors.surface,
+        border = BorderStroke(1.dp, colors.line),
+    ) {
+        Column(
+            modifier = Modifier.fillMaxWidth().padding(20.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Icon(AppIcons.Fridge, contentDescription = null, tint = colors.accentText, modifier = Modifier.size(40.dp))
+            Text(
+                "Tủ lạnh đang trống",
+                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                color = colors.text,
+            )
+            Button(
+                onClick = onOpenAdd,
+                modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp),
+                colors = ButtonDefaults.buttonColors(containerColor = colors.primary, contentColor = colors.onPrimary),
+            ) { Text("Chọn nguyên liệu", fontWeight = FontWeight.Bold) }
         }
     }
 }
@@ -282,4 +326,3 @@ internal fun PantryGridEmptyContent(message: String, resetLabel: String?, onRese
         }
     }
 }
-

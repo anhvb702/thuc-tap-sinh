@@ -53,7 +53,7 @@ fun PantryGridScreen(
     val colors = AppTheme.colors
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
-    var filters by remember { mutableStateOf(PantryGridFilters()) }
+    var selectedTab by remember { mutableStateOf(PantryTabFilter.ALL) }
     var searchOpen by remember { mutableStateOf(false) }
     var searchQuery by remember { mutableStateOf("") }
     var addMenuOpen by remember { mutableStateOf(false) }
@@ -162,38 +162,24 @@ fun PantryGridScreen(
     val allCells = remember(state.ingredients, state.pantry, state.today, state.quantities, state.unitOverrides) {
         cellsOf(state)
     }
-    val storageTab = filters.storageTab
-    val presentOnly = filters.presentOnly
-    val selectedCategories = filters.selectedCategories
-    val visibleCells = remember(allCells, storageTab, presentOnly) {
-        pantryGridPresentation(allCells, storageTab, presentOnly).visibleCells
+    val haveCount = remember(allCells) { allCells.count { it.have } }
+    val useSoonCount = remember(allCells) { countUseSoon(allCells) }
+    val searchedCells = remember(allCells, searchOpen, searchQuery) {
+        if (searchOpen) filterCellsBySearch(allCells, searchQuery) else allCells
     }
-    val categoryCells = remember(visibleCells, selectedCategories) {
-        filterByCategories(visibleCells, selectedCategories)
-    }
-    val cells = if (searchOpen) {
-        remember(categoryCells, searchQuery) { filterCellsBySearch(categoryCells, searchQuery) }
-    } else categoryCells
-    val emptyMessage = when (pantryGridEmptyState(state.ingredients.size, cells.size, filters)) {
-        PantryGridEmptyState.CATALOG_EMPTY -> "Danh mục thực phẩm chưa có món nào."
-        PantryGridEmptyState.NO_PRESENT_ITEMS -> "Chưa có món nào được ghi nhận trong tủ."
-        PantryGridEmptyState.NO_PRESENT_IN_LOCATION -> "Chưa có món nào đang có trong ngăn này."
-        PantryGridEmptyState.NO_ITEMS_IN_LOCATION -> "Danh mục này chưa có món nào."
-        PantryGridEmptyState.NO_SOON_ITEMS -> PantryScreenCopy.soonEmpty
-        PantryGridEmptyState.NONE -> "Chưa có món phù hợp với lựa chọn này."
-    }
-    val noCategories = filters.selectedCategories.isEmpty()
     Box(modifier.fillMaxSize().background(colors.background)) {
         PantryGridContent(
-            state = state,
-            cells = cells,
+            cells = searchedCells,
+            haveCount = haveCount,
+            useSoonCount = useSoonCount,
+            selectedTab = selectedTab,
+            onSelectTab = { selectedTab = it },
             selectedIds = selectedIds,
-            filters = filters,
-            onFilters = { filters = it },
             onAction = onAction,
             onUndo = { offerUndo(it) },
             onEditQuantity = { quantityEditorId = it.ingredientId },
             onCookFromSoon = onCookFromSoon,
+            onOpenAdd = { onOpenFullAddFood?.invoke() ?: openAdd(choice = AddChoice.ADD_INGREDIENT) },
             modifier = if (addMenuOpen) Modifier.clearAndSetSemantics {} else Modifier,
             header = {
                 PantryGridHeader(
@@ -213,24 +199,13 @@ fun PantryGridScreen(
             voiceNote = voiceNote,
             emptyContent = {
                 PantryGridEmptyContent(
-                    message = when {
-                        noCategories -> "Chọn nhóm thực phẩm để xem món trong tủ."
-                        searchOpen && searchQuery.isNotBlank() -> PantrySearchCopy.notFound
-                        else -> emptyMessage
-                    },
-                    resetLabel = when {
-                        noCategories -> "Chọn lại cả 3 nhóm"
-                        filters != PantryGridFilters() -> "Xem tất cả món"
-                        else -> null
-                    },
-                    onReset = {
-                        filters = if (noCategories) filters.copy(selectedCategories = ALL_PANTRY_CATEGORIES)
-                        else filters.showAllItems()
-                    },
+                    message = if (searchOpen && searchQuery.isNotBlank()) PantrySearchCopy.notFound else "Chưa có món trong mục này",
+                    resetLabel = null,
+                    onReset = {},
                 )
             },
         )
-        PantryAddSpeedDial(
+        PantryAddFab(
             open = addMenuOpen,
             voiceAvailable = voiceAvailable,
             onOpenChange = { addMenuOpen = it },
@@ -239,7 +214,6 @@ fun PantryGridScreen(
                     PantryAddFeature.INGREDIENT -> onOpenFullAddFood?.invoke() ?: openAdd(choice = AddChoice.ADD_INGREDIENT)
                     PantryAddFeature.OTHER -> openAdd(choice = AddChoice.ADD_OTHER)
                     PantryAddFeature.LEFTOVER -> showLeftover = true
-                    PantryAddFeature.COMBO -> showCombo = true
                     PantryAddFeature.VOICE -> {
                         if (ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) {
                             startListening()

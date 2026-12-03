@@ -5,7 +5,6 @@ import android.content.pm.PackageManager
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.RepeatMode
@@ -18,25 +17,14 @@ import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
-import androidx.compose.animation.core.updateTransition
-import androidx.compose.animation.expandHorizontally
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
-import androidx.compose.animation.shrinkHorizontally
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
-import androidx.compose.foundation.gestures.detectDragGestures
-import androidx.compose.foundation.lazy.grid.GridCells
-import androidx.compose.foundation.lazy.grid.GridItemSpan
-import androidx.compose.foundation.lazy.grid.LazyGridItemSpanScope
-import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
-import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.runtime.DisposableEffect
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
@@ -66,7 +54,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
@@ -106,7 +93,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -114,8 +100,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -132,75 +116,16 @@ import com.loitu.yourrefri.feature.pantry.logic.formatQuantityWithUnit
 import com.loitu.yourrefri.ui.theme.AppIcons
 import com.loitu.yourrefri.ui.theme.AppTheme
 
-@Composable
-internal fun PantryCategoryChips(selectedCategories: Set<PantryCategory>, onToggle: (PantryCategory) -> Unit) {
-    val colors = AppTheme.colors
-    val animatorsEnabled = areSystemAnimatorsEnabled()
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        PantryCategory.entries.forEach { category ->
-            val selected = category in selectedCategories
-            val shape = RoundedCornerShape(16.dp)
-            val containerColor by animateColorAsState(
-                targetValue = if (selected) colors.primary else colors.surfaceSoft,
-                animationSpec = if (animatorsEnabled) tween(180) else snap(),
-                label = "pantry chip bg",
-            )
-            val borderColor by animateColorAsState(
-                targetValue = if (selected) colors.primary else colors.line,
-                animationSpec = if (animatorsEnabled) tween(180) else snap(),
-                label = "pantry chip border",
-            )
-            val textColor by animateColorAsState(
-                targetValue = if (selected) colors.onPrimary else colors.text,
-                animationSpec = if (animatorsEnabled) tween(180) else snap(),
-                label = "pantry chip text",
-            )
-            Row(
-                modifier = Modifier.weight(1f).heightIn(min = 48.dp).clip(shape)
-                    .background(containerColor)
-                    .border(if (selected) 1.5.dp else 1.dp, borderColor, shape)
-                    .toggleable(value = selected, role = Role.Checkbox, onValueChange = { onToggle(category) })
-                    .padding(horizontal = 6.dp, vertical = 6.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.Center,
-            ) {
-                AnimatedVisibility(
-                    visible = selected,
-                    enter = fadeIn(if (animatorsEnabled) tween(150) else snap()) + expandHorizontally(if (animatorsEnabled) tween(150) else snap()),
-                    exit = fadeOut(if (animatorsEnabled) tween(120) else snap()) + shrinkHorizontally(if (animatorsEnabled) tween(120) else snap()),
-                ) {
-                    Icon(
-                        imageVector = AppIcons.Check,
-                        contentDescription = null,
-                        tint = textColor,
-                        modifier = Modifier.padding(end = 3.dp).size(14.dp),
-                    )
-                }
-                Text(
-                    text = category.labelVi,
-                    style = MaterialTheme.typography.labelMedium.copy(
-                        fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
-                    ),
-                    color = textColor,
-                    textAlign = TextAlign.Center,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            }
-        }
-    }
+internal enum class PantryAddFeature(val title: String, val subtitle: String, val icon: ImageVector) {
+    INGREDIENT(ADD_SHEET_INGREDIENT_TITLE, ADD_SHEET_INGREDIENT_SUBTITLE, AppIcons.Leaf),
+    VOICE(ADD_SHEET_VOICE_TITLE, ADD_SHEET_VOICE_SUBTITLE, AppIcons.Mic),
+    LEFTOVER(ADD_SHEET_LEFTOVER_TITLE, ADD_SHEET_LEFTOVER_SUBTITLE, AppIcons.Bowl),
+    OTHER(ADD_SHEET_OTHER_TITLE, ADD_SHEET_OTHER_SUBTITLE, AppIcons.Pencil),
 }
 
-internal enum class PantryAddFeature(val title: String, val description: String, val icon: ImageVector) {
-    INGREDIENT("Chọn đồ có sẵn", "Chọn nhanh rau, thịt, gia vị từ danh mục", AppIcons.Leaf),
-    OTHER("Tự thêm món mới", "Tự nhập tên món chưa có trong danh sách", AppIcons.Pencil),
-    LEFTOVER("Cất đồ ăn thừa", "Lưu đồ ăn dư, hạn ước tính 2 ngày", AppIcons.Bowl),
-    COMBO("Thêm gói đi chợ", "Bỏ nhanh gói đồ quen thuộc vào tủ", AppIcons.Cart),
-    VOICE("Đọc tên để thêm", "Đọc tên nguyên liệu bằng giọng nói", AppIcons.Mic),
-}
-
+/** Nút `+` Material 3; chạm mở Bottom Sheet với các việc độc lập, không còn quạt icon. */
 @Composable
-internal fun PantryAddSpeedDial(
+internal fun PantryAddFab(
     open: Boolean,
     voiceAvailable: Boolean,
     onOpenChange: (Boolean) -> Unit,
@@ -208,249 +133,101 @@ internal fun PantryAddSpeedDial(
     modifier: Modifier = Modifier,
 ) {
     val colors = AppTheme.colors
-    val features = remember(voiceAvailable) {
-        PantryAddFeature.entries.filter { voiceAvailable || it != PantryAddFeature.VOICE }
-    }
-    var focusedIndex by remember(voiceAvailable) { mutableStateOf<Int?>(null) }
-    var dragging by remember(voiceAvailable) { mutableStateOf(false) }
-    val changeOpen by rememberUpdatedState(onOpenChange)
-    val launchFeature by rememberUpdatedState(onFeature)
-    val radiusPx = with(LocalDensity.current) { 148.dp.toPx() }
-    val animatorsEnabled = areSystemAnimatorsEnabled()
-    val fabInteractionSource = remember { MutableInteractionSource() }
-    val fabPressed by fabInteractionSource.collectIsPressedAsState()
-    var fabEntered by remember { mutableStateOf(false) }
-    LaunchedEffect(Unit) { fabEntered = true }
-    val fabScale by animateFloatAsState(
-        targetValue = if (animatorsEnabled && (!fabEntered || fabPressed)) 0.90f else 1f,
-        animationSpec = if (animatorsEnabled) spring(Spring.DampingRatioMediumBouncy) else snap(),
-        label = "pantry add FAB scale",
-    )
-    val offsets = remember(features, radiusPx) {
-        radialFanAnglesDegrees(features.size).map { radialFanOffset(it, radiusPx) }
-    }
-    val fan = updateTransition(open, label = "pantry add fan")
-    val rotation by animateFloatAsState(
-        targetValue = if (open) 45f else 0f,
-        animationSpec = if (animatorsEnabled) spring(stiffness = Spring.StiffnessMediumLow) else snap(),
-        label = "pantry add rotation",
-    )
-
-    DisposableEffect(radiusPx, voiceAvailable) {
-        onDispose { dragging = false }
-    }
-
-    fun setOpen(value: Boolean) {
-        dragging = false
-        focusedIndex = null
-        changeOpen(value)
-    }
-
-    fun activate(index: Int) {
-        setOpen(false)
-        launchFeature(features[index])
-    }
-
     Box(modifier) {
-        AnimatedVisibility(
-            visible = open,
-            modifier = Modifier.matchParentSize(),
-            enter = fadeIn(if (animatorsEnabled) tween(180) else snap()),
-            exit = fadeOut(if (animatorsEnabled) tween(160) else snap()),
-        ) {
-            Box(
-                Modifier.fillMaxSize()
-                    .background(colors.text.copy(alpha = 0.28f))
-                    .clickable(enabled = open, onClickLabel = "Đóng menu thêm món") { setOpen(false) },
-            )
-        }
-        features.forEachIndexed { index, feature ->
-            val progress by fan.animateFloat(
-                transitionSpec = {
-                    when {
-                        !animatorsEnabled -> snap()
-                        targetState -> tween(durationMillis = 240, delayMillis = index * 30)
-                        else -> tween(durationMillis = 170, delayMillis = (features.lastIndex - index) * 20)
-                    }
-                },
-                label = feature.title,
-            ) { if (it) 1f else 0f }
-            if (open || fan.currentState || fan.isRunning) {
-                val focused = focusedIndex == index
-                val scale by animateFloatAsState(
-                    targetValue = if (focused) 1.18f else 1f,
-                    animationSpec = if (animatorsEnabled) spring(stiffness = Spring.StiffnessMediumLow) else snap(),
-                    label = "pantry petal scale",
-                )
-                val dim by animateFloatAsState(
-                    targetValue = if (focusedIndex != null && !focused) 0.65f else 1f,
-                    animationSpec = if (animatorsEnabled) tween(140) else snap(),
-                    label = "pantry petal opacity",
-                )
-                val offset = offsets[index]
-                Surface(
-                    modifier = Modifier.align(Alignment.BottomEnd)
-                        .padding(end = 20.dp, bottom = 20.dp)
-                        .size(48.dp)
-                        .graphicsLayer {
-                            translationX = offset.x * progress
-                            translationY = offset.y * progress
-                            scaleX = scale * (0.75f + 0.25f * progress)
-                            scaleY = scaleX
-                            alpha = dim * progress
-                        },
-                    onClick = { activate(index) },
-                    enabled = open && !dragging,
-                    shape = CircleShape,
-                    color = if (focused) colors.primary else colors.surface,
-                    contentColor = if (focused) colors.onPrimary else colors.primary,
-                    border = BorderStroke(1.dp, if (focused) colors.primary else colors.line),
-                    shadowElevation = if (focused) 8.dp else 2.dp,
-                ) {
-                    Box(contentAlignment = Alignment.Center) {
-                        Icon(feature.icon, contentDescription = feature.title, modifier = Modifier.size(24.dp))
-                    }
-                }
-            }
-        }
-        AnimatedVisibility(
-            visible = open,
-            modifier = Modifier.align(Alignment.BottomEnd)
-                .padding(horizontal = 16.dp).padding(top = 12.dp, bottom = 232.dp),
-            enter = fadeIn(if (animatorsEnabled) tween(180) else snap()),
-            exit = fadeOut(if (animatorsEnabled) tween(140) else snap()),
-        ) {
-            AnimatedContent(
-                targetState = focusedIndex,
-                transitionSpec = {
-                    if (animatorsEnabled) fadeIn(tween(180)) togetherWith fadeOut(tween(100))
-                    else fadeIn(snap()) togetherWith fadeOut(snap())
-                },
-                contentAlignment = Alignment.BottomEnd,
-                label = "pantry add preview",
-            ) { index ->
-                val feature = index?.let(features::getOrNull)
-                if (index == null || feature == null) {
-                    Surface(shape = RoundedCornerShape(16.dp), color = colors.surface) {
-                        Text(
-                            "Chạm cánh quạt để xem",
-                            modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = colors.text,
-                        )
-                    }
-                } else {
-                    PantryAddFeaturePreview(feature, dragging, open && index == focusedIndex) {
-                        activate(index)
-                    }
-                }
-            }
-        }
         FloatingActionButton(
-            onClick = { setOpen(!open) },
+            onClick = { onOpenChange(true) },
             modifier = Modifier.align(Alignment.BottomEnd)
                 .padding(end = 16.dp, bottom = 16.dp)
-                .size(56.dp)
-                .pointerInput(radiusPx, voiceAvailable) {
-                    detectDragGestures(
-                        onDragStart = { setOpen(true); dragging = true },
-                        onDragEnd = {
-                            if (dragging) focusedIndex?.let(::activate)
-                            dragging = false
-                        },
-                        onDragCancel = {
-                            dragging = false
-                            focusedIndex = null
-                        },
-                    ) { change, _ ->
-                        // Pointer positions remain local to the FAB even after the finger leaves it.
-                        focusedIndex = resolveRadialHitIndex(
-                            dragX = change.position.x - size.width / 2f,
-                            dragY = change.position.y - size.height / 2f,
-                            count = features.size,
-                            radiusPx = radiusPx,
-                        )
-                    }
-                }
-                .graphicsLayer { scaleX = fabScale; scaleY = fabScale },
-            shape = CircleShape,
+                .size(56.dp),
+            shape = RoundedCornerShape(16.dp),
             containerColor = colors.primary,
             contentColor = colors.onPrimary,
-            interactionSource = fabInteractionSource,
         ) {
-            Icon(
-                AppIcons.Add,
-                contentDescription = if (open) "Đóng menu thêm món" else "Thêm vào tủ",
-                modifier = Modifier.graphicsLayer { rotationZ = rotation },
-            )
+            Icon(AppIcons.Add, contentDescription = "Thêm vào tủ lạnh")
         }
     }
-}
-
-@Composable
-private fun PantryAddFeaturePreview(
-    feature: PantryAddFeature,
-    dragging: Boolean,
-    enabled: Boolean,
-    onClick: () -> Unit,
-) {
-    val colors = AppTheme.colors
-    Surface(
-        onClick = onClick,
-        enabled = enabled && !dragging,
-        modifier = Modifier.heightIn(min = 48.dp),
-        shape = RoundedCornerShape(16.dp),
-        color = colors.surface,
-        border = BorderStroke(1.dp, colors.line),
-        shadowElevation = 6.dp,
-    ) {
-        Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Icon(
-                    feature.icon, contentDescription = null, tint = colors.onPrimary,
-                    modifier = Modifier.size(32.dp).background(colors.primary, CircleShape).padding(6.dp),
-                )
-                Text(feature.title, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, color = colors.text)
-            }
-            Text(
-                feature.description,
-                style = MaterialTheme.typography.bodySmall,
-                color = colors.text,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-            if (dragging) {
-                Text("Thả để mở", style = MaterialTheme.typography.labelMedium, color = colors.accentText)
-            }
-        }
-    }
-}
-
-/** Tiêu đề nhóm: icon + "Rau củ (6)". */
-@Composable
-internal fun CategoryHeader(group: PantryCategoryGroup, modifier: Modifier = Modifier) {
-    val colors = AppTheme.colors
-    Row(
-        modifier = modifier.fillMaxWidth().padding(top = 8.dp, bottom = 2.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        Icon(categoryIconFor(group.key), contentDescription = null, tint = colors.accentText, modifier = Modifier.size(22.dp))
-        Text(
-            text = group.title,
-            style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
-            color = colors.text,
+    if (open) {
+        PantryAddActionSheet(
+            voiceAvailable = voiceAvailable,
+            onDismiss = { onOpenChange(false) },
+            onFeature = { feature ->
+                onOpenChange(false)
+                onFeature(feature)
+            },
         )
     }
 }
 
-internal fun categoryIconFor(key: String) = when (key) {
-    "rau-cu" -> AppIcons.Leaf
-    "thit" -> AppIcons.Meat
-    "trai-cay" -> AppIcons.Tomato
-    "sua-trung" -> AppIcons.Milk
-    "khac-dau-nam" -> AppIcons.Tofu
-    else -> AppIcons.Utensils
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+internal fun PantryAddActionSheet(
+    voiceAvailable: Boolean,
+    onDismiss: () -> Unit,
+    onFeature: (PantryAddFeature) -> Unit,
+) {
+    val colors = AppTheme.colors
+    val features = PantryAddFeature.entries.filter { voiceAvailable || it != PantryAddFeature.VOICE }
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
+        containerColor = colors.background,
+        contentColor = colors.text,
+    ) {
+        Column(
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 8.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            Text(
+                text = ADD_SHEET_TITLE,
+                style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
+                color = colors.text,
+            )
+            features.forEach { feature ->
+                PantryAddActionRow(feature) { onFeature(feature) }
+            }
+            Spacer(Modifier.height(8.dp))
+        }
+    }
+}
+
+/** Một việc trong Bottom Sheet: icon trong vòng tròn nhạt, tên đậm và một dòng mô tả. */
+@Composable
+private fun PantryAddActionRow(feature: PantryAddFeature, onClick: () -> Unit) {
+    val colors = AppTheme.colors
+    Surface(
+        onClick = onClick,
+        modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp),
+        shape = RoundedCornerShape(16.dp),
+        color = colors.surface,
+        border = BorderStroke(1.dp, colors.line),
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(14.dp),
+        ) {
+            Box(
+                modifier = Modifier.size(40.dp).background(colors.primarySoft, CircleShape),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(feature.icon, contentDescription = null, tint = colors.primary, modifier = Modifier.size(22.dp))
+            }
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = feature.title,
+                    style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
+                    color = colors.text,
+                )
+                Text(
+                    text = feature.subtitle,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = colors.muted,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+        }
+    }
 }
 
 /** Thanh hành động nổi ở đáy: hai nút dạng viên thuốc cao >= 52dp. */
