@@ -72,6 +72,7 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.ui.platform.LocalContext
 import com.loitu.yourrefri.feature.notice.logic.parseMealReminderConfig
 import com.loitu.yourrefri.feature.notice.logic.serializeMealReminderConfig
+import com.loitu.yourrefri.feature.notice.logic.EAT_OUT_SUGGESTION_COPY
 import com.loitu.yourrefri.feature.notice.logic.shouldSuggestEatOutBreak
 import com.loitu.yourrefri.feature.pantry.logic.PantryGridAction
 import com.loitu.yourrefri.feature.pantry.logic.PantryGridState
@@ -372,6 +373,23 @@ fun MainScaffold(
     LaunchedEffect(dietTooStrict, dietRestriction) {
         if (dietTooStrict) snackbarHostState.showSnackbar(SettingsPresentation.dietTooStrictNotice)
     }
+    LaunchedEffect(navState.tab, recentHomeCookCount, mealReminderConfig.suggestEatOutEnabled, eatOutBannerDismissed) {
+        if (navState.tab == NavTab.HOME &&
+            shouldSuggestEatOutBreak(recentHomeCookCount, mealReminderConfig.suggestEatOutEnabled, eatOutBannerDismissed)
+        ) {
+            eatOutBannerDismissed = true
+            // scope.launch để việc đặt cờ phía trên không hủy snackbar (LaunchedEffect khởi chạy lại khi key đổi).
+            scope.launch {
+                val result = snackbarHostState.showSnackbar(
+                    message = EAT_OUT_SUGGESTION_COPY,
+                    actionLabel = "Xem quán",
+                    withDismissAction = true,
+                    duration = SnackbarDuration.Long,
+                )
+                if (result == SnackbarResult.ActionPerformed) navigateTo(AppRoute.Dining)
+            }
+        }
+    }
     val handsFreeRecipe = findRecipeById(handsFreeRecipeId, visibleRecipes, availableRecipes)
     LaunchedEffect(handsFreeRecipe?.id) {
         handsFreeRecipe?.let { cookingQueue = CookingQueueReducer.startOrFocus(cookingQueue, it.id, it.title, it.steps.size) }
@@ -549,10 +567,6 @@ fun MainScaffold(
                                 },
                                 onNavigateToHistory = { showHistory = true },
                                 onOpenDining = { navigateTo(AppRoute.Dining) },
-                                showEatOutSuggestion = shouldSuggestEatOutBreak(
-                                    recentHomeCookCount, mealReminderConfig.suggestEatOutEnabled, eatOutBannerDismissed,
-                                ),
-                                onDismissEatOutSuggestion = { eatOutBannerDismissed = true },
                                 meal = currentMeal,
                                 onMealChange = { chosenMeal = it },
                                 tasteProfile = tasteProfile,
