@@ -1,5 +1,12 @@
 package com.loitu.yourrefri.feature.recipe.ui
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
@@ -136,7 +143,12 @@ fun HandsFreeCookScreen(
             }
         }
 
-        if (queueEntries.size > 1) {
+        val queueAnimEnabled = areSystemAnimatorsEnabled()
+        AnimatedVisibility(
+            visible = queueEntries.size > 1,
+            enter = if (queueAnimEnabled) fadeIn() + expandVertically() else EnterTransition.None,
+            exit = if (queueAnimEnabled) fadeOut() + shrinkVertically() else ExitTransition.None,
+        ) {
             Row(
                 modifier = Modifier
                     .fillMaxWidth()

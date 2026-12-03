@@ -89,6 +89,16 @@ import androidx.compose.ui.platform.LocalContext
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.snap
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.togetherWith
+import com.loitu.yourrefri.ui.components.areSystemAnimatorsEnabled
 
 @Composable
 internal fun QuantityInputDialog(cell: PantryCell, onDismiss: () -> Unit, onSave: (Int) -> Unit) {
@@ -408,12 +418,23 @@ private fun QuickAddRow(
 ) {
     val colors = AppTheme.colors
     val selected = quantity > 0
+    val animEnabled = areSystemAnimatorsEnabled()
+    val rowFill by animateColorAsState(
+        if (selected) colors.primarySoft else colors.surfaceSoft,
+        animationSpec = if (animEnabled) tween(200) else snap(),
+        label = "quickAddRowFill",
+    )
+    val rowBorder by animateColorAsState(
+        if (selected) colors.primary else colors.line,
+        animationSpec = if (animEnabled) tween(200) else snap(),
+        label = "quickAddRowBorder",
+    )
     Surface(
         onClick = { onQuantityChange(quantity + 1) },
         modifier = Modifier.fillMaxWidth().heightIn(min = 60.dp),
         shape = RoundedCornerShape(16.dp),
-        color = if (selected) colors.primarySoft else colors.surfaceSoft,
-        border = BorderStroke(if (selected) 2.dp else 1.dp, if (selected) colors.primary else colors.line),
+        color = rowFill,
+        border = BorderStroke(if (selected) 2.dp else 1.dp, rowBorder),
     ) {
         Row(
             modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp),
@@ -430,25 +451,33 @@ private fun QuickAddRow(
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.weight(1f),
             )
-            if (selected) {
-                QuickAddQuantityStepper(
-                    quantity = quantity,
-                    label = formatQuantityWithUnit(quantity, ingredientId, group),
-                    onChange = onQuantityChange,
-                )
-            } else {
-                Surface(
-                    shape = RoundedCornerShape(50),
-                    color = colors.surface,
-                    border = BorderStroke(1.dp, colors.line),
-                ) {
-                    Text(
-                        "+ 1 ${naturalUnitFor(ingredientId, group)}",
-                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
-                        style = androidx.compose.material3.MaterialTheme.typography.labelMedium,
-                        color = colors.accentText,
-                        maxLines = 1,
+            AnimatedContent(
+                targetState = selected,
+                transitionSpec = {
+                    if (animEnabled) fadeIn() togetherWith fadeOut() else EnterTransition.None togetherWith ExitTransition.None
+                },
+                label = "quickAddQuantityToggle",
+            ) { isSelected ->
+                if (isSelected) {
+                    QuickAddQuantityStepper(
+                        quantity = quantity,
+                        label = formatQuantityWithUnit(quantity, ingredientId, group),
+                        onChange = onQuantityChange,
                     )
+                } else {
+                    Surface(
+                        shape = RoundedCornerShape(50),
+                        color = colors.surface,
+                        border = BorderStroke(1.dp, colors.line),
+                    ) {
+                        Text(
+                            "+ 1 ${naturalUnitFor(ingredientId, group)}",
+                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+                            style = androidx.compose.material3.MaterialTheme.typography.labelMedium,
+                            color = colors.accentText,
+                            maxLines = 1,
+                        )
+                    }
                 }
             }
         }
