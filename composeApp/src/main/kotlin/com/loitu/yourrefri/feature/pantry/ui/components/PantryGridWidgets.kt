@@ -7,6 +7,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateDpAsState
@@ -25,10 +26,13 @@ import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
 import androidx.core.content.ContextCompat
@@ -84,6 +88,7 @@ import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.RadioButtonDefaults
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.rememberCoroutineScope
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.delay
@@ -123,7 +128,16 @@ internal enum class PantryAddFeature(val title: String, val subtitle: String, va
     OTHER(ADD_SHEET_OTHER_TITLE, ADD_SHEET_OTHER_SUBTITLE, AppIcons.Pencil),
 }
 
-/** Nút `+` Material 3; chạm mở Bottom Sheet với các việc độc lập, không còn quạt icon. */
+/** Lệch lên (dp) của từng nút trong quạt, tính từ mép trên FAB; nút thứ i theo thứ tự hiển thị. */
+private val RADIAL_WING_LIFT_DP = intArrayOf(68, 130, 192, 254)
+
+/** Lệch sang trái (dp) tạo đường cong nhẹ; nút giữa dạt ra xa mép phải hơn. */
+private val RADIAL_WING_CURVE_DP = intArrayOf(8, 28, 38, 28)
+
+/**
+ * Nút `+` Material 3 mở quạt 4 nút (3 nếu không có micro) đi lên-trái.
+ * Chạm nút nào cũng đóng quạt và chạy việc đó ngay; chạm `+` hoặc nền mờ để đóng.
+ */
 @Composable
 internal fun PantryAddFab(
     open: Boolean,
@@ -133,101 +147,166 @@ internal fun PantryAddFab(
     modifier: Modifier = Modifier,
 ) {
     val colors = AppTheme.colors
-    Box(modifier) {
-        FloatingActionButton(
-            onClick = { onOpenChange(true) },
-            modifier = Modifier.align(Alignment.BottomEnd)
-                .padding(end = 16.dp, bottom = 16.dp)
-                .size(56.dp),
-            shape = RoundedCornerShape(16.dp),
-            containerColor = colors.primary,
-            contentColor = colors.onPrimary,
-        ) {
-            Icon(AppIcons.Add, contentDescription = "Thêm vào tủ lạnh")
-        }
-    }
-    if (open) {
-        PantryAddActionSheet(
-            voiceAvailable = voiceAvailable,
-            onDismiss = { onOpenChange(false) },
-            onFeature = { feature ->
-                onOpenChange(false)
-                onFeature(feature)
-            },
+    val animatorsEnabled = areSystemAnimatorsEnabled()
+    val shiftPx = with(LocalDensity.current) { 24.dp.toPx() }
+    val fanProgress = remember { Animatable(0f) }
+    LaunchedEffect(open) {
+        fanProgress.animateTo(
+            targetValue = if (open) 1f else 0f,
+            animationSpec = if (animatorsEnabled) spring(dampingRatio = 0.68f, stiffness = 380f) else snap(),
         )
     }
+    val scrimAlpha by animateFloatAsState(
+        targetValue = if (open) 1f else 0f,
+        animationSpec = if (animatorsEnabled) tween(durationMillis = 220) else snap(),
+        label = "pantry fab scrim",
+    )
+    val plusRotation by animateFloatAsState(
+        targetValue = if (open) 45f else 0f,
+        animationSpec = if (animatorsEnabled) spring(dampingRatio = 0.65f, stiffness = 420f) else snap(),
+        label = "pantry fab rotation",
+    )
+    val wings = PantryAddFeature.entries.filter { voiceAvailable || it != PantryAddFeature.VOICE }
+    val scrimInteraction = remember { MutableInteractionSource() }
+
+    Box(modifier) {
+        if (open || scrimAlpha > 0f) {
+            Box(
+                Modifier
+                    .fillMaxSize()
+                    .graphicsLayer { alpha = scrimAlpha }
+                    .background(colors.text.copy(alpha = 0.32f))
+                    .clickable(
+                        interactionSource = scrimInteraction,
+                        indication = null,
+                        enabled = open,
+                        onClick = { onOpenChange(false) },
+                    ),
+            ) {}
+        }
+        Box(
+            Modifier
+                .align(Alignment.BottomEnd)
+                .padding(end = 16.dp, bottom = 16.dp)
+                .size(56.dp),
+        ) {
+            if (open || fanProgress.value > 0f) {
+                wings.forEachIndexed { index, feature ->
+                    RadialWing(
+                        feature = feature,
+                        open = open,
+                        liftDp = RADIAL_WING_LIFT_DP[index],
+                        curveDp = RADIAL_WING_CURVE_DP[index],
+                        index = index,
+                        count = wings.size,
+                        progress = { fanProgress.value },
+                        shiftPx = shiftPx,
+                        onClick = {
+                            onOpenChange(false)
+                            onFeature(feature)
+                        },
+                    )
+                }
+            }
+            FloatingActionButton(
+                onClick = { onOpenChange(!open) },
+                modifier = Modifier.fillMaxSize(),
+                shape = RoundedCornerShape(16.dp),
+                containerColor = colors.primary,
+                contentColor = colors.onPrimary,
+            ) {
+                Icon(
+                    AppIcons.Add,
+                    contentDescription = "Thêm vào tủ lạnh",
+                    modifier = Modifier.graphicsLayer { rotationZ = plusRotation },
+                )
+            }
+        }
+    }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
+/**
+ * Một nút của quạt: nhãn pill nằm bên trái nút tròn 48dp. Vị trí neo ở mép phải-dưới FAB,
+ * bung ra theo lò xo (scale + alpha + dịch chuyển) với độ trễ nhỏ giữa các nút.
+ */
 @Composable
-internal fun PantryAddActionSheet(
-    voiceAvailable: Boolean,
-    onDismiss: () -> Unit,
-    onFeature: (PantryAddFeature) -> Unit,
+private fun RadialWing(
+    feature: PantryAddFeature,
+    open: Boolean,
+    liftDp: Int,
+    curveDp: Int,
+    index: Int,
+    count: Int,
+    progress: () -> Float,
+    shiftPx: Float,
+    onClick: () -> Unit,
 ) {
     val colors = AppTheme.colors
-    val features = PantryAddFeature.entries.filter { voiceAvailable || it != PantryAddFeature.VOICE }
-    ModalBottomSheet(
-        onDismissRequest = onDismiss,
-        shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
-        containerColor = colors.background,
-        contentColor = colors.text,
+    val label = feature.fanLabel()
+    Row(
+        modifier = Modifier
+            .wrapContentSize(Alignment.BottomEnd, unbounded = true)
+            .offset(x = (-curveDp).dp, y = (-liftDp).dp)
+            .graphicsLayer {
+                val wing = radialWingProgress(progress(), index, count)
+                alpha = wing
+                scaleX = 0.6f + 0.4f * wing
+                scaleY = scaleX
+                translationX = (1f - wing) * shiftPx
+                translationY = (1f - wing) * shiftPx
+            },
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        Column(
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 8.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp),
+        Surface(
+            shape = RoundedCornerShape(50),
+            color = colors.surface,
+            border = BorderStroke(1.dp, colors.line),
+            shadowElevation = 3.dp,
         ) {
             Text(
-                text = ADD_SHEET_TITLE,
-                style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
+                text = label,
+                style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
                 color = colors.text,
+                maxLines = 1,
+                modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
             )
-            features.forEach { feature ->
-                PantryAddActionRow(feature) { onFeature(feature) }
+        }
+        Surface(
+            onClick = onClick,
+            enabled = open,
+            modifier = Modifier.size(48.dp).semantics { contentDescription = label },
+            shape = CircleShape,
+            color = colors.surface,
+            border = BorderStroke(1.5.dp, colors.primary),
+            shadowElevation = 4.dp,
+        ) {
+            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                Icon(feature.fanIcon(), contentDescription = null, tint = colors.primary, modifier = Modifier.size(22.dp))
             }
-            Spacer(Modifier.height(8.dp))
         }
     }
 }
 
-/** Một việc trong Bottom Sheet: icon trong vòng tròn nhạt, tên đậm và một dòng mô tả. */
-@Composable
-private fun PantryAddActionRow(feature: PantryAddFeature, onClick: () -> Unit) {
-    val colors = AppTheme.colors
-    Surface(
-        onClick = onClick,
-        modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp),
-        shape = RoundedCornerShape(16.dp),
-        color = colors.surface,
-        border = BorderStroke(1.dp, colors.line),
-    ) {
-        Row(
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 10.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(14.dp),
-        ) {
-            Box(
-                modifier = Modifier.size(40.dp).background(colors.primarySoft, CircleShape),
-                contentAlignment = Alignment.Center,
-            ) {
-                Icon(feature.icon, contentDescription = null, tint = colors.primary, modifier = Modifier.size(22.dp))
-            }
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = feature.title,
-                    style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
-                    color = colors.text,
-                )
-                Text(
-                    text = feature.subtitle,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = colors.muted,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            }
-        }
-    }
+/** Tiến độ bung của một nút: nút sau trễ [step] so với nút trước, kẹp trong 0..1. */
+private fun radialWingProgress(progress: Float, index: Int, count: Int): Float {
+    val step = 0.06f
+    val span = 1f - (count - 1) * step
+    return ((progress - index * step) / span).coerceIn(0f, 1f)
+}
+
+private fun PantryAddFeature.fanLabel(): String = when (this) {
+    PantryAddFeature.INGREDIENT -> "Chọn đồ"
+    PantryAddFeature.VOICE -> "Nói Mic"
+    PantryAddFeature.LEFTOVER -> "Đồ thừa"
+    PantryAddFeature.OTHER -> "Tự tạo"
+}
+
+private fun PantryAddFeature.fanIcon(): ImageVector = when (this) {
+    PantryAddFeature.INGREDIENT -> AppIcons.Leaf
+    PantryAddFeature.VOICE -> AppIcons.Mic
+    PantryAddFeature.LEFTOVER -> AppIcons.Pot
+    PantryAddFeature.OTHER -> AppIcons.Pencil
 }
 
 /** Thanh hành động nổi ở đáy: hai nút dạng viên thuốc cao >= 52dp. */

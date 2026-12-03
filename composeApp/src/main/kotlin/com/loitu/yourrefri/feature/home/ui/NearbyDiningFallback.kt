@@ -8,6 +8,12 @@ import android.content.pm.PackageManager
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.core.snap
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
+import com.loitu.yourrefri.ui.components.areSystemAnimatorsEnabled
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -200,6 +206,7 @@ internal fun NearbyDiningFilterDialog(
 ) {
     val colors = AppTheme.colors
     val context = LocalContext.current
+    val animEnabled = areSystemAnimatorsEnabled()
     var selected by remember { mutableStateOf(initialSelected) }
     var area by remember { mutableStateOf(initialArea) }
     var craving by remember { mutableStateOf("") }
@@ -277,7 +284,13 @@ internal fun NearbyDiningFilterDialog(
                     }
                 }
                 Column(
-                    modifier = Modifier.imePadding().verticalScroll(rememberScrollState()).padding(20.dp),
+                    modifier = Modifier
+                        .imePadding()
+                        .verticalScroll(rememberScrollState())
+                        .animateContentSize(
+                            animationSpec = if (animEnabled) spring(dampingRatio = 0.85f, stiffness = 380f) else snap(),
+                        )
+                        .padding(20.dp),
                     verticalArrangement = Arrangement.spacedBy(16.dp),
                 ) {
                     FlowRow(
@@ -286,14 +299,24 @@ internal fun NearbyDiningFilterDialog(
                     ) {
                         DiningFilterTag.entries.forEach { tag ->
                             val on = tag in selected
+                            val chipFill by animateColorAsState(
+                                if (on) colors.primarySoft else colors.surface,
+                                animationSpec = if (animEnabled) tween(200) else snap(),
+                                label = "diningChipFill",
+                            )
+                            val chipBorder by animateColorAsState(
+                                if (on) colors.primary else colors.line,
+                                animationSpec = if (animEnabled) tween(200) else snap(),
+                                label = "diningChipBorder",
+                            )
                             Surface(
                                 onClick = {
                                     selected = if (on) selected - tag else selected + tag
                                     onSelectedChange(selected)
                                 },
                                 shape = RoundedCornerShape(50),
-                                color = if (on) colors.primarySoft else colors.surface,
-                                border = if (on) BorderStroke(1.5.dp, colors.primary) else BorderStroke(1.dp, colors.line),
+                                color = chipFill,
+                                border = BorderStroke(if (on) 1.5.dp else 1.dp, chipBorder),
                                 modifier = Modifier.heightIn(min = 48.dp).semantics {
                                     this.selected = on
                                     role = Role.Checkbox
