@@ -1,5 +1,16 @@
 package com.loitu.yourrefri.feature.pantry.ui
 
+import com.loitu.yourrefri.feature.pantry.data.FirebaseReceiptVisionGateway
+import com.loitu.yourrefri.feature.pantry.data.RECEIPT_SCAN_BUTTON
+import com.loitu.yourrefri.feature.pantry.data.RECEIPT_SCAN_EMPTY
+import com.loitu.yourrefri.feature.pantry.data.RECEIPT_SCAN_LOADING
+import com.loitu.yourrefri.feature.pantry.data.RECEIPT_SOURCE_CAMERA
+import com.loitu.yourrefri.feature.pantry.data.RECEIPT_SOURCE_GALLERY
+import com.loitu.yourrefri.feature.pantry.data.RECEIPT_SOURCE_TITLE
+import com.loitu.yourrefri.feature.pantry.data.bitmapToCompactJpeg
+import com.loitu.yourrefri.feature.pantry.data.parseScannedReceiptItems
+import com.loitu.yourrefri.feature.pantry.data.receiptFoundLabel
+import com.loitu.yourrefri.feature.pantry.data.uriToCompactJpeg
 import android.Manifest
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -233,7 +244,7 @@ internal fun PantryAddFullScreen(state: PantryGridState, onAction: (PantryGridAc
     val suggestions = ingredientOnlySuggestions(quickAddSuggestions(state, name, Int.MAX_VALUE, group))
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
-    val scanner = remember(context) { FirebaseReceiptVisionScanner(context.applicationContext) }
+    val scanner = remember(context) { FirebaseReceiptVisionGateway(context.applicationContext) }
     var showScanSource by remember { mutableStateOf(false) }
     var scanning by remember { mutableStateOf(false) }
     var scanStatus by remember { mutableStateOf<String?>(null) }

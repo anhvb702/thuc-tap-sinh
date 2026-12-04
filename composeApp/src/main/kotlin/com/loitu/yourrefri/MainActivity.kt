@@ -39,9 +39,9 @@ import com.loitu.yourrefri.feature.settings.ui.LocalWeekdayReminderSettings
 import com.loitu.yourrefri.feature.settings.ui.WeekdayReminderSettings
 import com.loitu.yourrefri.feature.recipe.ui.FavoriteRecipesAction
 import com.loitu.yourrefri.feature.recipe.ui.FavoriteRecipesEffect
-import com.loitu.yourrefri.feature.recipe.ui.FavoriteRecipesViewModel
-import com.loitu.yourrefri.feature.recipe.ui.UnlockedRecipesViewModel
-import com.loitu.yourrefri.feature.recipe.ui.WeeklyMealPlanViewModel
+import com.loitu.yourrefri.feature.recipe.presentation.FavoriteRecipesViewModel
+import com.loitu.yourrefri.feature.recipe.presentation.UnlockedRecipesViewModel
+import com.loitu.yourrefri.feature.recipe.presentation.WeeklyMealPlanViewModel
 import com.loitu.yourrefri.feature.recipe.ui.WeeklyMealPlanEffect
 import com.loitu.yourrefri.di.AppGraph
 import com.loitu.yourrefri.di.AppContainer
@@ -164,7 +164,7 @@ private fun App(dependencies: AppContainer, settingsViewModel: SettingsViewModel
         context.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
     LaunchedEffect(Unit) { ReminderScheduler.schedule(context) }
 
-    val viewModel: com.loitu.yourrefri.feature.pantry.ui.PantryGridViewModel = viewModel(
+    val viewModel: com.loitu.yourrefri.feature.pantry.presentation.PantryGridViewModel = viewModel(
         factory = remember(dependencies) { dependencies.pantryGridViewModelFactory() },
     )
     val homeViewModel: com.loitu.yourrefri.feature.home.presentation.HomeViewModel = viewModel(
@@ -188,7 +188,7 @@ private fun App(dependencies: AppContainer, settingsViewModel: SettingsViewModel
     val unlocksLoaded by unlockedRecipesVm.loaded.collectAsState()
     val mysteryUnlockFailedId by unlockedRecipesVm.failedId.collectAsState()
     val unlocksLoadFailed by unlockedRecipesVm.loadFailed.collectAsState()
-    val cookHistoryViewModel: com.loitu.yourrefri.feature.cooklog.ui.CookHistoryViewModel = viewModel(
+    val cookHistoryViewModel: com.loitu.yourrefri.feature.cooklog.presentation.CookHistoryViewModel = viewModel(
         factory = remember(dependencies) { dependencies.cookHistoryViewModelFactory() },
     )
     val cookHistoryState by cookHistoryViewModel.state.collectAsState()

@@ -1,7 +1,11 @@
 @file:OptIn(kotlin.time.ExperimentalTime::class)
 
-package com.loitu.yourrefri.feature.cooklog.ui
+package com.loitu.yourrefri.feature.cooklog.presentation
 
+import com.loitu.yourrefri.feature.cooklog.ui.CookHistoryAction
+import com.loitu.yourrefri.feature.cooklog.ui.CookHistoryEffect
+import com.loitu.yourrefri.feature.cooklog.ui.CookHistoryIntent
+import com.loitu.yourrefri.feature.cooklog.ui.CookHistoryState
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.loitu.yourrefri.feature.cooklog.data.CookLogRepository

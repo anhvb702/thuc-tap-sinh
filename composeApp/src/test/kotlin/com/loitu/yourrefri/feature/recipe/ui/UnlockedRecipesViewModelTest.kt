@@ -1,5 +1,6 @@
 package com.loitu.yourrefri.feature.recipe.ui
 
+import com.loitu.yourrefri.feature.recipe.presentation.UnlockedRecipesViewModel
 import com.loitu.yourrefri.feature.recipe.data.UnlockedRecipeRepository
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow

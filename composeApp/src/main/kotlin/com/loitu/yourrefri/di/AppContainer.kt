@@ -6,7 +6,7 @@ import androidx.lifecycle.ViewModelProvider
 import com.loitu.yourrefri.feature.backup.data.PantryBackupRepositoryImpl
 import com.loitu.yourrefri.feature.cooklog.data.CookLogRepository
 import com.loitu.yourrefri.feature.cooklog.data.CookLogRepositoryImpl
-import com.loitu.yourrefri.feature.cooklog.ui.CookHistoryViewModel
+import com.loitu.yourrefri.feature.cooklog.presentation.CookHistoryViewModel
 import com.loitu.yourrefri.feature.home.presentation.HomeViewModel
 import com.loitu.yourrefri.feature.home.data.HomeWeatherRepository
 import com.loitu.yourrefri.feature.home.data.OpenMeteoWeatherRepository
@@ -14,7 +14,7 @@ import com.loitu.yourrefri.feature.pantry.data.Ingredient
 import com.loitu.yourrefri.feature.pantry.data.PantryRepository
 import com.loitu.yourrefri.feature.pantry.data.PantryRepositoryImpl
 import com.loitu.yourrefri.feature.pantry.data.ShelfTable
-import com.loitu.yourrefri.feature.pantry.ui.PantryGridViewModel
+import com.loitu.yourrefri.feature.pantry.presentation.PantryGridViewModel
 import com.loitu.yourrefri.feature.recipe.data.FavoriteRecipeRepository
 import com.loitu.yourrefri.feature.recipe.data.FavoriteRecipeRepositoryImpl
 import com.loitu.yourrefri.feature.recipe.data.Recipe
@@ -25,9 +25,9 @@ import com.loitu.yourrefri.feature.recipe.data.UnlockedRecipeRepository
 import com.loitu.yourrefri.feature.recipe.data.UnlockedRecipeRepositoryImpl
 import com.loitu.yourrefri.feature.recipe.data.WeeklyMealPlanRepository
 import com.loitu.yourrefri.feature.recipe.data.WeeklyMealPlanRepositoryImpl
-import com.loitu.yourrefri.feature.recipe.ui.FavoriteRecipesViewModel
-import com.loitu.yourrefri.feature.recipe.ui.UnlockedRecipesViewModel
-import com.loitu.yourrefri.feature.recipe.ui.WeeklyMealPlanViewModel
+import com.loitu.yourrefri.feature.recipe.presentation.FavoriteRecipesViewModel
+import com.loitu.yourrefri.feature.recipe.presentation.UnlockedRecipesViewModel
+import com.loitu.yourrefri.feature.recipe.presentation.WeeklyMealPlanViewModel
 import com.loitu.yourrefri.feature.recipe.presentation.RecipeViewModel
 import com.loitu.yourrefri.feature.settings.presentation.DefaultSettingsBackupPort
 import com.loitu.yourrefri.feature.settings.presentation.DefaultSettingsPreferencesPort

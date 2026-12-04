@@ -1,5 +1,6 @@
 package com.loitu.yourrefri.feature.recipe.ui
 
+import com.loitu.yourrefri.feature.recipe.presentation.WeeklyMealPlanViewModel
 import com.loitu.yourrefri.feature.recipe.data.MealSlot
 import com.loitu.yourrefri.feature.recipe.data.WeeklyMealPlanEntry
 import com.loitu.yourrefri.feature.recipe.data.WeeklyMealPlanRepository

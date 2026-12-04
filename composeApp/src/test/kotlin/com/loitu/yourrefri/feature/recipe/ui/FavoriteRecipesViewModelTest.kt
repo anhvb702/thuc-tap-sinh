@@ -1,5 +1,6 @@
 package com.loitu.yourrefri.feature.recipe.ui
 
+import com.loitu.yourrefri.feature.recipe.presentation.FavoriteRecipesViewModel
 import com.loitu.yourrefri.feature.recipe.data.FavoriteRecipeRepository
 import com.loitu.yourrefri.feature.recipe.data.toggleFavorite
 import kotlinx.coroutines.ExperimentalCoroutinesApi

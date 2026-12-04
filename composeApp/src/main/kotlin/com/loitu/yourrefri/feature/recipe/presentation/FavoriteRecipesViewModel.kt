@@ -1,5 +1,9 @@
-package com.loitu.yourrefri.feature.recipe.ui
+package com.loitu.yourrefri.feature.recipe.presentation
 
+import com.loitu.yourrefri.feature.recipe.ui.FavoriteRecipesAction
+import com.loitu.yourrefri.feature.recipe.ui.FavoriteRecipesEffect
+import com.loitu.yourrefri.feature.recipe.ui.FavoriteRecipesIntent
+import com.loitu.yourrefri.feature.recipe.ui.FavoriteRecipesState
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.loitu.yourrefri.feature.recipe.data.FavoriteRecipeRepository
