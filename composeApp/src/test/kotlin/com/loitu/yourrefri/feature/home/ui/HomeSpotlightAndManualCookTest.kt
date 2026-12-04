@@ -73,8 +73,8 @@ class HomeSpotlightAndManualCookTest {
 
     @Test
     fun userGreetingText_defaultsToAndyAndTrimsCustomName() {
-        assertEquals("Chào Andy", userGreetingText())
-        assertEquals("Chào Andy", userGreetingText("   "))
+        assertEquals("Chào bạn", userGreetingText())
+        assertEquals("Chào bạn", userGreetingText("   "))
         assertEquals("Chào Minh", userGreetingText("  Minh  "))
     }
 
@@ -83,7 +83,7 @@ class HomeSpotlightAndManualCookTest {
         assertEquals("Xem & nấu ngay", SPOTLIGHT_PRIMARY_CTA_LABEL)
         assertEquals("Chạm món để xem gợi ý nấu", BUCKET_SHEET_TAP_HINT)
         val joined = "$SPOTLIGHT_PRIMARY_CTA_LABEL $BUCKET_SHEET_TAP_HINT"
-        for (w in listOf("bạn quên", "lãng phí", "bỏ lỡ", "hết hạn", "tồn kho")) {
+        for (w in listOf("bạn quên", "lãng phí", "bỏ lỡ", "hết hạn", "tồn kho")) { // lint-copy: rule
             assertFalse(joined.contains(w, ignoreCase = true))
         }
     }

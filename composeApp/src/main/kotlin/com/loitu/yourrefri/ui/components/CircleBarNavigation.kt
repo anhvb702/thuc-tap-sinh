@@ -138,7 +138,7 @@ internal fun CircleTabBar(
                     }
                     Text(
                         text = tab.label,
-                        modifier = Modifier.padding(top = 2.dp),
+                        modifier = Modifier.padding(top = 6.dp),
                         style = MaterialTheme.typography.labelMedium,
                         fontSize = labelSize,
                         maxLines = NAV_LABEL_MAX_LINES,
