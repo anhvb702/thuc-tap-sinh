@@ -80,13 +80,9 @@ object AppDeepLink {
         is AppRoute.HandsFreeCook -> "$SCHEME://cook/${route.recipeId}"
     }
 
-    private fun isValidId(id: String): Boolean {
-        if (id.isBlank()) return false
-        if (id.contains('/')) return false
-        if (id.contains("..")) return false
-        if (id.any { it.isWhitespace() }) return false
-        return true
-    }
+    private val ID_PATTERN = Regex("^[A-Za-z0-9_-]{1,64}$")
+
+    private fun isValidId(id: String): Boolean = ID_PATTERN.matches(id)
 }
 
 /** Hàng đợi liên kết: giao đủ và đúng thứ tự, không gộp (conflate) khi nhiều liên kết đến liên tiếp. */

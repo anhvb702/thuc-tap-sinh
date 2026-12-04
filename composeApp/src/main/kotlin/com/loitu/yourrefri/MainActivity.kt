@@ -66,6 +66,8 @@ import kotlinx.datetime.toLocalDateTime
 import kotlin.time.Clock
 import kotlin.time.ExperimentalTime
 
+private const val MAX_BACKUP_BYTES = 2 * 1024 * 1024
+
 class MainActivity : ComponentActivity() {
     override fun onNewIntent(intent: android.content.Intent) {
         super.onNewIntent(intent)
@@ -276,8 +278,18 @@ private fun App(dependencies: AppContainer, settingsViewModel: SettingsViewModel
     ) { uri ->
         if (uri != null) {
             settingsViewModel.onIntent(SettingsIntent.StageImportJson {
-                contentResolver.openInputStream(uri)?.bufferedReader(Charsets.UTF_8)
-                    ?.use { it.readText() } ?: error("Không mở được file")
+                val bytes = contentResolver.openInputStream(uri)?.use { input ->
+                    val out = java.io.ByteArrayOutputStream()
+                    val buffer = ByteArray(8 * 1024)
+                    while (true) {
+                        val n = input.read(buffer)
+                        if (n < 0) break
+                        require(out.size() + n <= MAX_BACKUP_BYTES) { "Backup file too large" }
+                        out.write(buffer, 0, n)
+                    }
+                    out.toByteArray()
+                } ?: error("Không mở được file")
+                String(bytes, Charsets.UTF_8)
             })
         }
     }
