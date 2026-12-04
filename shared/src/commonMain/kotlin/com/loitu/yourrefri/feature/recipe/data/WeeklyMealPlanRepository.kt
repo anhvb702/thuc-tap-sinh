@@ -14,11 +14,6 @@ import kotlinx.serialization.json.Json
 import kotlinx.datetime.LocalDate
 import kotlin.coroutines.CoroutineContext
 
-enum class MealSlot {
-    LUNCH,
-    DINNER,
-}
-
 data class MealSlotKey(val day: LocalDate, val slot: MealSlot)
 
 data class WeeklyMealPlanEntry(

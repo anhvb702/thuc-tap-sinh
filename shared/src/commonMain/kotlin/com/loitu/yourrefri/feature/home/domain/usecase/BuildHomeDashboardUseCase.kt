@@ -4,8 +4,8 @@ import com.loitu.yourrefri.feature.home.domain.model.HomeDashboardData
 import com.loitu.yourrefri.feature.home.logic.homeGreeting
 import com.loitu.yourrefri.feature.pantry.logic.PantryGridState
 import com.loitu.yourrefri.feature.pantry.logic.cellsOf
-import com.loitu.yourrefri.feature.recipe.data.MealSlot
-import com.loitu.yourrefri.feature.recipe.data.Recipe
+import com.loitu.yourrefri.feature.recipe.domain.model.MealSlot
+import com.loitu.yourrefri.feature.recipe.domain.model.Recipe
 import com.loitu.yourrefri.feature.recipe.logic.FamilyTasteProfile
 import com.loitu.yourrefri.feature.recipe.logic.cookableRecipes
 import com.loitu.yourrefri.feature.recipe.logic.recommendRecipes

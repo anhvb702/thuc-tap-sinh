@@ -1,7 +1,7 @@
 package com.loitu.yourrefri.feature.recipe.domain.usecase
 
 import com.loitu.yourrefri.feature.pantry.logic.PantryGridState
-import com.loitu.yourrefri.feature.recipe.data.Recipe
+import com.loitu.yourrefri.feature.recipe.domain.model.Recipe
 import com.loitu.yourrefri.feature.recipe.domain.model.RecipeCatalogData
 import com.loitu.yourrefri.feature.recipe.logic.FamilyTasteProfile
 import com.loitu.yourrefri.feature.recipe.logic.cookableRecipes

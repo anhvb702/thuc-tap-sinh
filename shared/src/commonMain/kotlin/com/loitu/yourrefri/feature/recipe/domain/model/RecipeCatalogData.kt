@@ -1,6 +1,6 @@
 package com.loitu.yourrefri.feature.recipe.domain.model
 
-import com.loitu.yourrefri.feature.recipe.data.Recipe
+import com.loitu.yourrefri.feature.recipe.domain.model.Recipe
 import com.loitu.yourrefri.feature.recipe.logic.RecipeRecommendation
 
 data class RecipeCatalogData(

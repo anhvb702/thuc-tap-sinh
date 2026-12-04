@@ -1,5 +1,9 @@
 package com.loitu.yourrefri.feature.recipe.data
 
+import com.loitu.yourrefri.feature.recipe.domain.model.Measure
+import com.loitu.yourrefri.feature.recipe.domain.model.Recipe
+import com.loitu.yourrefri.feature.recipe.domain.model.Seasoning
+import com.loitu.yourrefri.feature.recipe.domain.model.Slot
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 
