@@ -51,6 +51,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
+import com.loitu.yourrefri.core.network.createAuthenticatedHttpJsonClient
 import com.loitu.yourrefri.feature.home.data.DiningWorkerClient
 import com.loitu.yourrefri.feature.home.data.fallbackCityHint
 import com.loitu.yourrefri.feature.home.data.fetchFreshCoarseLocation
@@ -785,7 +786,7 @@ fun MainScaffold(
             if (navState.diningDialogOpen) {
                 val context = LocalContext.current
                 val diningPrefs = remember { context.getSharedPreferences("dining_filter", android.content.Context.MODE_PRIVATE) }
-                val diningWorker = remember { DiningWorkerClient() }
+                val diningWorker = remember { DiningWorkerClient(httpClient = createAuthenticatedHttpJsonClient()) }
                 var pendingPermission by remember { mutableStateOf<CompletableDeferred<Boolean>?>(null) }
                 var diningLocationHint by remember { mutableStateOf<String?>(null) }
                 val requestPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
