@@ -241,10 +241,12 @@ class ShippedRecipeBundleTest {
     }
 
     @Test
-    fun everyShippedRecipeHasFourNonBlankStepsAndPositiveDuration() {
+    fun everyShippedRecipeHasDetailedStepsAlignedTimersAndPositiveDuration() {
         shippedRecipes().forEach { recipe ->
-            assertEquals(4, recipe.steps.size, "${recipe.id} must have four steps")
+            assertTrue(recipe.steps.size in 6..8, "${recipe.id} must have six to eight steps")
             assertTrue(recipe.steps.all(String::isNotBlank), "${recipe.id} has a blank step")
+            assertEquals(recipe.steps.size, recipe.stepMinutes.size, "${recipe.id} must have one timer entry per step")
+            assertTrue(recipe.stepMinutes.any { (it ?: 0) > 0 }, "${recipe.id} must have a positive step timer")
             assertTrue((recipe.minutes ?: 0) > 0, "${recipe.id} must have positive minutes")
         }
     }
@@ -299,9 +301,9 @@ class ShippedRecipeBundleTest {
             .single { it.id == "rau-muong-xao-hanh" }
 
         assertEquals("Rau muống xào hành tây", recipe.title)
-        assertEquals(4, recipe.steps.size)
+        assertTrue(recipe.steps.size in 6..8)
         assertTrue("hành tây" in recipe.steps[0].lowercase())
-        assertTrue("hành tây" in recipe.steps[1].lowercase())
+        assertTrue(recipe.steps.drop(1).any { "hành tây" in it.lowercase() })
         assertTrue(recipe.required.any { "hanh-tay" in it.anyOf })
     }
 
