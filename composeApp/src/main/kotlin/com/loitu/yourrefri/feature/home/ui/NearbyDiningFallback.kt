@@ -59,6 +59,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.core.content.ContextCompat
+import com.loitu.yourrefri.core.network.HttpRateLimitedException
 import com.loitu.yourrefri.feature.home.domain.model.MAX_RECOMMENDED_PLACES
 import com.loitu.yourrefri.feature.home.domain.model.RecommendedPlace
 import com.loitu.yourrefri.feature.home.domain.model.formatDistanceVi
@@ -78,6 +79,7 @@ internal const val SMART_DINING_CTA = "Gợi ý quán gần đây"
 internal const val SMART_DINING_LOADING = "Đang tìm quán gần đây..."
 internal const val SMART_DINING_EMPTY = "Chưa tìm thấy quán gần đây"
 internal const val SMART_DINING_ERROR = "Không kết nối được, thử mở Google Maps"
+internal const val SMART_DINING_RATE_LIMITED = "Bạn tìm hơi nhanh, thử lại sau 1 phút nhé"
 internal const val SMART_DINING_OPEN_MAPS = "Mở Maps"
 internal const val SMART_DINING_FALLBACK_MAPS = "Mở Google Maps"
 internal const val DINING_CRAVING_PLACEHOLDER = "Muốn ăn gì? (gõ hoặc bấm micro)"
@@ -399,7 +401,14 @@ internal fun NearbyDiningFilterDialog(
                             )
                         }
                         when {
-                            result.isFailure -> Text(SMART_DINING_ERROR, color = colors.text)
+                            result.isFailure -> Text(
+                                if (result.exceptionOrNull() is HttpRateLimitedException) {
+                                    SMART_DINING_RATE_LIMITED
+                                } else {
+                                    SMART_DINING_ERROR
+                                },
+                                color = colors.text,
+                            )
                             places.isNullOrEmpty() -> Text(SMART_DINING_EMPTY, color = colors.text)
                             else -> places.forEach { place ->
                                 RecommendedPlaceCard(place = place, onOpenMaps = { onOpenPlacePin(place) })
