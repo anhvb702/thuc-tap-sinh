@@ -67,4 +67,15 @@ class CleanArchitectureGuardTest {
         )
         assertTrue(found.isEmpty(), "Tầng ui import hạ tầng trực tiếp:\n" + found.joinToString("\n"))
     }
+
+    @Test
+    fun onlyCoreNetworkUsesHttpUrlConnection() {
+        val files = kotlinFiles("composeApp/src/main/kotlin")
+        assertTrue(files.isNotEmpty(), "Không tìm thấy file nào trong composeApp/main")
+        val found = violations(
+            files.filterNot { isUnder(it, "core/network") },
+            Regex("""^\s*import\s+java\.net\.HttpURLConnection"""),
+        )
+        assertTrue(found.isEmpty(), "HttpURLConnection dùng ngoài core/network:\n" + found.joinToString("\n"))
+    }
 }
