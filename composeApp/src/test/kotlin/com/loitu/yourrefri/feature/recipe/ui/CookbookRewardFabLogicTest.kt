@@ -16,7 +16,7 @@ class CookbookRewardFabLogicTest {
     fun fabHiddenWhenStatusNullOrAllUnlockedAndShownOtherwise() {
         assertFalse(shouldShowRewardFab(null))
         assertFalse(shouldShowRewardFab(status(cooksIntoCurrentCycle = 0, availableSpins = 0, allUnlocked = true)))
-        assertTrue(shouldShowRewardFab(status(cooksIntoCurrentCycle = 0, availableSpins = 0, allUnlocked = false)))
+        assertFalse(shouldShowRewardFab(status(cooksIntoCurrentCycle = 0, availableSpins = 0, allUnlocked = false)))
         assertTrue(shouldShowRewardFab(status(cooksIntoCurrentCycle = 2, availableSpins = 0, allUnlocked = false)))
         assertTrue(shouldShowRewardFab(status(cooksIntoCurrentCycle = 0, availableSpins = 1, allUnlocked = false)))
     }

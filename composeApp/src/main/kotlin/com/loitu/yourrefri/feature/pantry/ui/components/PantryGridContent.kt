@@ -82,6 +82,7 @@ internal fun PantryGridHeader(
             Column(Modifier.weight(1f)) {
                 Text(PantryScreenCopy.eyebrow, style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold), color = colors.accentText)
                 Text(PantryScreenCopy.title, style = MaterialTheme.typography.headlineMedium.copy(fontWeight = FontWeight.Bold), color = colors.text)
+                Text("Hạn dùng là ước tính", style = MaterialTheme.typography.bodySmall, color = colors.muted)
             }
             IconButton(onClick = onToggleSearch) {
                 Icon(

@@ -122,7 +122,7 @@ internal fun CircleTabBar(
         Canvas(Modifier.matchParentSize()) {
             drawNotchedBar(size.width * centerFraction(), colors.navContainer, colors.line)
         }
-        Row(Modifier.fillMaxWidth().selectableGroup()) {
+        Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp).selectableGroup()) {
             tabs.forEach { tab ->
                 val selected = currentTab == tab
                 Column(
