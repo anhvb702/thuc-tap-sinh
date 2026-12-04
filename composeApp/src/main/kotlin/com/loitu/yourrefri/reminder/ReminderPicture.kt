@@ -8,9 +8,9 @@ object ReminderPicture {
     data class Entry(val recipeId: String, val assetPath: String, val titleVi: String)
 
     val ENTRIES: List<Entry> = listOf(
-        Entry("thit-kho-trung", "notify/thit-kho-trung.jpg", "Thịt kho trứng"),
-        Entry("canh-rau-ngot-thit-bam", "notify/canh-rau-ngot-thit-bam.jpg", "Canh rau ngót thịt băm"),
-        Entry("dau-phu-sot-ca-chua", "notify/dau-phu-sot-ca-chua.jpg", "Đậu phụ sốt cà chua"),
+        Entry("thit-kho-trung", "notify/thit-kho-trung.webp", "Thịt kho trứng"),
+        Entry("canh-rau-ngot-thit-bam", "notify/canh-rau-ngot-thit-bam.webp", "Canh rau ngót thịt băm"),
+        Entry("dau-phu-sot-ca-chua", "notify/dau-phu-sot-ca-chua.webp", "Đậu phụ sốt cà chua"),
     )
 
     /** day: số ngày trong năm (1..366); cùng ngày luôn ra cùng món. */

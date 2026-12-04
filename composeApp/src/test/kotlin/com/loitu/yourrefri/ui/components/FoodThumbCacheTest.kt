@@ -1,5 +1,6 @@
 package com.loitu.yourrefri.ui.components
 
+import android.graphics.Bitmap
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotEquals
@@ -40,6 +41,21 @@ class FoodThumbCacheTest {
     fun cacheKeyFor_separatesDifferentAssets() {
         assertNotEquals(cacheKeyFor(foodAssetCandidates("ca-chua"), 128), cacheKeyFor(foodAssetCandidates("trung"), 128))
         assertNotEquals(cacheKeyFor(foodAssetCandidates("ca-chua"), 128), cacheKeyFor(iconAssetCandidates("ca-chua"), 128))
+    }
+
+    @Test
+    fun computeAssetCacheBudgetKb_scalesWithHeapAndIsBounded() {
+        assertEquals(8192, computeAssetCacheBudgetKb(64L * 1024 * 1024))
+        assertEquals(16384, computeAssetCacheBudgetKb(128L * 1024 * 1024))
+        assertEquals(28672, computeAssetCacheBudgetKb(512L * 1024 * 1024))
+    }
+
+    @Test
+    fun preferredBitmapConfigFor_usesRgb565ForOpaquePhotosOnly() {
+        assertEquals(Bitmap.Config.RGB_565, preferredBitmapConfigFor("food/toi.webp"))
+        assertEquals(Bitmap.Config.RGB_565, preferredBitmapConfigFor("recipes/pho.webp"))
+        assertEquals(Bitmap.Config.ARGB_8888, preferredBitmapConfigFor("icons/toi.webp"))
+        assertEquals(Bitmap.Config.ARGB_8888, preferredBitmapConfigFor("foo.png"))
     }
 
     @Test

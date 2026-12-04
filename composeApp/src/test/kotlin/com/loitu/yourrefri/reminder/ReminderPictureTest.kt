@@ -16,7 +16,7 @@ class ReminderPictureTest {
     fun everyPictureMapsToARealRecipeId() {
         for (entry in ReminderPicture.ENTRIES) {
             assertTrue(hasRecipeId(entry.recipeId), "công thức không tồn tại: ${entry.recipeId}")
-            assertTrue(entry.assetPath.startsWith("notify/") && entry.assetPath.endsWith(".jpg"), entry.assetPath)
+            assertTrue(entry.assetPath.startsWith("notify/") && entry.assetPath.endsWith(".webp"), entry.assetPath)
             assertTrue(File("src/main/assets/${entry.assetPath}").exists(), "thiếu ảnh ${entry.assetPath}")
         }
     }
