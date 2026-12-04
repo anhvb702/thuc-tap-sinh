@@ -112,9 +112,20 @@ internal fun openPlacePinOnMaps(context: Context, place: RecommendedPlace): Bool
 private fun openMaps(context: Context, geoUri: String, webUri: String): Boolean =
     startMapsActivity(context, geoUri) || startMapsActivity(context, webUri)
 
+private const val GOOGLE_MAPS_PACKAGE = "com.google.android.apps.maps"
+
 private fun startMapsActivity(context: Context, uri: String): Boolean {
     val intent = Intent(Intent.ACTION_VIEW, Uri.parse(uri)).apply {
         addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+    }
+    if (uri.startsWith("geo:")) {
+        val pinned = Intent(intent).setPackage(GOOGLE_MAPS_PACKAGE)
+        try {
+            context.startActivity(pinned)
+            return true
+        } catch (_: ActivityNotFoundException) {
+            // Không có Google Maps: dùng intent chung bên dưới.
+        }
     }
     return try {
         context.startActivity(intent)

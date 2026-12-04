@@ -94,7 +94,7 @@ class ReminderReceiver : BroadcastReceiver() {
                 }
             } catch (e: Exception) {
                 // A later scheduled reminder can retry if local data is temporarily unavailable.
-                android.util.Log.w("ReminderReceiver", "Không gửi được nhắc: ${e.javaClass.simpleName} ${e.message}", e)
+                android.util.Log.w("ReminderReceiver", e.javaClass.simpleName)
             } finally {
                 completeReminderWork(
                     closeDriver = { driver?.close() },

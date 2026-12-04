@@ -193,6 +193,19 @@ class BackupCodecTest {
     }
 
     @Test
+    fun decode_rejectsOversizedCollectionsAndIds() {
+        val tooManyPantry = expected.copy(pantry = List(2_001) { PantryBackupItem("id$it", true, "2026-11-01") })
+        assertFailsWith<IllegalArgumentException> { BackupCodec.encode(tooManyPantry) }
+        val rawItems = (0 until 2_001).joinToString(",") { """{"ingredientId":"id$it","have":true,"markedAt":"2026-11-01"}""" }
+        val rawJson = """{"format":"yourrefri-backup","version":1,"pantry":[$rawItems],"shelfOverrides":[],"quantities":[],"cookLogs":[]}"""
+        assertFailsWith<IllegalArgumentException> { BackupCodec.decode(rawJson) }
+
+        val longId = "x".repeat(129)
+        val longIdSnapshot = expected.copy(pantry = listOf(PantryBackupItem(longId, true, "2026-11-01")))
+        assertFailsWith<IllegalArgumentException> { BackupCodec.encode(longIdSnapshot) }
+    }
+
+    @Test
     fun decode_rejectsUnsupportedUnitOverride() {
         val invalid = validJson.replace("\"unit\":\"quả\"", "\"unit\":\"lon\"")
         assertFailsWith<IllegalArgumentException> { BackupCodec.decode(invalid) }

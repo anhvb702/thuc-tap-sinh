@@ -11,6 +11,10 @@ object BackupCodec {
     const val FORMAT = "yourrefri-backup"
     const val LEGACY_VERSION = 1
     const val VERSION = 2
+    private const val MAX_ITEMS = 2_000
+    private const val MAX_COOK_LOGS = 10_000
+    private const val MAX_WEEKLY_MEALS = 1_000
+    private const val MAX_ID_LENGTH = 128
 
     private val json = Json {
         ignoreUnknownKeys = false
@@ -47,6 +51,7 @@ object BackupCodec {
             require(snapshot.favorites.isEmpty()) { "Version 1 cannot contain favorites" }
             require(snapshot.cookMeals.isEmpty()) { "Version 1 cannot contain cook meals" }
         }
+        validateBounds(snapshot)
         snapshot.tasteProfile?.let { profile ->
             require(profile.avoidIngredientIds.all { it.isNotBlank() && ',' !in it }) {
                 "Taste profile ingredient ids must be non-empty and contain no commas"
@@ -117,6 +122,45 @@ object BackupCodec {
                 require(swapDays.add(swap.dayIndex)) { "Weekly swap day must be unique" }
             }
         }
+    }
+
+    private fun validateBounds(snapshot: PantryBackupSnapshot) {
+        fun <T> cap(name: String, list: List<T>, max: Int) =
+            require(list.size <= max) { "Backup $name has too many entries" }
+        cap("pantry", snapshot.pantry, MAX_ITEMS)
+        cap("shelfOverrides", snapshot.shelfOverrides, MAX_ITEMS)
+        cap("quantities", snapshot.quantities, MAX_ITEMS)
+        cap("units", snapshot.units, MAX_ITEMS)
+        cap("favorites", snapshot.favorites, MAX_ITEMS)
+        cap("cookLogs", snapshot.cookLogs, MAX_COOK_LOGS)
+        cap("cookMeals", snapshot.cookMeals, MAX_COOK_LOGS)
+        cap("weeklyMeals", snapshot.weeklyMeals, MAX_WEEKLY_MEALS)
+        cap("mealToggles", snapshot.mealToggles, MAX_WEEKLY_MEALS)
+        snapshot.tasteProfile?.let { cap("avoidIngredientIds", it.avoidIngredientIds.toList(), MAX_ITEMS) }
+        snapshot.weeklySettings?.let {
+            cap("weekly preferences", it.preferenceIds, MAX_ITEMS)
+            cap("weekly unchecked ids", it.uncheckedIds, MAX_ITEMS)
+        }
+
+        val ids = sequence {
+            snapshot.pantry.forEach { yield(it.ingredientId) }
+            snapshot.shelfOverrides.forEach { yield(it.ingredientId) }
+            snapshot.quantities.forEach { yield(it.ingredientId) }
+            snapshot.units.forEach { yield(it.ingredientId) }
+            snapshot.favorites.forEach { yield(it.recipeId) }
+            snapshot.weeklyMeals.forEach { yield(it.recipeId) }
+            snapshot.cookLogs.forEach { log ->
+                yield(log.recipeId)
+                yieldAll(log.savedIngredientIds)
+            }
+            snapshot.tasteProfile?.avoidIngredientIds?.forEach { yield(it) }
+            snapshot.weeklySettings?.let {
+                yield(it.goalId)
+                yieldAll(it.preferenceIds)
+                yieldAll(it.uncheckedIds)
+            }
+        }
+        require(ids.all { it.length <= MAX_ID_LENGTH }) { "Backup id is too long" }
     }
 
     private fun validateUniqueIds(table: String, ids: List<String>) {

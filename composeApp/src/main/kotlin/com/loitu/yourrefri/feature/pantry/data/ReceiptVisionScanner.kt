@@ -21,6 +21,9 @@ import kotlinx.coroutines.withContext
 internal const val RECEIPT_VISION_PROMPT =
     "Đây là ảnh hóa đơn siêu thị hoặc giỏ đồ ăn. Chỉ liệt kê tên các nguyên liệu, thực phẩm thấy được bằng tiếng Việt, cách nhau bằng dấu phẩy (nếu thấy số lượng rõ thì ghi dạng 'tên x2'). Không giải thích thêm."
 
+internal const val MAX_RECEIPT_IMAGE_BYTES = 2 * 1024 * 1024
+internal const val MAX_RECEIPT_IMAGE_SIDE = 1280
+
 internal const val RECEIPT_SCAN_LOADING = "Đang đọc ảnh..."
 internal const val RECEIPT_SCAN_EMPTY = "Chưa nhận ra món nào từ ảnh, bạn chọn nhanh bên dưới nhé"
 internal const val RECEIPT_SCAN_BUTTON = "Quét ảnh"
@@ -63,7 +66,7 @@ internal interface ReceiptVisionGateway {
  */
 internal class FirebaseReceiptVisionGateway(private val context: Context) : ReceiptVisionGateway {
     override suspend fun scanJpeg(jpegBytes: ByteArray): String? {
-        if (jpegBytes.isEmpty()) return null
+        if (jpegBytes.isEmpty() || jpegBytes.size > MAX_RECEIPT_IMAGE_BYTES) return null
         val model = try {
             if (!isCloudAiReady(context)) return null
             Firebase.ai(backend = GenerativeBackend.googleAI()).generativeModel(
@@ -92,11 +95,14 @@ internal class FirebaseReceiptVisionGateway(private val context: Context) : Rece
     }
 }
 
-/** Thu nhỏ ảnh chụp (giữ tỉ lệ nếu rộng hơn [maxWidth]) rồi nén JPEG chất lượng 80. Không lưu ra đĩa. */
-internal fun bitmapToCompactJpeg(bitmap: Bitmap, maxWidth: Int = 1024): ByteArray {
-    val scaled = if (bitmap.width > maxWidth) {
-        val height = (bitmap.height * maxWidth.toFloat() / bitmap.width).roundToInt().coerceAtLeast(1)
-        Bitmap.createScaledBitmap(bitmap, maxWidth, height, true)
+/** Thu nhỏ ảnh chụp (giữ tỉ lệ nếu cạnh dài hơn [maxSide]) rồi nén JPEG chất lượng 80. Không lưu ra đĩa. */
+internal fun bitmapToCompactJpeg(bitmap: Bitmap, maxSide: Int = 1024): ByteArray {
+    val longest = maxOf(bitmap.width, bitmap.height)
+    val scaled = if (longest > maxSide) {
+        val ratio = maxSide.toFloat() / longest
+        val w = (bitmap.width * ratio).roundToInt().coerceAtLeast(1)
+        val h = (bitmap.height * ratio).roundToInt().coerceAtLeast(1)
+        Bitmap.createScaledBitmap(bitmap, w, h, true)
     } else {
         bitmap
     }
@@ -107,13 +113,21 @@ internal fun bitmapToCompactJpeg(bitmap: Bitmap, maxWidth: Int = 1024): ByteArra
 }
 
 /** Đọc ảnh từ Photo Picker, thu nhỏ và nén JPEG trên Dispatchers.IO. Lỗi đọc thì trả null. */
-internal suspend fun uriToCompactJpeg(context: Context, uri: Uri, maxWidth: Int = 1024): ByteArray? =
+internal suspend fun uriToCompactJpeg(context: Context, uri: Uri, maxSide: Int = 1024): ByteArray? =
     withContext(Dispatchers.IO) {
         try {
-            val bitmap = context.contentResolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it) }
+            val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+            context.contentResolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, bounds) }
+                ?: return@withContext null
+            if (bounds.outWidth <= 0 || bounds.outHeight <= 0) return@withContext null
+            var sample = 1
+            val longest = maxOf(bounds.outWidth, bounds.outHeight)
+            while (longest / sample > MAX_RECEIPT_IMAGE_SIDE) sample *= 2
+            val options = BitmapFactory.Options().apply { inSampleSize = sample }
+            val bitmap = context.contentResolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, options) }
                 ?: return@withContext null
             try {
-                bitmapToCompactJpeg(bitmap, maxWidth)
+                bitmapToCompactJpeg(bitmap, maxSide)
             } finally {
                 bitmap.recycle()
             }
