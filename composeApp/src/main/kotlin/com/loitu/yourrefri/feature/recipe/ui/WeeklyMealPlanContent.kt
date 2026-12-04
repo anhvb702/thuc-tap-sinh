@@ -146,6 +146,12 @@ internal fun ServingsInputBar(
                     }
                 },
                 singleLine = true,
+                shape = RoundedCornerShape(12.dp),
+                colors = androidx.compose.material3.OutlinedTextFieldDefaults.colors(
+                    focusedContainerColor = colors.surfaceSoft,
+                    unfocusedContainerColor = colors.surfaceSoft,
+                    unfocusedBorderColor = colors.line,
+                ),
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                 textStyle = MaterialTheme.typography.bodyLarge.copy(
                     textAlign = TextAlign.Center,

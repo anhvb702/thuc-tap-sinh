@@ -31,6 +31,7 @@ import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.AlertDialog
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -694,6 +695,25 @@ fun MainScaffold(
                         }
                     }
                 }
+            }
+            if (showBottomBar) {
+                // Lớp mờ dần sau thanh tab nổi (không chạm được): chữ cuộn tới đáy tan dần thay vì bị thanh cắt ngang.
+                val scrimColors = AppTheme.colors
+                Box(
+                    Modifier
+                        .align(Alignment.BottomCenter)
+                        .fillMaxWidth()
+                        .height(floatingBarInset + 24.dp)
+                        .background(
+                            androidx.compose.ui.graphics.Brush.verticalGradient(
+                                listOf(
+                                    androidx.compose.ui.graphics.Color.Transparent,
+                                    scrimColors.background.copy(alpha = 0.92f),
+                                    scrimColors.background,
+                                ),
+                            ),
+                        ),
+                )
             }
             val queueOverlayAllowed = navState.fullScreenRoute == null && handsFreeRecipe == null && cookDone == null && !showHistory
             val queueBoxOpen = navState.shoppingQueueExpanded && queueOverlayAllowed && queueBuyItems.isNotEmpty()

@@ -64,7 +64,11 @@ internal fun buildReminderPopupData(state: PantryGridState, dayOfYear: Int): Rem
         recipeId = entry.recipeId,
         dishTitle = entry.titleVi,
         badgeLabel = if (urgentCount > 0) "NÊN NẤU SỚM" else "GỢI Ý BẾP NHÀ",
-        urgentSummary = if (urgentCount > 0) "$urgentCount món nên dùng sớm: $urgentNames" else null,
+        urgentSummary = if (urgentCount > 0) {
+            val shown = urgentItems.take(2).size
+            val rest = urgentCount - shown
+            "Cần dùng sớm: $urgentNames" + if (rest > 0) " và $rest món khác" else ""
+        } else null,
         urgentCount = urgentCount,
     )
 }

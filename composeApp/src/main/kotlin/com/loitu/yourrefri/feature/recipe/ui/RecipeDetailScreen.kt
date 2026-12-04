@@ -239,7 +239,7 @@ fun RecipeDetailScreen(
                 if (recipe.seasonings.isNotEmpty()) {
                     RecipeSeasonings(recipe.seasonings, recipe.servings, selectedServings)
                 }
-                Spacer(Modifier.height(8.dp))
+                Spacer(Modifier.height(120.dp))
             }
 
             Surface(color = colors.background, border = BorderStroke(1.dp, colors.line)) {
