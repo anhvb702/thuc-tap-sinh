@@ -4,6 +4,20 @@
 
 Tài liệu này giải thích cấu trúc module, dữ liệu cục bộ, ranh giới mạng và bảo mật ở mức kỹ thuật. Hành vi người dùng xem [SPEC.md](../SPEC.md); điều hướng và hàng chờ đi chợ xem [navigation-and-shopping-queue.md](modules/navigation-and-shopping-queue.md); quyết định đã chốt xem [DECISIONS.md](../DECISIONS.md).
 
+## Tech Stack
+
+| Nhóm | Công nghệ và vai trò |
+| --- | --- |
+| Ngôn ngữ & nền tảng | Kotlin `2.2.20`, Kotlin Multiplatform (`:shared`, đích Android), JDK Temurin `21` trong CI và release, Gradle Wrapper `8.13`, Android Gradle Plugin (AGP) `8.11.1`. Android `minSdk 24`, `compileSdk 36`, `targetSdk 36`. |
+| Giao diện (UI) | Compose Multiplatform `1.7.3` (Runtime, Foundation, Material 3, UI), AndroidX Activity Compose `1.9.3`, Lifecycle ViewModel Compose và Runtime Compose `2.8.4`, SplashScreen `1.0.1`. `FoodThumb` giải mã ảnh WebP không trong suốt bằng `RGB_565` và lưu ảnh đã giải mã trong `LruCache`. |
+| Bất đồng bộ, thời gian & dữ liệu | `kotlinx-coroutines-core` `1.10.2`, `kotlinx-datetime` `0.7.1`, `kotlinx-serialization-json` `1.9.0`. |
+| Cơ sở dữ liệu cục bộ | SQLDelight `2.1.0`, schema v10. Dùng `android-driver` trên thiết bị và `sqlite-driver` với `JdbcSqliteDriver` in-memory cho unit test trên JVM. |
+| Mạng, AI & bảo mật | `java.net.HttpURLConnection` được bọc tại `core/network/HttpJsonClient.kt`. Firebase BOM `33.16.0` quản lý Firebase AI Logic (Gemini cho giọng nói và quét hóa đơn), App Check (Play Integrity cho release, Debug provider cho debug), Crashlytics, Analytics, Performance và Remote Config. Open-Meteo cung cấp thời tiết, Cloudflare Worker `yourrefri-dining` làm proxy cho Đi ăn ngoài. |
+| Kiểm thử | `kotlin-test` `2.2.20`, JUnit `4.13.2`, `kotlinx-coroutines-test` `1.10.2`, AndroidX Test Runner `1.5.2`, AndroidX Test Ext JUnit `1.2.1` và Espresso `3.5.1`. Kiểm tra bổ trợ gồm `CleanArchitectureGuardTest`, `scripts/lint-copy.ps1` và `scripts/jev.ps1`. |
+| CI/CD & phát hành | GitHub Actions chạy unit test hai module, build APK debug và AAB release chưa ký để kiểm R8 trong `android-ci.yml`. Workflow `release.yml` khởi chạy thủ công, tạo `.aab` đã ký, kiểm chữ ký bằng `jarsigner` và xuất `mapping.txt` của R8 theo định dạng ProGuard. Workflow tự tải AAB và mapping lên Google Play khi bật `upload_to_play` và có thông tin xác thực. Kênh mặc định là Internal Testing (`internal`), có thể chọn `alpha`. |
+
+Nguồn cấu hình gồm [Gradle version catalog](../gradle/libs.versions.toml), [Gradle Wrapper](../gradle/wrapper/gradle-wrapper.properties), [Android CI](../.github/workflows/android-ci.yml) và [Android Release](../.github/workflows/release.yml).
+
 ## 1. Hai module và luồng phụ thuộc
 
 ```mermaid
