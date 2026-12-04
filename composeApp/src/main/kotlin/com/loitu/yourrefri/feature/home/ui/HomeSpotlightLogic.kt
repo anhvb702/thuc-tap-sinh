@@ -26,7 +26,7 @@ internal fun spotlightSubtitle(suggestion: RecipeRecommendation): String = build
 
 internal fun resetDismissedSuggestions(): Set<String> = emptySet()
 
-internal const val DEFAULT_USER_NAME = "Andy"
+internal const val DEFAULT_USER_NAME = "bạn"
 
 internal const val SPOTLIGHT_PRIMARY_CTA_LABEL = "Xem & nấu ngay"
 
