@@ -18,6 +18,9 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.widthIn
+import com.loitu.yourrefri.ui.components.MAX_READING_WIDTH_DP
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
@@ -138,10 +141,12 @@ fun HomeScreen(
         )
     }
 
+    Box(modifier.fillMaxSize().background(colors.background), contentAlignment = Alignment.TopCenter) {
     Column(
-        modifier = modifier
-            .fillMaxSize()
-            .background(colors.background)
+        modifier = Modifier
+            .widthIn(max = MAX_READING_WIDTH_DP)
+            .fillMaxWidth()
+            .fillMaxHeight()
             .verticalScroll(rememberScrollState())
             .padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = bottomBarInset + 84.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp),
@@ -174,6 +179,7 @@ fun HomeScreen(
                 HomeQuickTile(AppIcons.Clock, CookHistoryCopy.title, onNavigateToHistory, Modifier.weight(1f))
             }
         }
+    }
     }
     activeBucket?.let { bucket ->
         val items = when (bucket) {

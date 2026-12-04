@@ -4,7 +4,11 @@ import android.app.TimePickerDialog
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.widthIn
+import com.loitu.yourrefri.ui.components.MAX_READING_WIDTH_DP
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
@@ -214,10 +218,12 @@ fun SettingsScreen(
         onTestReminder, appVersionName, onDismiss = closeSheet,
     )
 
+    Box(modifier.fillMaxSize().background(colors.background), contentAlignment = Alignment.TopCenter) {
     Column(
-        modifier = modifier
-            .fillMaxSize()
-            .background(colors.background)
+        modifier = Modifier
+            .widthIn(max = MAX_READING_WIDTH_DP)
+            .fillMaxWidth()
+            .fillMaxHeight()
             .verticalScroll(rememberScrollState())
             .padding(start = 24.dp, end = 24.dp, top = 16.dp, bottom = com.loitu.yourrefri.ui.LocalFloatingBarInset.current + 32.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -292,5 +298,6 @@ fun SettingsScreen(
             }
             Text(SettingsPresentation.onDeviceLine, fontSize = 14.sp, color = colors.text)
         }
+    }
     }
 }
