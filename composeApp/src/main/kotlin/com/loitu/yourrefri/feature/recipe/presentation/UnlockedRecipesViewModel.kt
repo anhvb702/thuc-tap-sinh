@@ -1,5 +1,8 @@
-package com.loitu.yourrefri.feature.recipe.ui
+package com.loitu.yourrefri.feature.recipe.presentation
 
+import com.loitu.yourrefri.feature.recipe.ui.UnlockedRecipesEffect
+import com.loitu.yourrefri.feature.recipe.ui.UnlockedRecipesIntent
+import com.loitu.yourrefri.feature.recipe.ui.UnlockedRecipesState
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.loitu.yourrefri.feature.recipe.data.UnlockedRecipeRepository

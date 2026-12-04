@@ -15,7 +15,10 @@ import android.speech.RecognitionSupport
 import android.speech.RecognitionSupportCallback
 import android.speech.RecognizerIntent
 import android.speech.SpeechRecognizer
-import com.google.firebase.FirebaseApp
+import com.loitu.yourrefri.feature.pantry.data.CloudSpeechTranscriber
+import com.loitu.yourrefri.feature.pantry.data.FirebaseVoiceTranscriptionGateway
+import com.loitu.yourrefri.feature.pantry.data.encodePcm16MonoToWav
+import com.loitu.yourrefri.feature.pantry.data.isCloudAiReady
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
 import java.util.concurrent.atomic.AtomicBoolean
@@ -145,7 +148,7 @@ internal fun isVoiceInputAvailable(context: Context): Boolean =
 
 internal fun isCloudVoiceFallbackAvailable(context: Context): Boolean =
     try {
-        FirebaseApp.getApps(context).isNotEmpty()
+        isCloudAiReady(context)
     } catch (_: Exception) {
         false
     }
@@ -222,7 +225,7 @@ internal fun startVoiceSession(
 ): VoiceSession? {
     val startCloudFallback: (() -> VoiceSession)? = gate?.takeIf { isCloudVoiceFallbackAvailable(context) }?.let { cloudGate ->
         {
-            val cloudTranscriber = transcriber ?: FirebaseGeminiTranscriber(context.applicationContext)
+            val cloudTranscriber = transcriber ?: FirebaseVoiceTranscriptionGateway(context.applicationContext)
             CloudFallbackVoiceSession(cloudGate, cloudTranscriber, onCloudRecording, onRms, onResult, onFailure)
         }
     }

@@ -1,5 +1,7 @@
-package com.loitu.yourrefri.feature.pantry.ui
+package com.loitu.yourrefri.feature.pantry.presentation
 
+import com.loitu.yourrefri.feature.pantry.ui.PantryGridIntent
+import com.loitu.yourrefri.feature.pantry.ui.PantryGridUiEffect
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.loitu.yourrefri.feature.pantry.data.Ingredient

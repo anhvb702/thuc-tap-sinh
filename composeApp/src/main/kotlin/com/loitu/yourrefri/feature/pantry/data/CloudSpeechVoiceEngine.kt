@@ -1,4 +1,4 @@
-package com.loitu.yourrefri.feature.pantry.ui
+package com.loitu.yourrefri.feature.pantry.data
 
 import android.content.Context
 import com.google.firebase.Firebase
@@ -19,15 +19,21 @@ internal interface CloudSpeechTranscriber {
     suspend fun transcribeVietnamese(audioBytes: ByteArray, mimeType: String = "audio/wav"): String?
 }
 
+/** Cổng chuyển giọng nói thành chữ; UI chỉ phụ thuộc interface này. */
+internal interface VoiceTranscriptionGateway : CloudSpeechTranscriber
+
+/** Firebase đã khởi tạo (có google-services.json) thì dùng được các tính năng AI đám mây. */
+internal fun isCloudAiReady(context: Context): Boolean = FirebaseApp.getApps(context).isNotEmpty()
+
 /**
  * Gọi Gemini qua Firebase AI Logic. Không có khóa API trong mã: Firebase đọc cấu hình từ google-services.json.
  * Firebase chưa khởi tạo thì trả null, không làm app crash.
  */
-internal class FirebaseGeminiTranscriber(private val context: Context) : CloudSpeechTranscriber {
+internal class FirebaseVoiceTranscriptionGateway(private val context: Context) : VoiceTranscriptionGateway {
     override suspend fun transcribeVietnamese(audioBytes: ByteArray, mimeType: String): String? {
         if (audioBytes.isEmpty()) return null
         val model = try {
-            if (FirebaseApp.getApps(context).isEmpty()) return null
+            if (!isCloudAiReady(context)) return null
             Firebase.ai(backend = GenerativeBackend.googleAI()).generativeModel(
                 modelName = "gemini-2.5-flash-lite",
                 generationConfig = generationConfig {

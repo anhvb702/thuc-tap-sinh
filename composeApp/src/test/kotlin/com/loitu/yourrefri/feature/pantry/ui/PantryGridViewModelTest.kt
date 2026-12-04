@@ -1,5 +1,6 @@
 package com.loitu.yourrefri.feature.pantry.ui
 
+import com.loitu.yourrefri.feature.pantry.presentation.PantryGridViewModel
 import com.loitu.yourrefri.feature.pantry.data.Ingredient
 import com.loitu.yourrefri.feature.pantry.data.PantryItem
 import com.loitu.yourrefri.feature.pantry.data.PantryRepository

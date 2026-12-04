@@ -1,5 +1,14 @@
-package com.loitu.yourrefri.feature.recipe.ui
+package com.loitu.yourrefri.feature.recipe.presentation
 
+import com.loitu.yourrefri.feature.recipe.ui.WeeklyMealPlanAction
+import com.loitu.yourrefri.feature.recipe.ui.WeeklyMealPlanEffect
+import com.loitu.yourrefri.feature.recipe.ui.WeeklyMealPlanIntent
+import com.loitu.yourrefri.feature.recipe.ui.WeeklyMealPlanState
+import com.loitu.yourrefri.feature.recipe.ui.WeeklyMealPlanStateAction
+import com.loitu.yourrefri.feature.recipe.ui.bumpDaySwapOffset
+import com.loitu.yourrefri.feature.recipe.ui.rollWeeklyPlanSettings
+import com.loitu.yourrefri.feature.recipe.ui.togglePreferenceTag
+import com.loitu.yourrefri.feature.recipe.ui.weeklyPlanWeekStart
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.loitu.yourrefri.feature.recipe.data.WeeklyMealPlanRepository

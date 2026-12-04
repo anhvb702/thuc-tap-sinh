@@ -2,6 +2,7 @@
 
 package com.loitu.yourrefri.feature.cooklog.ui
 
+import com.loitu.yourrefri.feature.cooklog.presentation.CookHistoryViewModel
 import com.loitu.yourrefri.feature.cooklog.data.CookLog
 import com.loitu.yourrefri.feature.cooklog.data.CookLogRepository
 import com.loitu.yourrefri.feature.cooklog.logic.CookHistoryWeekLabel

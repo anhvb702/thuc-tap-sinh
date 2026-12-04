@@ -1,16 +1,16 @@
-package com.loitu.yourrefri.feature.pantry.ui
+package com.loitu.yourrefri.feature.pantry.data
 
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.net.Uri
 import com.google.firebase.Firebase
-import com.google.firebase.FirebaseApp
 import com.google.firebase.ai.ai
 import com.google.firebase.ai.type.GenerativeBackend
 import com.google.firebase.ai.type.content
 import com.google.firebase.ai.type.generationConfig
-import com.loitu.yourrefri.feature.pantry.data.Ingredient
+import com.loitu.yourrefri.feature.pantry.ui.MAX_QUICK_ADD_QUANTITY
+import com.loitu.yourrefri.feature.pantry.ui.parseVoiceItems
 import java.io.ByteArrayOutputStream
 import kotlin.math.roundToInt
 import kotlinx.coroutines.CancellationException
@@ -52,15 +52,20 @@ internal fun parseScannedReceiptItems(rawText: String, ingredients: List<Ingredi
     return totals
 }
 
+/** Cổng đọc ảnh hóa đơn / giỏ đồ; UI chỉ phụ thuộc interface này. */
+internal interface ReceiptVisionGateway {
+    suspend fun scanJpeg(jpegBytes: ByteArray): String?
+}
+
 /**
  * Gửi ảnh JPEG tới Gemini qua Firebase AI Logic. Không có khóa API trong mã.
  * Firebase chưa khởi tạo hoặc lỗi mạng thì trả null, không làm app crash.
  */
-internal class FirebaseReceiptVisionScanner(private val context: Context) {
-    suspend fun scanJpeg(jpegBytes: ByteArray): String? {
+internal class FirebaseReceiptVisionGateway(private val context: Context) : ReceiptVisionGateway {
+    override suspend fun scanJpeg(jpegBytes: ByteArray): String? {
         if (jpegBytes.isEmpty()) return null
         val model = try {
-            if (FirebaseApp.getApps(context).isEmpty()) return null
+            if (!isCloudAiReady(context)) return null
             Firebase.ai(backend = GenerativeBackend.googleAI()).generativeModel(
                 modelName = "gemini-2.5-flash-lite",
                 generationConfig = generationConfig {
