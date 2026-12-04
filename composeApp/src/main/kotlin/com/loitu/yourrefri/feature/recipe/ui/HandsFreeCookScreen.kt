@@ -37,8 +37,6 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.TextButton
-import androidx.compose.runtime.mutableStateOf
 import com.loitu.yourrefri.feature.recipe.domain.model.Seasoning
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -212,7 +210,6 @@ fun HandsFreeCookScreen(
             onStep(pagerState.currentPage)
         }
 
-        var customTimerSeconds by remember(recipe.id, pagerState.currentPage) { mutableStateOf<Int?>(null) }
         val animatorsEnabled = areSystemAnimatorsEnabled()
         val fontScale = LocalDensity.current.fontScale
         val coroutineScope = rememberCoroutineScope()
@@ -301,23 +298,6 @@ fun HandsFreeCookScreen(
                         SeasoningSummary(recipe.seasonings.take(4))
                     }
                     val timerSeconds = stepTimerSeconds(recipe, page)
-                    val quickSeconds = customTimerSeconds.takeIf { page == pagerState.currentPage }
-                    if (timerSeconds == null && quickSeconds != null) {
-                        CookTimerCard(
-                            totalSeconds = quickSeconds,
-                            stepKey = page,
-                            dialSize = slideTimerDialDp(fontScale).dp,
-                            onTimerEndEpochChanged = onTimerEndEpochChanged,
-                        )
-                        TextButton(
-                            onClick = { customTimerSeconds = null },
-                            modifier = Modifier.heightIn(min = 44.dp),
-                        ) {
-                            Text("Đóng", color = colors.text, fontWeight = FontWeight.SemiBold)
-                        }
-                    } else if (timerSeconds == null) {
-                        QuickTimerStrip(onPick = { customTimerSeconds = it })
-                    }
                     if (timerSeconds != null) {
                         CookTimerCard(
                             totalSeconds = timerSeconds,
@@ -365,39 +345,6 @@ fun HandsFreeCookScreen(
                 colors = ButtonDefaults.buttonColors(containerColor = colors.cta, contentColor = colors.onCta),
             ) {
                 Text(state.nextLabel, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
-            }
-        }
-    }
-}
-
-@Composable
-private fun QuickTimerStrip(onPick: (Int) -> Unit) {
-    val colors = AppTheme.colors
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text(
-            text = "Hẹn giờ nhanh",
-            style = MaterialTheme.typography.labelLarge,
-            color = colors.accentText,
-            fontWeight = FontWeight.SemiBold,
-        )
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
-            listOf(3 to 180, 5 to 300, 10 to 600).forEach { (minutes, seconds) ->
-                Surface(
-                    onClick = { onPick(seconds) },
-                    modifier = Modifier.weight(1f).heightIn(min = 44.dp),
-                    shape = RoundedCornerShape(12.dp),
-                    color = colors.surfaceSoft,
-                    border = BorderStroke(1.dp, colors.line),
-                ) {
-                    Box(contentAlignment = Alignment.Center) {
-                        Text(
-                            text = "$minutes phút",
-                            style = MaterialTheme.typography.labelLarge,
-                            color = colors.text,
-                            fontWeight = FontWeight.SemiBold,
-                        )
-                    }
-                }
             }
         }
     }

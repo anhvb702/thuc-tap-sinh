@@ -5,7 +5,7 @@ import com.loitu.yourrefri.feature.recipe.logic.MysteryUnlockStatus
 internal const val REWARD_BANNER_TAGLINE = "Chăm nấu tại nhà, mở thêm món mới"
 
 internal fun shouldShowRewardFab(status: MysteryUnlockStatus?): Boolean =
-    status != null && !status.allUnlocked && (status.availableSpins > 0 || status.cooksIntoCurrentCycle > 0)
+    status != null && !status.allUnlocked
 
 internal fun isRewardFabReady(status: MysteryUnlockStatus?): Boolean =
     status != null && !status.allUnlocked && status.availableSpins > 0
