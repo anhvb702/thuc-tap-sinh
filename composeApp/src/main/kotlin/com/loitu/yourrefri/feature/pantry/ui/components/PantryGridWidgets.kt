@@ -582,6 +582,7 @@ internal fun WarmFoodCard(
                             Text(
                                 text = pantryRowStatus(days),
                                 style = MaterialTheme.typography.labelSmall.copy(
+                                    fontSize = 14.sp,
                                     fontWeight = if (urgent) FontWeight.SemiBold else FontWeight.Medium,
                                 ),
                                 color = if (urgent) colors.ctaText else colors.accentText,
