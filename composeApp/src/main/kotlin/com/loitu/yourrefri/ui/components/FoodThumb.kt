@@ -1,6 +1,7 @@
 package com.loitu.yourrefri.ui.components
 
 import android.content.Context
+import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.util.LruCache
 import androidx.compose.foundation.Image
@@ -20,6 +21,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.ImageBitmapConfig
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
@@ -66,10 +68,24 @@ private fun sizeBucketFor(reqSizePx: Int): Long =
 internal fun cacheKeyFor(candidates: List<String>, reqSizePx: Int): String =
     "${candidates.firstOrNull().orEmpty()}:${sizeBucketFor(reqSizePx)}"
 
+/** Ngân sách cache ảnh (KB): 1/8 heap JVM, từ 8 MB (máy yếu) đến 28 MB (máy mạnh). */
+internal fun computeAssetCacheBudgetKb(maxHeapBytes: Long): Int =
+    (maxHeapBytes / 8L / 1024L).toInt().coerceIn(8 * 1024, 28 * 1024)
+
+/** Ảnh không trong suốt (webp/jpg) dùng RGB_565 để giảm một nửa RAM; icon và png giữ ARGB_8888. */
+internal fun preferredBitmapConfigFor(assetPath: String): Bitmap.Config =
+    if (assetPath.startsWith("icons/") || assetPath.endsWith(".png", ignoreCase = true)) {
+        Bitmap.Config.ARGB_8888
+    } else {
+        Bitmap.Config.RGB_565
+    }
+
 private val assetBitmapCache by lazy {
-    object : LruCache<String, ImageBitmap>(28 * 1024) {
-        override fun sizeOf(key: String, value: ImageBitmap): Int =
-            ((value.width * value.height * 4) / 1024).coerceAtLeast(1)
+    object : LruCache<String, ImageBitmap>(computeAssetCacheBudgetKb(Runtime.getRuntime().maxMemory())) {
+        override fun sizeOf(key: String, value: ImageBitmap): Int {
+            val bytesPerPixel = if (value.config == ImageBitmapConfig.Rgb565) 2 else 4
+            return ((value.width * value.height * bytesPerPixel) / 1024).coerceAtLeast(1)
+        }
     }
 }
 private val missingAssetPaths = java.util.concurrent.ConcurrentHashMap.newKeySet<String>()
@@ -98,6 +114,7 @@ private suspend fun loadAssetAsync(
                 context.assets.open(path).use { BitmapFactory.decodeStream(it, null, options) }
                 options.inSampleSize = computeInSampleSize(options.outWidth, options.outHeight, targetSizePx)
                 options.inJustDecodeBounds = false
+                options.inPreferredConfig = preferredBitmapConfigFor(path)
                 context.assets.open(path).use { BitmapFactory.decodeStream(it, null, options) }
                     ?.asImageBitmap()?.let { bitmap ->
                         assetBitmapCache.put(cacheKey, bitmap)
