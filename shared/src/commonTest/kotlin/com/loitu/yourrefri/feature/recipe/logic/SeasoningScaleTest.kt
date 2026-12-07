@@ -160,4 +160,34 @@ class SeasoningScaleTest {
         assertEquals("45", formatKitchenNumber(45.0, isGramOrMl = true))
         assertEquals("1", formatKitchenNumber(0.2, isGramOrMl = true))
     }
+
+    // scaleStepTextAmounts
+    @Test
+    fun scalesInlineWaterAndSeasoningAmountsWhenDoublingServings() {
+        val step = "Đun sôi khoảng 700 ml nước, nêm 1/2 thìa cà phê muối và 1,5 muỗng canh nước mắm trong 5 phút."
+        val expected = "Đun sôi khoảng 1400 ml nước, nêm 1 thìa cà phê muối và 3 muỗng canh nước mắm trong 5 phút."
+        assertEquals(expected, scaleStepTextAmounts(step, baseServings = 2, targetServings = 4))
+    }
+
+    @Test
+    fun preservesMinutesCutSizeTemperatureAndFractionsOfPieces() {
+        val step = "Cắt thịt dày 2 cm, chiên ở 180°C trong 6 phút, đổ nước ngập 2/3 miếng và thêm 3–4 muỗng canh nước ấm."
+        val expected = "Cắt thịt dày 2 cm, chiên ở 180°C trong 6 phút, đổ nước ngập 2/3 miếng và thêm 6–8 muỗng canh nước ấm."
+        assertEquals(expected, scaleStepTextAmounts(step, baseServings = 2, targetServings = 4))
+    }
+
+    @Test
+    fun scalesDownInlineAmountsWhenHalvingServings() {
+        val step = "Ướp với 2 muỗng canh nước mắm, 2 tép tỏi và 30 g me chua trong 10 phút."
+        val expected = "Ướp với 1 muỗng canh nước mắm, 1 tép tỏi và 15 g me chua trong 10 phút."
+        assertEquals(expected, scaleStepTextAmounts(step, baseServings = 2, targetServings = 1))
+    }
+
+    @Test
+    fun keepsStepTextUntouchedWhenServingsUnchangedOrInvalid() {
+        val step = "Thêm 1 muỗng canh nước mắm trong 3 phút."
+        assertEquals(step, scaleStepTextAmounts(step, baseServings = 2, targetServings = 2))
+        assertEquals(step, scaleStepTextAmounts(step, baseServings = 0, targetServings = 4))
+        assertEquals(step, scaleStepTextAmounts(step, baseServings = 2, targetServings = 0))
+    }
 }

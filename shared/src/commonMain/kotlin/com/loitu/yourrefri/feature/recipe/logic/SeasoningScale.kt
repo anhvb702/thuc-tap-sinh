@@ -38,6 +38,26 @@ fun scaleSeasoningAmount(amountText: String, baseServings: Int, targetServings: 
 
 private val GRAM_OR_ML_UNITS = setOf("g", "ml")
 
+// Chỉ nhân các định lượng gia vị/chất lỏng/nguyên liệu trong câu bước nấu;
+// tuyệt đối không nhân thời gian (phút/giây), kích thước cắt (cm/mm) hay nhiệt độ (°C).
+private val STEP_INLINE_AMOUNT = Regex(
+    """(?<![\d.,/])($QUANTITY(?:\s*[-–]\s*$QUANTITY)?)(\s*(?:muỗng\s+canh|muỗng\s+cà\s+phê|thìa\s+cà\s+phê|thìa\s+canh|ml|lít|kg|g|tép|củ|quả|trái|nhánh|bát|chén))(?![\p{L}\d])""",
+    RegexOption.IGNORE_CASE,
+)
+
+/**
+ * Quy đổi các định lượng gia vị/nước nằm trực tiếp trong câu hướng dẫn từng bước theo khẩu phần mới.
+ * Thời gian (phút), kích thước cắt (cm) và nhiệt độ (°C) luôn được giữ nguyên.
+ */
+fun scaleStepTextAmounts(stepText: String, baseServings: Int, targetServings: Int): String {
+    if (stepText.isBlank() || baseServings <= 0 || targetServings <= 0 || baseServings == targetServings) {
+        return stepText
+    }
+    return STEP_INLINE_AMOUNT.replace(stepText) { match ->
+        scaleSeasoningAmount(match.value, baseServings, targetServings)
+    }
+}
+
 /** Đọc một số: nguyên, thập phân dấu chấm hoặc phẩy (`1,5`), hoặc phân số `a/b` với b khác 0. */
 internal fun parseSeasoningNumber(token: String): Double? {
     val trimmed = token.trim()

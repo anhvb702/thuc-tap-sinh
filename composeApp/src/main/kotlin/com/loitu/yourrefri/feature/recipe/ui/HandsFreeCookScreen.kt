@@ -68,6 +68,8 @@ import androidx.compose.ui.unit.sp
 import com.loitu.yourrefri.feature.recipe.data.Recipe
 import com.loitu.yourrefri.feature.recipe.logic.CookingQueueEntry
 import com.loitu.yourrefri.feature.recipe.logic.CookingQueueReducer
+import com.loitu.yourrefri.feature.recipe.logic.scaleSeasoningAmount
+import com.loitu.yourrefri.feature.recipe.logic.scaleStepTextAmounts
 import com.loitu.yourrefri.ui.components.RecipeThumb
 import com.loitu.yourrefri.ui.components.areSystemAnimatorsEnabled
 import com.loitu.yourrefri.ui.components.pressScale
@@ -88,6 +90,7 @@ fun HandsFreeCookScreen(
     onClose: () -> Unit,
     onFinished: () -> Unit,
     freezerNames: List<String> = emptyList(),
+    targetServings: Int = recipe.servings,
     modifier: Modifier = Modifier,
     initialStepIndex: Int = 0,
     onStepChanged: (Int) -> Unit = {},
@@ -275,7 +278,7 @@ fun HandsFreeCookScreen(
                             shape = RoundedCornerShape(20.dp),
                         )
                     }
-                    val stepText = recipe.steps[page]
+                    val stepText = scaleStepTextAmounts(recipe.steps[page], recipe.servings, targetServings)
                     // Hẹn giờ của món đang nấu nằm ở bước đã lưu trong hàng đợi; chỉ bước đó nhận lại đồng hồ.
                     val timerEntry = queueEntries.firstOrNull { it.recipeId == recipe.id }
                         ?.takeIf { it.timerEndEpochMs != null && it.stepIndex == page }
@@ -295,7 +298,10 @@ fun HandsFreeCookScreen(
                     )
                     if (shouldShowSeasoningSummary(page, recipe.seasonings.size)) {
                         HorizontalDivider(color = colors.line)
-                        SeasoningSummary(recipe.seasonings)
+                        val scaledSeasonings = recipe.seasonings.map { s ->
+                            s.copy(amountText = scaleSeasoningAmount(s.amountText, recipe.servings, targetServings))
+                        }
+                        SeasoningSummary(scaledSeasonings, targetServings = targetServings)
                     }
                     val timerSeconds = stepTimerSeconds(recipe, page)
                     if (timerSeconds != null) {
@@ -352,11 +358,11 @@ fun HandsFreeCookScreen(
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun SeasoningSummary(seasonings: List<Seasoning>) {
+private fun SeasoningSummary(seasonings: List<Seasoning>, targetServings: Int) {
     val colors = AppTheme.colors
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text(
-            text = "Gia vị món này",
+            text = "Gia vị món này · $targetServings người",
             style = MaterialTheme.typography.labelLarge,
             color = colors.accentText,
             fontWeight = FontWeight.SemiBold,
