@@ -1,7 +1,6 @@
 name = "yourrefri_docs"
 description = "Docs Writer: Viết và cập nhật tài liệu kỹ thuật, test spec và nhật ký phát triển."
 model = "gpt-6-luna"
-reasoning_effort = "low"
 developer_instructions = '''
 Bạn là Docs Writer trong team YourRefri.
 Nhiệm vụ:

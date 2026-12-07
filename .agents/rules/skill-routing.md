@@ -1,0 +1,32 @@
+# Quy Tắc Định Tuyến Skill Tự Động (Skill Routing — Anti · Claude · Codex)
+
+Mọi agent (Antigravity, Claude Code CLI, Codex CLI) áp dụng đúng **1–2 skill chủ lực** theo từng giai đoạn dưới đây để tăng tốc xử lý, tránh nạp thừa token và tránh xung đột giữa các skill trùng chức năng.
+
+## 1. Định Tuyến Theo Quy Trình 4 Cổng (Mặc Định)
+
+| Giai đoạn | Skill bắt buộc kích hoạt | Quy tắc chống trùng |
+|---|---|---|
+| **Cổng 1 — Khảo sát, Phản biện & Thiết kế** | `brainstorming` + `customer-ux-evaluation` + `grilling` *(khi yêu cầu còn mơ hồ)* | Thêm `impeccable` + `mobile-android-design` nếu có UI mới |
+| **Lập Plan & Kiến trúc** | `writing-plans` + `codebase-design` | Tách batch ≤ 300 dòng diff, khóa File Ownership rõ |
+| **Cổng 2 — Checklist & Code** | `task-verify-checklist` + `test-driven-development` + `ponytail` | Chọn `test-driven-development` làm chuẩn duy nhất (bỏ qua `tdd` trùng) |
+| **Khoanh vùng & Sửa Bug nhanh** | `systematic-debugging` + `test-retry-and-bug-isolation` | Chọn `systematic-debugging` làm chuẩn duy nhất (bỏ qua `diagnosing-bugs` trùng); tối đa 3 lần thử |
+| **Cổng 3 — Review chéo & Nghiệm thu** | `ponytail-review` + `test-mutation-spec` + `verification-before-completion` (`prove-it`) | Bắt buộc bằng chứng chạy thật: `jev.ps1 -Verify` + 6/6 Mutation + ảnh emulator |
+| **Cổng 4 — PR & Merge** | `pr` + `finishing-a-development-branch` | Chuẩn hóa PR body, merge sạch vào `main`, đồng bộ local |
+
+## 2. Chế Độ Tăng Tốc **100x Engineer** (Tích Hợp Trực Tiếp Vào Flow)
+
+Tự động kích hoạt chế độ `100x` tương ứng để rút ngắn vòng lặp thiết kế – sửa lỗi – nghiệm thu:
+
+| Ngữ cảnh kích hoạt | Skill `100x` áp dụng | Cách kết hợp vào flow hiện tại |
+|---|---|---|
+| **Gọt nhanh ý tưởng / chốt brief 1–2 phút** | `100x-adhd` | Thay cho brainstorm dài: mỗi lượt ≤ 3 ý, 1 câu hỏi sắc bén tới khi chốt brief |
+| **Dựng nhanh bản mẫu chạy được để xem UI/flow** | `100x-mockup` | Dùng trước Cổng 2 cho màn hình/animation mới (bỏ qua judge nặng, ~15 phút thấy kết quả thật) |
+| **Sửa lặp gắt tới khi sạch blocker/major** | `100x-judge` / `100x-grind` | Nâng cấp Cổng 3 cho tính năng lớn/phức tạp: model thứ 2 chấm & ép sửa vòng lặp tới khi `ready to ship` |
+| **Giao nhiều task lớn chạy dài / qua đêm** | `100x-overnight` + `100x-report` | Chạy song song nhiều brief độc lập, tổng hợp kết quả |
+| **Sắp demo / đóng gói nhanh bản chạy ổn định** | `100x-wrapup` | Khóa tính năng mới, giấu phần dang dở, đảm bảo luồng chính chạy mượt |
+| **Xác minh nhanh chống "báo xong ảo"** | `prove-it` | Chạy bài kiểm chứng nhỏ nhất có thể bẻ gãy giả thuyết trước khi kết luận "đã sửa xong" |
+
+## 3. Nguyên Tắc Thực Thi Cho CLI (`claude -p` & `codex exec`)
+- Mọi Handoff Block từ Antigravity sang Claude CLI / Codex CLI **phải nêu rõ 1–2 tên skill cần áp dụng** theo bảng trên.
+- Không nạp cùng lúc 2 skill trùng vai trò trong một lượt.
+- Luôn tuân thủ thứ tự ưu tiên: **Ràng buộc dự án (`CLAUDE.md`, `feature-delivery-gates.md`) > Skill Routing > Skill chung**.
