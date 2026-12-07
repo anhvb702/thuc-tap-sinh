@@ -97,7 +97,7 @@
       "Ướp thịt với 1 củ hành tím băm, 1 muỗng canh nước mắm và 1/2 thìa cà phê tiêu xay trong 15 phút.",
       "Luộc 4 quả trứng gà trong 8 phút trên lửa vừa, ngâm nước lạnh rồi bóc vỏ.",
       "Thắng 1,5 muỗng canh đường trên lửa nhỏ đến màu nâu cánh gián, cho thịt vào đảo săn trong 5 phút.",
-      "Thêm 2 muỗng canh nước mắm và 500 ml nước, đun sôi trên lửa lớn rồi cho trứng vào.",
+      "Thêm 2 muỗng canh nước mắm và 350 ml nước, đun sôi trên lửa lớn rồi cho trứng vào.",
       "Đậy nắp, kho lửa nhỏ trong 20 phút, lật đảo nhẹ giữa chừng đến khi thịt mềm và nước sốt sánh lại.",
       "Tắt bếp, bổ đôi trứng rồi dọn thịt kho ra đĩa dùng nóng với cơm."
     ],
@@ -227,7 +227,7 @@
       null
     ],
     "steps": [
-      "Thịt bò 250 g thái lát dày 0,5 cm; hành tây 1 củ thái múi cau dày 1 cm, cà rốt 0,5 củ thái lát mỏng 0,3 cm.",
+      "Thịt bò 250 g thái lát dày 0,5 cm; hành tây 1 củ thái múi cau dày 1 cm, cà rốt (nếu dùng) 0,5 củ thái lát mỏng 0,3 cm.",
       "Ướp thịt bò với 1,5 muỗng canh nước mắm, 2 tép tỏi băm và 1/4 thìa cà phê tiêu xay trong 10 phút.",
       "Đun nóng chảo với 1,5 muỗng canh dầu ăn trên lửa lớn, xào thịt bò trong 3 phút đến khi săn mặt rồi trút ra đĩa.",
       "Cho hành tây và cà rốt vào xào lửa lớn trong 3 phút đến khi rau hơi mềm, đảo liên tục để hành không cháy.",
@@ -452,7 +452,7 @@
       null
     ],
     "steps": [
-      "Bóc vỏ 250 g tôm, bỏ chỉ lưng và rửa sạch; thịt heo 150 g thái lát mỏng 0,5 cm; hành lá 2 nhánh cắt khúc 2 cm.",
+      "Bóc vỏ 250 g tôm, bỏ chỉ lưng và rửa sạch; thịt heo (nếu dùng) 150 g thái lát mỏng 0,5 cm; hành lá 2 nhánh cắt khúc 2 cm.",
       "Ướp tôm với 1 muỗng canh nước mắm và 1/2 muỗng canh đường trong 10 phút.",
       "Phi 1 củ hành tím băm với 1 muỗng canh dầu ăn trên lửa vừa, xào thịt heo trong 5 phút đến khi thịt săn.",
       "Cho tôm vào đảo lửa lớn trong 3 phút đến khi tôm cong chữ C và chuyển đỏ hồng.",
@@ -932,7 +932,7 @@
       "Ướp gà với 1/2 thìa cà phê muối, 1/2 thìa cà phê tiêu xay và 2 tép tỏi băm trong 15 phút.",
       "Cho 1 muỗng canh dầu ăn vào chảo, đặt gà mặt da xuống áp chảo lửa vừa trong 8 phút đến khi da vàng giòn.",
       "Lật mặt kia lên, đậy nắp và đun lửa nhỏ trong 10 phút cho gà chín hẳn.",
-      "Dùng đũa chọc vào phần thịt dày nhất, nước chảy trong và không còn máu là chín.",
+      "Dùng đũa chọc vào phần thịt dày nhất, nước chảy trong và không còn máu là chín (đạt 74°C ở lõi nếu đo nhiệt kế).",
       "Cắt miếng 3 cm, dọn cùng hành lá và dùng nóng với cơm."
     ],
     "required": [
@@ -2339,7 +2339,7 @@
     "steps": [
       "Cắt chả lụa thành miếng dày 1 cm; cắt hành lá thành khúc 3–4 cm.",
       "Thắng 1 muỗng canh đường với 1 muỗng canh dầu ăn trên lửa nhỏ 3 phút đến khi nước đường vàng cánh gián. Lửa nhỏ và không khuấy nhiều để đường không cháy.",
-      "Cho chả lụa vào đảo đều, thêm 1 muỗng canh nước mắm, 1 muỗng canh nước tương và 60 ml nước ấm, kho lửa nhỏ 8 phút cho chả thấm màu.",
+      "Cho chả lụa vào đảo đều, thêm 1/2 muỗng canh nước mắm, 1/2 muỗng canh nước tương và 60 ml nước ấm, kho lửa nhỏ 8 phút cho chả thấm màu.",
       "Rắc 1/2 thìa cà phê tiêu xay đều, đảo thêm 1 phút trên lửa nhỏ cho dậy mùi.",
       "Rắc 2 nhánh hành lá lên trên rồi tắt bếp khi nước kho sánh lại.",
       "Múc chả ra đĩa, dùng với cơm nóng."
@@ -2403,11 +2403,11 @@
       },
       {
         "name": "Nước mắm",
-        "amountText": "1 muỗng canh"
+        "amountText": "1/2 muỗng canh"
       },
       {
         "name": "Nước tương",
-        "amountText": "1 muỗng canh"
+        "amountText": "1/2 muỗng canh"
       },
       {
         "name": "Tiêu xay",
@@ -2745,13 +2745,13 @@
       null
     ],
     "steps": [
-      "Cắt sườn heo thành miếng 3–4 cm rồi rửa sạch; băm nhỏ 3 tép tỏi; cắt 2 quả cà chua thành múi cau và nửa củ hành tây thành múi.",
+      "Cắt sườn heo thành miếng 3–4 cm rồi rửa sạch; băm nhỏ 3 tép tỏi; cắt 2 quả cà chua thành múi cau và 1/2 củ hành tây thành múi.",
       "Chần sườn trong nước sôi 5 phút rồi vớt ra để ráo.",
       "Áp chảo sườn với 1 muỗng canh dầu ăn trên lửa vừa 6 phút, trở đều đến khi các mặt xém vàng; gắp sườn ra.",
       "Phi thơm tỏi băm với 1/2 muỗng canh dầu ăn, rồi xào hành tây và cà chua trên lửa vừa 4 phút đến khi cà chua mềm và rã.",
       "Thêm 2 muỗng canh nước mắm, 2 muỗng canh đường, 1 muỗng canh tương cà và 100 ml nước; cho sườn trở lại, đậy nắp om lửa nhỏ 12 phút đến khi sườn mềm.",
       "Mở nắp, giữ lửa nhỏ 2 phút cho sốt sánh lại.",
-      "Tắt bếp, vắt 1/2 quả chanh, nêm 1/4 thìa cà phê tiêu xay rồi dọn ra đĩa."
+      "Tắt bếp, rưới nước cốt chanh 1/2 quả, nêm 1/4 thìa cà phê tiêu xay rồi dọn ra đĩa."
     ],
     "required": [
       {
@@ -3100,7 +3100,7 @@
       null
     ],
     "steps": [
-      "Cắt gà thành miếng 4 cm, cắt nấm thành miếng 3 cm và thái sợi 1/2 củ gừng; trộn gà với gừng sợi và 1 muỗng canh nước mắm rồi ướp 7 phút.",
+      "Cắt gà thành miếng 4 cm, cắt nấm thành miếng 3 cm và thái sợi 1 củ gừng (chia đôi: 1/2 củ ướp gà, 1/2 củ để riêng phi thơm); trộn gà với gừng sợi và 1 muỗng canh nước mắm rồi ướp 7 phút.",
       "Phi 1/2 củ gừng đã thái với 1 muỗng canh dầu ăn trên lửa vừa đến khi thơm, cho gà vào đảo 5 phút đến khi các mặt săn lại.",
       "Thêm 1 muỗng canh nước mắm và 100 ml nước, đậy nắp kho lửa nhỏ 12 phút, trở gà một lần giữa chừng.",
       "Cho nấm, 1 thìa cà phê đường và 1/2 thìa cà phê tiêu xay vào, mở nắp đảo nhẹ lửa vừa 4 phút đến khi nấm mềm và nước kho sánh lại.",
@@ -3872,12 +3872,12 @@
       null
     ],
     "steps": [
-      "Làm sạch cá rô phi, khứa hai bên thân; ướp 1 thìa cà phê muối, 1/4 thìa cà phê tiêu xay và nước của 1/2 quả chanh trong 10 phút; băm 3 tép tỏi để rắc.",
+      "Làm sạch cá rô phi, khứa hai bên thân; ướp 1 thìa cà phê muối, 1/4 thìa cà phê tiêu xay và nước của nước cốt chanh 1/2 quả trong 10 phút; băm 3 tép tỏi để rắc.",
       "Lau khô cá để khi chiên không bắn dầu.",
       "Đun 300 ml dầu ăn trên lửa vừa đến nóng, thả cá vào chiên 5 phút đến khi vàng nhẹ.",
       "Trở cá, chiên tiếp lửa vừa 5 phút đến khi vàng đều hai mặt và giòn da.",
       "Vớt cá ra giấy thấm dầu để ráo bớt dầu.",
-      "Rắc tỏi băm lên cá, dọn cùng 1/2 quả chanh tươi."
+      "Rắc tỏi băm lên cá, dọn cùng 1/2 quả chanh tươi cắt múi."
     ],
     "required": [
       {

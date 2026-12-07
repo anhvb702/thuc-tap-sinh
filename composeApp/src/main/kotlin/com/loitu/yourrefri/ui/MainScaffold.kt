@@ -240,6 +240,7 @@ fun MainScaffold(
     val recentHomeCookCount = cookHistoryState.weeks.firstOrNull()?.entries?.size ?: 0
     // Công thức đang nấu ở chế độ rảnh tay (màn riêng, tạm dùng state cục bộ như màn chi tiết).
     var handsFreeRecipeId by rememberSaveable { mutableStateOf<String?>(null) }
+    var handsFreeTargetServings by rememberSaveable { mutableStateOf<Int?>(null) }
     // Hàng đợi nhiều món đang nấu; ticker 1 giây chỉ chạy khi có món đang hẹn giờ.
     var cookingQueue by remember { mutableStateOf(CookingQueueState()) }
     var cookingNowMs by remember { mutableLongStateOf(Clock.System.now().toEpochMilliseconds()) }
@@ -504,7 +505,7 @@ fun MainScaffold(
                         finishHandsFree(handsFreeRecipe)
                     },
                     freezerNames = freezerIngredientNames(handsFreeRecipe, state),
-                    targetServings = activeQueueEntry?.targetServings ?: handsFreeRecipe.servings,
+                    targetServings = activeQueueEntry?.targetServings ?: handsFreeTargetServings ?: handsFreeRecipe.servings,
                     initialStepIndex = activeQueueEntry?.stepIndex ?: 0,
                     onStepChanged = { idx -> cookingQueue = CookingQueueReducer.updateStep(cookingQueue, handsFreeRecipe.id, idx) },
                     queueEntries = cookingQueue.entries,
@@ -606,6 +607,7 @@ fun MainScaffold(
                                     isFavorite = opened.id in favoriteIds,
                                     onToggleFavorite = { onToggleFavorite(opened.id) },
                                     onStartHandsFreeWithServings = { servings ->
+                                        handsFreeTargetServings = servings
                                         cookingQueue = CookingQueueReducer.startOrFocus(
                                             cookingQueue,
                                             opened.id,

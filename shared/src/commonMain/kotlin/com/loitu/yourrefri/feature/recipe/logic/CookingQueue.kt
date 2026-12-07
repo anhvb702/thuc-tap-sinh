@@ -21,7 +21,7 @@ data class CookingQueueState(
 /** Hàng đợi nhiều món: thuần, không đụng UI hay đồng hồ hệ thống. */
 object CookingQueueReducer {
 
-    /** Mở món: đã có thì chỉ chuyển sang (và cập nhật khẩu phần nếu truyền vào); chưa có thì thêm nếu chưa đủ [MAX_CONCURRENT_DISHES] món. */
+    /** Mở món: đã có thì chỉ chuyển sang (giữ nguyên khẩu phần đang nấu dở, chỉ gán nếu chưa có); chưa có thì thêm nếu chưa đủ [MAX_CONCURRENT_DISHES] món. */
     fun startOrFocus(
         state: CookingQueueState,
         recipeId: String,
@@ -32,7 +32,9 @@ object CookingQueueReducer {
         val validServings = targetServings?.takeIf { it > 0 }
         if (state.entries.any { it.recipeId == recipeId }) {
             val updated = if (validServings == null) state.entries else {
-                state.entries.map { if (it.recipeId == recipeId) it.copy(targetServings = validServings) else it }
+                state.entries.map {
+                    if (it.recipeId == recipeId && it.targetServings == null) it.copy(targetServings = validServings) else it
+                }
             }
             return state.copy(entries = updated, activeRecipeId = recipeId)
         }
