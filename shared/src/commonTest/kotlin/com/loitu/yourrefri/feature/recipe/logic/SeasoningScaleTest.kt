@@ -184,6 +184,13 @@ class SeasoningScaleTest {
     }
 
     @Test
+    fun scalesVietnameseBunchAndTofuBlockUnits() {
+        val step = "Nhặt 1 bó rau ngót, cắt 3 bìa đậu phụ thành miếng 2 cm và thái 1/2 củ hành tây."
+        val expected = "Nhặt 2 bó rau ngót, cắt 6 bìa đậu phụ thành miếng 2 cm và thái 1 củ hành tây."
+        assertEquals(expected, scaleStepTextAmounts(step, baseServings = 2, targetServings = 4))
+    }
+
+    @Test
     fun keepsStepTextUntouchedWhenServingsUnchangedOrInvalid() {
         val step = "Thêm 1 muỗng canh nước mắm trong 3 phút."
         assertEquals(step, scaleStepTextAmounts(step, baseServings = 2, targetServings = 2))
