@@ -9,7 +9,9 @@ class HomeGreetingTest {
     fun greeting_tracksLocalDayPeriods() {
         assertEquals("Chào buổi sáng 🌿", homeGreeting(5))
         assertEquals("Chào buổi sáng 🌿", homeGreeting(11))
-        assertEquals("Chào buổi chiều 🌿", homeGreeting(12))
+        assertEquals("Chào buổi trưa 🌿", homeGreeting(12))
+        assertEquals("Chào buổi trưa 🌿", homeGreeting(13))
+        assertEquals("Chào buổi chiều 🌿", homeGreeting(14))
         assertEquals("Chào buổi chiều 🌿", homeGreeting(17))
         assertEquals("Chào buổi tối 🌿", homeGreeting(18))
         assertEquals("Chào buổi tối 🌿", homeGreeting(4))
