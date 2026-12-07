@@ -41,7 +41,7 @@ private val GRAM_OR_ML_UNITS = setOf("g", "ml")
 // Chỉ nhân các định lượng gia vị/chất lỏng/nguyên liệu trong câu bước nấu;
 // tuyệt đối không nhân thời gian (phút/giây), kích thước cắt (cm/mm) hay nhiệt độ (°C).
 private val STEP_INLINE_AMOUNT = Regex(
-    """(?<![\d.,/])($QUANTITY(?:\s*[-–]\s*$QUANTITY)?)(\s*(?:muỗng\s+canh|muỗng\s+cà\s+phê|thìa\s+cà\s+phê|thìa\s+canh|ml|lít|kg|g|tép|củ|quả|trái|nhánh|bát|chén|bó|bìa))(?![\p{L}\d])""",
+    """(?<![\d.,/])($QUANTITY(?:\s*[-–]\s*$QUANTITY)?)(\s*(?:muỗng\s+canh|muỗng\s+cà\s+phê|thìa\s+cà\s+phê|thìa\s+canh|ml|lít|kg|g|tép|củ|quả|trái|nhánh|bát|chén|bó|bìa|vắt))(?![\p{L}\d])""",
     RegexOption.IGNORE_CASE,
 )
 

@@ -191,6 +191,21 @@ class SeasoningScaleTest {
     }
 
     @Test
+    fun scalesHybridBowlMlAndTamarindUnitsAtFourAndSixServings() {
+        val soup = "Đun sôi 3 bát con nước (700 ml) trên lửa lớn, lọc 1 vắt me chua nhỏ (30 g) qua rây."
+        assertEquals(
+            "Đun sôi 6 bát con nước (1400 ml) trên lửa lớn, lọc 2 vắt me chua nhỏ (60 g) qua rây.",
+            scaleStepTextAmounts(soup, baseServings = 2, targetServings = 4),
+        )
+        assertEquals(
+            "Đun sôi 9 bát con nước (2100 ml) trên lửa lớn, lọc 3 vắt me chua nhỏ (90 g) qua rây.",
+            scaleStepTextAmounts(soup, baseServings = 2, targetServings = 6),
+        )
+        val deepFry = "Đổ dầu ăn cao 2 cm đáy chảo, chiên 5 phút (chiên từng mẻ nếu làm nhiều)."
+        assertEquals(deepFry, scaleStepTextAmounts(deepFry, baseServings = 2, targetServings = 6))
+    }
+
+    @Test
     fun keepsStepTextUntouchedWhenServingsUnchangedOrInvalid() {
         val step = "Thêm 1 muỗng canh nước mắm trong 3 phút."
         assertEquals(step, scaleStepTextAmounts(step, baseServings = 2, targetServings = 2))
