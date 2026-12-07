@@ -76,3 +76,7 @@ internal fun slideStepPillLabel(pageIndex: Int, totalSteps: Int): String {
 }
 
 internal fun slideTimerDialDp(fontScale: Float): Int = if (fontScale >= 1.35f) 112 else 132
+
+/** Chỉ hiện khung tổng hợp gia vị ở bước đầu (page 0) khi món có gia vị; các bước sau đã có định lượng ngay trong bước. */
+internal fun shouldShowSeasoningSummary(pageIndex: Int, seasoningCount: Int): Boolean =
+    pageIndex == 0 && seasoningCount > 0

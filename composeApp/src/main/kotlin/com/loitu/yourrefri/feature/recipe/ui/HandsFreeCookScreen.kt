@@ -293,9 +293,9 @@ fun HandsFreeCookScreen(
                             }
                         },
                     )
-                    if (recipe.seasonings.isNotEmpty()) {
+                    if (shouldShowSeasoningSummary(page, recipe.seasonings.size)) {
                         HorizontalDivider(color = colors.line)
-                        SeasoningSummary(recipe.seasonings.take(4))
+                        SeasoningSummary(recipe.seasonings)
                     }
                     val timerSeconds = stepTimerSeconds(recipe, page)
                     if (timerSeconds != null) {
