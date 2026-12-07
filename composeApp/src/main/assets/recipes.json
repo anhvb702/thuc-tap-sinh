@@ -13,12 +13,12 @@
       null
     ],
     "steps": [
-      "Rửa cá basa, cắt khúc vừa ăn; cà chua bổ múi cau, hành lá cắt khúc, vắt me lấy nước.",
-      "Ướp cá với chút muối và tiêu trong 10 phút.",
-      "Đun sôi khoảng 700 ml nước, cho nước me và cà chua vào nấu trong 5 phút đến khi cà chua mềm.",
-      "Thêm đường và nước mắm, nếm lại cho vừa chua ngọt mặn.",
-      "Cho cá vào nấu trong 7 phút, đến khi thịt cá chuyển trắng và tách thớ.",
-      "Tắt bếp, rắc hành lá rồi múc canh ra tô dùng nóng cùng cơm."
+      "Rửa cá basa 350 g, cắt khúc 3–4 cm; cà chua 2 quả bổ múi cau, hành lá 2 nhánh cắt khúc 3 cm.",
+      "Ướp cá với 1/2 thìa cà phê muối và 1/4 thìa cà phê tiêu xay trong 10 phút.",
+      "Đun sôi 700 ml nước trên lửa lớn, lọc 30 g me chua qua rây lấy nước cốt đổ vào cùng cà chua, nấu lửa vừa trong 5 phút đến khi cà chua mềm.",
+      "Đun lửa nhỏ, thêm 1 thìa cà phê đường và 2 muỗng canh nước mắm, nếm lại cho đậm vị chua ngọt mặn.",
+      "Cho cá vào nấu lửa vừa trong 7 phút, khuấy nhẹ tay để cá không nát; đến khi thịt cá trắng đục và tách thớ.",
+      "Tắt bếp, rắc hành lá đã cắt rồi múc canh ra tô, dùng nóng cùng cơm."
     ],
     "required": [
       {
@@ -93,13 +93,13 @@
       null
     ],
     "steps": [
-      "Thịt heo rửa sạch, cắt miếng vừa ăn; hành tím băm nhỏ.",
-      "Ướp thịt với hành tím, nước mắm, đường và tiêu trong 15 phút.",
-      "Luộc trứng khoảng 8 phút, để nguội rồi bóc vỏ.",
-      "Thắng chút đường cho ra màu nâu cánh gián, cho thịt vào đảo săn trong 5 phút.",
-      "Thêm nước vừa xâm xấp thịt, đun sôi rồi cho trứng vào.",
-      "Kho lửa nhỏ 20 phút đến khi thịt mềm và nước sốt sánh lại.",
-      "Nêm lại cho vừa ăn, múc ra đĩa dùng cùng cơm."
+      "Thịt heo 350 g rửa sạch, cắt miếng vuông 3–4 cm; bóc vỏ hành tím và băm nhỏ.",
+      "Ướp thịt với 1 củ hành tím băm, 1 muỗng canh nước mắm và 1/2 thìa cà phê tiêu xay trong 15 phút.",
+      "Luộc 4 quả trứng gà trong 8 phút trên lửa vừa, ngâm nước lạnh rồi bóc vỏ.",
+      "Thắng 1,5 muỗng canh đường trên lửa nhỏ đến màu nâu cánh gián, cho thịt vào đảo săn trong 5 phút.",
+      "Thêm 2 muỗng canh nước mắm và 500 ml nước, đun sôi trên lửa lớn rồi cho trứng vào.",
+      "Đậy nắp, kho lửa nhỏ trong 20 phút, lật đảo nhẹ giữa chừng đến khi thịt mềm và nước sốt sánh lại.",
+      "Tắt bếp, bổ đôi trứng rồi dọn thịt kho ra đĩa dùng nóng với cơm."
     ],
     "required": [
       {
@@ -163,11 +163,11 @@
       null
     ],
     "steps": [
-      "Nhặt ngọn rau muống, rửa sạch và để ráo; hành tây thái mỏng.",
-      "Phi thơm hành tây với ít dầu ăn trên lửa vừa khoảng 1 phút.",
-      "Cho rau muống vào xào lửa lớn khoảng 2 phút đến khi rau vừa chín tới.",
-      "Nêm nước mắm, hạt nêm và muối vừa miệng.",
-      "Đảo thêm 1 phút cho rau thấm gia vị, có thể cho thêm chút hành tây nếu thích.",
+      "Nhặt 300 g rau muống lấy ngọn, rửa sạch để ráo; thái mỏng 0,5 củ hành tây.",
+      "Đun nóng chảo với 1,5 muỗng canh dầu ăn trên lửa vừa, phi thơm hành tây trong 1 phút.",
+      "Cho rau muống vào xào lửa lớn trong 2 phút đến khi rau xanh đậm và vừa chín tới, không đậy nắp để rau giữ màu.",
+      "Nêm 1/2 muỗng canh nước mắm, 1 thìa cà phê hạt nêm và 1/4 thìa cà phê muối, đảo đều trên lửa lớn.",
+      "Đảo thêm 1 phút cho rau thấm gia vị, tắt bếp khi cọng rau mềm mà lá vẫn xanh.",
       "Dọn rau ra đĩa, dùng nóng cùng cơm."
     ],
     "required": [
@@ -209,7 +209,7 @@
       },
       {
         "name": "Muối",
-        "amountText": "vừa miệng"
+        "amountText": "1/4 thìa cà phê"
       }
     ]
   },
@@ -227,12 +227,12 @@
       null
     ],
     "steps": [
-      "Thịt bò thái mỏng; hành tây thái múi cau, cà rốt thái lát mỏng nếu có.",
-      "Ướp thịt bò với nước mắm, tiêu và tỏi băm trong 10 phút.",
-      "Làm nóng chảo với dầu ăn, xào thịt bò lửa lớn khoảng 3 phút đến khi săn mặt rồi trút ra đĩa.",
-      "Cho hành tây và cà rốt vào xào lửa lớn khoảng 3 phút đến khi rau hơi mềm.",
-      "Cho thịt bò trở lại, nêm hạt nêm và đảo đều tay trong 1 phút.",
-      "Tắt bếp, rắc chút tiêu và dọn cùng cơm nóng."
+      "Thịt bò 250 g thái lát dày 0,5 cm; hành tây 1 củ thái múi cau dày 1 cm, cà rốt 0,5 củ thái lát mỏng 0,3 cm.",
+      "Ướp thịt bò với 1,5 muỗng canh nước mắm, 2 tép tỏi băm và 1/4 thìa cà phê tiêu xay trong 10 phút.",
+      "Đun nóng chảo với 1,5 muỗng canh dầu ăn trên lửa lớn, xào thịt bò trong 3 phút đến khi săn mặt rồi trút ra đĩa.",
+      "Cho hành tây và cà rốt vào xào lửa lớn trong 3 phút đến khi rau hơi mềm, đảo liên tục để hành không cháy.",
+      "Cho thịt bò trở lại, nêm 1/2 thìa cà phê hạt nêm và đảo đều tay trong 1 phút.",
+      "Tắt bếp, rắc 1/4 thìa cà phê tiêu xay rồi dọn cùng cơm nóng."
     ],
     "required": [
       {
@@ -308,11 +308,11 @@
       null
     ],
     "steps": [
-      "Tuốt lá rau ngót, rửa sạch; thịt heo băm để riêng.",
-      "Ướp thịt băm với chút nước mắm, xào nhẹ trên lửa vừa trong 3 phút cho thơm.",
-      "Thêm khoảng 700 ml nước, đun sôi rồi cho rau ngót vào.",
-      "Nấu lửa nhỏ trong 5 phút cho rau ngót mềm.",
-      "Nêm 1/2 thìa cà phê muối, 1 thìa cà phê hạt nêm và phần nước mắm còn lại, điều chỉnh theo khẩu vị.",
+      "Tuốt lá 1 bó rau ngót, rửa sạch để ráo; thịt heo 150 g băm để riêng.",
+      "Đun nóng 1 thìa cà phê dầu ăn trên lửa vừa, xào thịt băm trong 3 phút cho thơm và chuyển màu.",
+      "Thêm 700 ml nước đun sôi trên lửa lớn, rồi cho rau ngót vào.",
+      "Nấu lửa nhỏ trong 5 phút cho rau ngót mềm, không đậy kín nắp để rau giữ màu xanh.",
+      "Nêm 1,5 muỗng canh nước mắm, 1/2 thìa cà phê muối và 1 thìa cà phê hạt nêm, nếm thử rồi chỉnh thêm.",
       "Múc canh ra tô, dùng nóng cùng bữa cơm."
     ],
     "required": [
@@ -377,12 +377,12 @@
       null
     ],
     "steps": [
-      "Đậu phụ cắt miếng vuông vừa ăn, thấm khô; cà chua bổ nhỏ, hành lá thái khúc.",
-      "Áp chảo đậu phụ với dầu ăn trong 5 phút đến khi các mặt vàng nhẹ rồi gắp ra.",
-      "Xào cà chua trên lửa vừa trong 4 phút cho mềm và ra nước.",
-      "Nêm nước mắm, đường và hạt nêm vừa miệng.",
-      "Cho đậu phụ vào đảo nhẹ tay cùng sốt trong 3 phút cho thấm đều.",
-      "Rắc hành lá, tắt bếp và dọn ra đĩa dùng cùng cơm nóng."
+      "Đậu phụ 3 bìa cắt miếng vuông 3 cm, thấm khô; cà chua 2 quả bổ múi cau, hành lá 2 nhánh cắt khúc 2 cm.",
+      "Đun nóng 2 muỗng canh dầu ăn trên lửa vừa, áp chảo đậu phụ trong 5 phút đến khi các mặt vàng nhẹ rồi gắp ra.",
+      "Xào cà chua trong chảo còn dầu trên lửa vừa trong 4 phút cho mềm và ra nước.",
+      "Nêm 1,5 muỗng canh nước mắm, 1/2 thìa cà phê đường và 1/2 thìa cà phê hạt nêm, nếm thử rồi chỉnh thêm.",
+      "Cho đậu phụ vào, đảo nhẹ tay cùng sốt trên lửa nhỏ trong 3 phút cho thấm đều.",
+      "Rắc hành lá đã cắt, tắt bếp và dọn ra đĩa dùng cùng cơm nóng."
     ],
     "required": [
       {
@@ -452,12 +452,12 @@
       null
     ],
     "steps": [
-      "Tôm bóc vỏ, bỏ chỉ lưng và rửa sạch; thịt heo thái mỏng; hành lá cắt nhỏ.",
-      "Ướp tôm với 1 muỗng canh nước mắm và chút đường trong 10 phút.",
-      "Phi hành tím băm với dầu ăn, xào thịt heo trong 5 phút đến khi thịt săn.",
-      "Cho tôm vào đảo lửa lớn trong 3 phút đến khi tôm săn lại và chuyển đỏ.",
-      "Thêm 1 muỗng canh nước mắm còn lại, phần đường còn lại và 3 muỗng canh nước, rim lửa nhỏ trong 5 phút đến khi sốt sánh nhẹ.",
-      "Rắc hành lá và tiêu, múc ra đĩa dùng cùng cơm."
+      "Bóc vỏ 250 g tôm, bỏ chỉ lưng và rửa sạch; thịt heo 150 g thái lát mỏng 0,5 cm; hành lá 2 nhánh cắt khúc 2 cm.",
+      "Ướp tôm với 1 muỗng canh nước mắm và 1/2 muỗng canh đường trong 10 phút.",
+      "Phi 1 củ hành tím băm với 1 muỗng canh dầu ăn trên lửa vừa, xào thịt heo trong 5 phút đến khi thịt săn.",
+      "Cho tôm vào đảo lửa lớn trong 3 phút đến khi tôm cong chữ C và chuyển đỏ hồng.",
+      "Thêm 1 muỗng canh nước mắm nữa, 1/2 muỗng canh đường và 3 muỗng canh nước, rim lửa nhỏ trong 5 phút đến khi nước sốt sánh nhẹ.",
+      "Rắc hành lá đã cắt và 1/4 thìa cà phê tiêu xay, múc ra đĩa dùng cùng cơm."
     ],
     "required": [
       {
@@ -534,12 +534,12 @@
       null
     ],
     "steps": [
-      "Thịt gà chặt miếng vừa ăn, rửa sạch; khoai tây và cà rốt gọt vỏ, cắt miếng vuông.",
-      "Ướp gà với đường, tiêu và hành tím băm trong 10 phút.",
-      "Phi thơm hành tím với dầu ăn, cho gà vào đảo săn mặt khoảng 5 phút.",
-      "Thêm nước mắm và nước vừa xâm xấp, đun sôi rồi cho khoai tây và cà rốt vào.",
-      "Đậy nắp, kho lửa nhỏ trong 20 phút đến khi gà và khoai mềm.",
-      "Mở nắp, nêm lại vừa miệng rồi kho thêm 3 phút cho nước sốt sánh.",
+      "Thịt gà 400 g chặt miếng 4 cm, rửa sạch; 2 củ khoai tây và 1 củ cà rốt gọt vỏ, cắt miếng vuông 3 cm.",
+      "Ướp gà với 1 thìa cà phê đường, 1/2 thìa cà phê tiêu xay và 1 củ hành tím băm trong 10 phút.",
+      "Đun nóng 1 muỗng canh dầu ăn trên lửa vừa, cho gà vào đảo săn mặt trong 5 phút.",
+      "Thêm 2 muỗng canh nước mắm và 300 ml nước, đun sôi trên lửa lớn rồi cho khoai tây và cà rốt vào.",
+      "Đậy nắp, kho lửa nhỏ trong 20 phút, đảo nhẹ giữa chừng để không cháy đáy và gà mềm.",
+      "Mở nắp, thêm 1/2 muỗng canh nước mắm và kho thêm 3 phút trên lửa vừa cho nước sốt sánh.",
       "Múc ra đĩa, dùng nóng với cơm."
     ],
     "required": [
@@ -608,11 +608,11 @@
       null
     ],
     "steps": [
-      "Bí xanh gọt vỏ, bỏ ruột và cắt miếng vừa ăn; tôm bóc vỏ, rửa sạch.",
-      "Xào sơ tôm với 1 muỗng canh nước mắm trên lửa vừa trong 3 phút cho thơm.",
-      "Đổ khoảng 700 ml nước vào đun sôi, thả bí xanh và nấm (nếu có) vào nấu trong 8 phút đến khi bí mềm.",
-      "Nêm 1/2 thìa cà phê muối, hạt nêm và tiêu vừa ăn.",
-      "Rắc hành lá nếu có, tắt bếp.",
+      "Bí xanh 350 g gọt vỏ, bỏ ruột và cắt miếng 3 cm; tôm 150 g bóc vỏ, rửa sạch; nấm 100 g cắt gốc, rửa nhẹ nếu có.",
+      "Xào sơ tôm với 1 muỗng canh nước mắm trên lửa vừa trong 3 phút cho tôm chuyển đỏ hồng và thơm.",
+      "Đổ 700 ml nước vào đun sôi trên lửa lớn, thả bí xanh và nấm vào nấu lửa vừa trong 8 phút đến khi bí mềm.",
+      "Nêm 1/2 thìa cà phê muối, 1 thìa cà phê hạt nêm, 1/2 muỗng canh nước mắm và 1/4 thìa cà phê tiêu xay, nếm thử rồi chỉnh thêm.",
+      "Rắc 2 nhánh hành lá cắt khúc 2 cm nếu có, tắt bếp ngay để bí không nát.",
       "Múc canh ra tô, dùng nóng cùng cơm."
     ],
     "required": [
@@ -684,6 +684,10 @@
       {
         "name": "Tiêu xay",
         "amountText": "1/4 thìa cà phê"
+      },
+      {
+        "name": "Hành lá",
+        "amountText": "2 nhánh"
       }
     ]
   },
@@ -701,12 +705,12 @@
       null
     ],
     "steps": [
-      "Cá hồi thấm khô, cắt miếng vừa ăn và ướp nhẹ với muối, tiêu; rửa sạch xà lách và cải ngọt.",
-      "Nếu dùng cải ngọt, chần sôi khoảng 1 phút rồi vớt ra để ráo.",
-      "Làm nóng chảo với dầu ăn, áp chảo cá hồi trên lửa vừa khoảng 8 phút, lật đến khi hai mặt vàng.",
-      "Cà chua bổ múi cau nếu có, xếp rau ra đĩa.",
-      "Xếp cá lên trên rau, rắc chút tiêu.",
-      "Dọn ra đĩa, dùng ngay với cơm nóng."
+      "Cá hồi 250 g thấm khô, cắt miếng 3 cm và ướp với 1/2 thìa cà phê muối; rửa sạch xà lách 150 g và cải ngọt 200 g.",
+      "Nếu dùng cải ngọt, chần sôi trong 1 phút rồi vớt ra để ráo.",
+      "Làm nóng chảo với 1 muỗng canh dầu ăn trên lửa vừa, áp chảo cá hồi trong 8 phút, lật một lần đến khi hai mặt vàng.",
+      "Cà chua bổ múi cau nếu dùng, xếp xà lách và cải ngọt ra đĩa.",
+      "Xếp cá lên trên rau, rắc 1/4 thìa cà phê tiêu xay.",
+      "Dọn ra đĩa, dùng ngay cùng cơm nóng."
     ],
     "required": [
       {
@@ -779,11 +783,11 @@
       null
     ],
     "steps": [
-      "Đánh đều 3 quả trứng với chút muối; cà chua bổ múi cau, hành lá cắt nhỏ.",
-      "Phi cà chua với 1,5 muỗng canh dầu ăn trên lửa vừa khoảng 4 phút đến khi mềm và ra nước sốt.",
-      "Nêm 1 thìa cà phê nước mắm và chút tiêu vào cà chua.",
-      "Đổ trứng vào, đảo nhẹ tay trong 3 phút đến khi trứng vừa đông.",
-      "Rắc hành lá, tắt bếp khi trứng còn hơi mềm.",
+      "Đánh đều 3 quả trứng gà với 1/4 thìa cà phê muối; cà chua 2 quả bổ múi cau, hành lá 2 nhánh cắt nhỏ.",
+      "Đun nóng 1,5 muỗng canh dầu ăn trên lửa vừa, xào cà chua trong 4 phút đến khi mềm và ra nước sốt.",
+      "Nêm 1 thìa cà phê nước mắm, 1/4 thìa cà phê muối và 1/4 thìa cà phê tiêu xay vào cà chua, đảo đều.",
+      "Đổ trứng vào, đảo nhẹ tay trên lửa vừa trong 3 phút đến khi trứng vừa đông.",
+      "Rắc hành lá đã cắt, tắt bếp khi trứng còn hơi ướt bóng.",
       "Dọn ra đĩa cùng cơm nóng."
     ],
     "required": [
@@ -839,6 +843,10 @@
       {
         "name": "Tiêu xay",
         "amountText": "1/4 thìa cà phê"
+      },
+      {
+        "name": "Hành lá",
+        "amountText": "2 nhánh"
       }
     ]
   },
@@ -856,11 +864,11 @@
       null
     ],
     "steps": [
-      "Đậu phụ thái miếng vuông; cải ngọt rửa sạch, cắt khúc vừa ăn.",
-      "Đun sôi khoảng 700 ml nước với 1/2 thìa cà phê muối, cho cải ngọt vào nấu trong 5 phút đến khi mềm.",
-      "Thả đậu phụ vào, đun thêm 3 phút cho đậu phụ nóng đều.",
-      "Nêm 1 thìa cà phê hạt nêm và 1/2 muỗng canh nước mắm, điều chỉnh lại theo khẩu vị.",
-      "Tắt bếp, rắc hành lá cắt khúc lên trên.",
+      "Đậu phụ 2 bìa cắt miếng vuông 3 cm; cải ngọt 250 g rửa sạch, cắt khúc 4 cm.",
+      "Đun sôi 700 ml nước với 1/2 thìa cà phê muối trên lửa lớn, cho cải ngọt vào nấu lửa vừa trong 5 phút đến khi mềm.",
+      "Thả đậu phụ vào, nấu lửa nhỏ thêm 3 phút cho đậu phụ nóng đều, không đảo mạnh để đậu không vỡ.",
+      "Nêm 1 thìa cà phê hạt nêm và 1/2 muỗng canh nước mắm, nếm thử rồi chỉnh lại.",
+      "Rắc 2 nhánh hành lá cắt khúc 2 cm lên trên, tắt bếp.",
       "Múc canh ra tô, dùng nóng cùng bữa cơm."
     ],
     "required": [
@@ -920,12 +928,12 @@
       null
     ],
     "steps": [
-      "Đùi gà rửa sạch, thấm thật khô, khứa nhẹ mặt da; hành lá cắt khúc.",
-      "Ướp gà với 1/2 thìa cà phê muối, 1/2 thìa cà phê tiêu và tỏi băm trong 15 phút.",
-      "Cho dầu ăn vào chảo, đặt gà mặt da xuống áp chảo lửa vừa khoảng 8 phút đến khi da vàng giòn.",
-      "Lật mặt còn lại, đậy nắp và đun lửa nhỏ thêm 10 phút cho gà chín hẳn.",
-      "Dùng đũa chọc vào phần thịt dày nhất, không còn máu là chín.",
-      "Cắt miếng, dọn cùng hành lá và dùng nóng với cơm."
+      "Đùi gà 350 g rửa sạch, thấm thật khô, khứa nhẹ mặt da; hành lá 2 nhánh cắt khúc 3 cm.",
+      "Ướp gà với 1/2 thìa cà phê muối, 1/2 thìa cà phê tiêu xay và 2 tép tỏi băm trong 15 phút.",
+      "Cho 1 muỗng canh dầu ăn vào chảo, đặt gà mặt da xuống áp chảo lửa vừa trong 8 phút đến khi da vàng giòn.",
+      "Lật mặt kia lên, đậy nắp và đun lửa nhỏ trong 10 phút cho gà chín hẳn.",
+      "Dùng đũa chọc vào phần thịt dày nhất, nước chảy trong và không còn máu là chín.",
+      "Cắt miếng 3 cm, dọn cùng hành lá và dùng nóng với cơm."
     ],
     "required": [
       {
@@ -969,6 +977,10 @@
       {
         "name": "Dầu ăn",
         "amountText": "1 muỗng canh"
+      },
+      {
+        "name": "Hành lá",
+        "amountText": "2 nhánh"
       }
     ]
   },
@@ -986,11 +998,11 @@
       null
     ],
     "steps": [
-      "Bí xanh gọt vỏ, thái miếng vừa ăn; thịt heo bằm ướp chút muối và tiêu.",
-      "Đun sôi khoảng 700 ml nước, cho bí xanh vào nấu trong 10 phút đến khi miếng bí mềm trong.",
-      "Vo thịt bằm thành viên nhỏ, thả vào nồi và nấu thêm 5 phút.",
-      "Nêm 1 muỗng canh nước mắm và 1 thìa cà phê hạt nêm, điều chỉnh theo khẩu vị.",
-      "Rắc hành lá, tắt bếp.",
+      "Bí xanh 350 g gọt vỏ, thái miếng 3 cm; thịt heo 150 g băm nhỏ, ướp với 1/4 thìa cà phê tiêu xay.",
+      "Đun sôi 700 ml nước trên lửa lớn, cho bí xanh vào nấu lửa vừa trong 10 phút đến khi miếng bí mềm trong.",
+      "Vo thịt băm thành viên nhỏ, thả vào nồi và nấu lửa vừa thêm 5 phút.",
+      "Nêm 1 muỗng canh nước mắm, 1/2 thìa cà phê muối và 1 thìa cà phê hạt nêm, nếm thử rồi chỉnh thêm.",
+      "Rắc 2 nhánh hành lá cắt khúc 2 cm nếu có, tắt bếp.",
       "Múc canh ra bát, dùng nóng cùng cơm."
     ],
     "required": [
@@ -1051,6 +1063,10 @@
       {
         "name": "Tiêu xay",
         "amountText": "1/4 thìa cà phê"
+      },
+      {
+        "name": "Hành lá",
+        "amountText": "2 nhánh"
       }
     ]
   },
@@ -1068,11 +1084,11 @@
       null
     ],
     "steps": [
-      "Nhặt ngọn rau muống, rửa sạch để ráo; đập dập 4 tép tỏi và băm nhỏ.",
-      "Phi thơm tỏi với 1,5 muỗng canh dầu ăn trên lửa vừa khoảng 1 phút đến khi tỏi vàng nhẹ.",
-      "Cho rau muống vào xào lửa lớn khoảng 2 phút đến khi rau vừa chín tới.",
-      "Nêm 1/2 muỗng canh nước mắm, 1 thìa cà phê hạt nêm và muối vừa miệng.",
-      "Đảo đều thêm 1 phút cho rau thấm gia vị rồi tắt bếp.",
+      "Nhặt 300 g rau muống lấy ngọn, rửa sạch để ráo; đập dập 4 tép tỏi rồi băm nhỏ.",
+      "Đun nóng 1,5 muỗng canh dầu ăn trên lửa vừa, phi thơm tỏi trong 1 phút đến khi tỏi vàng nhẹ.",
+      "Cho rau muống vào xào lửa lớn trong 2 phút đến khi rau xanh và vừa chín tới, không đậy nắp để giữ màu.",
+      "Nêm 1/2 muỗng canh nước mắm, 1 thìa cà phê hạt nêm và 1/4 thìa cà phê muối, đảo đều.",
+      "Đảo thêm 1 phút trên lửa lớn cho rau thấm gia vị rồi tắt bếp.",
       "Dọn ra đĩa, dùng cùng cơm nóng."
     ],
     "required": [
@@ -1114,7 +1130,7 @@
       },
       {
         "name": "Muối",
-        "amountText": "vừa miệng"
+        "amountText": "1/4 thìa cà phê"
       }
     ]
   },
@@ -1133,12 +1149,12 @@
       null
     ],
     "steps": [
-      "Sườn heo chặt miếng vừa ăn, rửa sạch và chần sơ trong 2 phút rồi vớt ra; cà chua bổ múi cau.",
-      "Ướp sườn với 2 muỗng canh nước mắm, tỏi băm và tiêu trong 10 phút.",
-      "Chiên sườn với 1,5 muỗng canh dầu ăn trên lửa vừa khoảng 5 phút đến khi vàng nhẹ.",
-      "Cho cà chua vào xào mềm, rồi thêm 1,5 muỗng canh đường và 1,5 muỗng canh giấm hoặc cốt chanh.",
-      "Cho sườn vào rim lửa nhỏ trong 10 phút đến khi sốt sánh bóng.",
-      "Rắc hành lá nếu có, nêm lại vừa miệng.",
+      "Sườn heo 400 g chặt miếng 4 cm, rửa sạch rồi chần trong nước sôi 2 phút, vớt ra; cà chua 2 quả bổ múi cau.",
+      "Ướp sườn với 2 muỗng canh nước mắm, 2 tép tỏi băm và 1/4 thìa cà phê tiêu xay trong 10 phút.",
+      "Đun nóng 1,5 muỗng canh dầu ăn trên lửa vừa, chiên sườn trong 5 phút đến khi vàng nhẹ.",
+      "Cho cà chua vào xào lửa vừa đến khi mềm, rồi thêm 1,5 muỗng canh đường và 1,5 muỗng canh giấm hoặc cốt chanh, đảo đều.",
+      "Cho sườn trở lại, rim lửa nhỏ trong 10 phút, đảo nhẹ để sườn không cháy đến khi sốt sánh bóng.",
+      "Rắc 2 nhánh hành lá cắt khúc 2 cm nếu có, tắt bếp.",
       "Múc ra đĩa, dùng nóng cùng cơm trắng."
     ],
     "required": [
@@ -1216,6 +1232,18 @@
       {
         "name": "Tiêu xay",
         "amountText": "1/4 thìa cà phê"
+      },
+      {
+        "name": "Nước mắm",
+        "amountText": "2 muỗng canh"
+      },
+      {
+        "name": "Dầu ăn",
+        "amountText": "1,5 muỗng canh"
+      },
+      {
+        "name": "Hành lá",
+        "amountText": "2 nhánh"
       }
     ]
   },
@@ -1234,13 +1262,13 @@
       null
     ],
     "steps": [
-      "Mực tươi làm sạch, khía vảy rồng và cắt miếng vừa ăn; dưa leo rửa sạch, bỏ ruột và thái lát xéo.",
-      "Phi thơm tỏi băm với 1,5 muỗng canh dầu ăn trên lửa vừa khoảng 1 phút.",
-      "Xào nhanh mực trên lửa lớn khoảng 4 phút đến khi mực cuộn lại, rồi trút riêng ra đĩa.",
-      "Xào dưa leo cùng hành tây thái mỏng trên lửa lớn khoảng 3 phút cho vừa chín tới.",
-      "Cho mực trở lại, thêm 1 muỗng canh dầu hào và hạt nêm, đảo đều trong 2 phút.",
-      "Nêm tiêu, tắt bếp.",
-      "Dọn ra đĩa, dùng nóng cho giòn ngọt."
+      "Mực 300 g làm sạch, khía vảy rồng và cắt miếng 4 cm; dưa leo 2 quả rửa sạch, bỏ ruột, thái lát xéo 0,5 cm; hành tây 0,5 củ thái mỏng.",
+      "Đun nóng 1,5 muỗng canh dầu ăn trên lửa vừa, phi thơm 3 tép tỏi băm trong 1 phút đến khi tỏi vàng nhẹ.",
+      "Xào nhanh mực trên lửa lớn trong 4 phút đến khi mực cuộn lại, rồi trút riêng ra đĩa.",
+      "Xào dưa leo cùng hành tây trên lửa lớn trong 3 phút cho vừa chín tới, không xào lâu để giữ độ giòn.",
+      "Cho mực trở lại, thêm 1 muỗng canh dầu hào và 1 thìa cà phê hạt nêm, đảo đều trong 2 phút.",
+      "Rắc 1/4 thìa cà phê tiêu xay, tắt bếp ngay khi mực săn.",
+      "Dọn ra đĩa, dùng nóng để mực giòn ngọt."
     ],
     "required": [
       {
@@ -1313,6 +1341,14 @@
       {
         "name": "Tiêu xay",
         "amountText": "1/4 thìa cà phê"
+      },
+      {
+        "name": "Dầu ăn",
+        "amountText": "1,5 muỗng canh"
+      },
+      {
+        "name": "Tỏi băm",
+        "amountText": "3 tép"
       }
     ]
   },
@@ -1330,11 +1366,11 @@
       null
     ],
     "steps": [
-      "Cải thìa tách bẹ rửa sạch, để ráo; nấm tươi cắt gốc, rửa nhẹ và xé miếng vừa ăn.",
-      "Phi thơm tỏi băm với 1,5 muỗng canh dầu ăn trên lửa vừa khoảng 1 phút.",
-      "Cho nấm vào đảo nhanh trên lửa lớn khoảng 3 phút đến khi nấm mềm và hơi vàng.",
-      "Thêm cải thìa, xào lửa lớn khoảng 3 phút cho rau xanh mướt vừa chín tới.",
-      "Nêm 1 muỗng canh dầu hào, 1/2 thìa cà phê hạt nêm và 1/4 thìa cà phê muối vừa ăn.",
+      "Cải thìa 300 g tách bẹ rửa sạch, để ráo; nấm tươi 150 g cắt gốc, rửa nhẹ và xé miếng 3 cm.",
+      "Phi thơm 3 tép tỏi băm với 1,5 muỗng canh dầu ăn trên lửa vừa trong 1 phút.",
+      "Cho nấm vào đảo nhanh trên lửa lớn trong 3 phút đến khi nấm mềm và hơi vàng.",
+      "Thêm cải thìa, xào lửa lớn trong 3 phút cho rau xanh mướt vừa chín tới, không đậy nắp để giữ màu.",
+      "Nêm 1 muỗng canh dầu hào, 1/2 thìa cà phê hạt nêm và 1/4 thìa cà phê muối, đảo đều trên lửa lớn.",
       "Bày ra đĩa, dùng nóng với cơm."
     ],
     "required": [
@@ -1397,6 +1433,14 @@
       {
         "name": "Muối",
         "amountText": "1/4 thìa cà phê"
+      },
+      {
+        "name": "Tỏi băm",
+        "amountText": "3 tép"
+      },
+      {
+        "name": "Dầu ăn",
+        "amountText": "1,5 muỗng canh"
       }
     ]
   },
@@ -1414,11 +1458,11 @@
       null
     ],
     "steps": [
-      "Sườn heo rửa sạch, chặt khúc và chần sơ nước sôi trong 2 phút rồi vớt ra; bí xanh gọt vỏ, bỏ ruột, cắt khúc vừa ăn.",
-      "Cho sườn vào nồi với khoảng 800 ml nước, ninh lửa nhỏ trong 20 phút và hớt bọt cho nước trong.",
-      "Thả bí xanh vào nấu thêm khoảng 8 phút đến khi bí mềm ngọt.",
-      "Nêm 1/2 thìa cà phê muối, 1 thìa cà phê hạt nêm, 1/4 thìa cà phê tiêu và chút nước mắm vừa ăn.",
-      "Rắc hành lá nếu có, tắt bếp.",
+      "Sườn heo 350 g chặt khúc 4 cm, chần trong nước sôi 2 phút rồi vớt ra; bí xanh 350 g gọt vỏ, bỏ ruột, cắt khúc 4 cm.",
+      "Cho sườn vào nồi với 800 ml nước, ninh lửa nhỏ trong 20 phút và hớt bọt để nước trong.",
+      "Thả bí xanh vào nấu lửa vừa trong 8 phút đến khi bí mềm ngọt.",
+      "Nêm 1/2 thìa cà phê muối, 1 thìa cà phê hạt nêm, 1/4 thìa cà phê tiêu xay và 1,5 muỗng canh nước mắm, nếm thử rồi chỉnh lại.",
+      "Rắc 2 nhánh hành lá cắt khúc 2 cm nếu có, tắt bếp.",
       "Múc canh ra tô, dùng nóng."
     ],
     "required": [
@@ -1481,6 +1525,14 @@
       {
         "name": "Tiêu xay",
         "amountText": "1/4 thìa cà phê"
+      },
+      {
+        "name": "Nước mắm",
+        "amountText": "1,5 muỗng canh"
+      },
+      {
+        "name": "Hành lá",
+        "amountText": "2 nhánh"
       }
     ]
   },
@@ -1498,11 +1550,11 @@
       null
     ],
     "steps": [
-      "Đập 3 quả trứng vào bát, thêm hành lá thái nhỏ, 1 thìa cà phê nước mắm, chút tiêu và nhúm muối rồi đánh đều tay.",
+      "Đập 3 quả trứng gà vào bát, thêm 2 nhánh hành lá thái nhỏ, 1 thìa cà phê nước mắm, 1/4 thìa cà phê tiêu xay và 1/4 thìa cà phê muối rồi đánh đều tay.",
       "Làm nóng chảo với 1,5 muỗng canh dầu ăn trên lửa vừa.",
       "Đổ trứng vào chảo, chiên lửa vừa trong 4 phút cho mặt dưới vàng thơm.",
-      "Trở mặt trứng, chiên thêm 3 phút cho chín đều và phồng nhẹ.",
-      "Cắt trứng thành miếng vừa ăn.",
+      "Lật mặt trứng, chiên thêm 3 phút trên lửa vừa cho chín đều và phồng nhẹ.",
+      "Cắt trứng thành miếng 4 cm.",
       "Dọn ra đĩa, dùng cùng cơm nóng."
     ],
     "required": [
@@ -1560,7 +1612,15 @@
       },
       {
         "name": "Muối",
-        "amountText": "1 nhúm nhỏ"
+        "amountText": "1/4 thìa cà phê"
+      },
+      {
+        "name": "Nước mắm",
+        "amountText": "1 thìa cà phê"
+      },
+      {
+        "name": "Dầu ăn",
+        "amountText": "1,5 muỗng canh"
       }
     ]
   },
@@ -1578,11 +1638,11 @@
       null
     ],
     "steps": [
-      "Thịt ba chỉ rửa sạch, thấm khô và thái miếng vừa ăn; hành lá cắt khúc.",
-      "Ướp thịt với 1 thìa cà phê đường, 1/2 thìa cà phê tiêu và hành tím băm trong 10 phút.",
-      "Đặt thịt lên chảo, rang lửa vừa trong 10 phút đến khi ra bớt mỡ và xém vàng cạnh.",
-      "Thêm 2 muỗng canh nước mắm, đảo đều trong 5 phút cho thịt bóng đẹp, đậm đà.",
-      "Rắc hành lá, đảo nhanh rồi tắt bếp.",
+      "Thịt ba chỉ 350 g rửa sạch, thấm khô và cắt miếng 4 cm; hành lá 2 nhánh cắt khúc 2 cm.",
+      "Ướp thịt với 1 thìa cà phê đường, 1/2 thìa cà phê tiêu xay và 1 củ hành tím băm trong 10 phút.",
+      "Đặt thịt lên chảo, rang lửa vừa trong 10 phút đến khi ra bớt mỡ và xém vàng cạnh, đảo đều để không cháy.",
+      "Thêm 2 muỗng canh nước mắm, rang lửa vừa trong 5 phút cho thịt bóng đẹp và đậm đà.",
+      "Rắc hành lá đã cắt, đảo nhanh rồi tắt bếp.",
       "Múc ra đĩa, dùng nóng với cơm trắng."
     ],
     "required": [
@@ -1634,6 +1694,14 @@
       {
         "name": "Hành tím băm",
         "amountText": "1 củ"
+      },
+      {
+        "name": "Nước mắm",
+        "amountText": "2 muỗng canh"
+      },
+      {
+        "name": "Hành lá",
+        "amountText": "2 nhánh"
       }
     ]
   },
@@ -1652,12 +1720,12 @@
       null
     ],
     "steps": [
-      "Cá thu rửa sạch, thấm khô, cắt khúc vừa ăn; cà chua thái hạt lựu, hành lá cắt nhỏ.",
-      "Ướp cá với 1/4 thìa cà phê tiêu trong 10 phút.",
-      "Làm nóng 1,5 muỗng canh dầu ăn, chiên cá lửa vừa khoảng 8 phút cho hai mặt vàng đều.",
-      "Gắp cá ra, xào cà chua với 1 thìa cà phê đường và 2 muỗng canh nước mắm trong 5 phút đến khi nhuyễn.",
-      "Cho cá vào rim lửa nhỏ trong 10 phút cho thấm sốt.",
-      "Rắc hành lá và chút tiêu, tắt bếp.",
+      "Cá thu 300 g rửa sạch, thấm khô, cắt khúc 4 cm; cà chua 2 quả thái hạt lựu 1 cm, hành lá 2 nhánh cắt nhỏ.",
+      "Ướp cá với 1/4 thìa cà phê tiêu xay trong 10 phút.",
+      "Làm nóng 1,5 muỗng canh dầu ăn trên lửa vừa, chiên cá trong 8 phút, lật một lần để hai mặt vàng đều.",
+      "Gắp cá ra, phi 1 củ hành tím băm trên lửa vừa rồi xào cà chua với 1 thìa cà phê đường và 2 muỗng canh nước mắm trong 5 phút đến khi nhuyễn.",
+      "Cho cá vào rim lửa nhỏ trong 10 phút để thấm sốt, đảo nhẹ tay tránh nát cá.",
+      "Rắc hành lá đã cắt, tắt bếp.",
       "Dọn ra đĩa dùng nóng với cơm."
     ],
     "required": [
@@ -1731,6 +1799,18 @@
       {
         "name": "Hành tím băm",
         "amountText": "1 củ"
+      },
+      {
+        "name": "Nước mắm",
+        "amountText": "2 muỗng canh"
+      },
+      {
+        "name": "Dầu ăn",
+        "amountText": "1,5 muỗng canh"
+      },
+      {
+        "name": "Hành lá",
+        "amountText": "2 nhánh"
       }
     ]
   },
@@ -1748,11 +1828,11 @@
       null
     ],
     "steps": [
-      "Thịt gà rửa sạch, chặt miếng vừa ăn; gừng tươi cạo vỏ, thái sợi mỏng và chia làm hai phần.",
-      "Phi thơm một nửa gừng với 1 muỗng canh dầu ăn, cho thịt gà vào đảo săn trong 5 phút.",
-      "Thêm hành tím băm, nêm 2,5 muỗng canh nước mắm, 1 thìa cà phê đường và 1/4 thìa cà phê muối.",
-      "Thêm nước ấm vừa xâm xấp thịt, đậy nắp kho lửa nhỏ trong 18 phút đến khi sốt sánh lại.",
-      "Thêm phần gừng sợi còn lại và 1/2 thìa cà phê tiêu, đảo đều.",
+      "Thịt gà 400 g rửa sạch, chặt miếng 4 cm; 1 củ gừng cạo vỏ, thái sợi mỏng 0,2 cm rồi chia làm hai phần.",
+      "Phi thơm 1/2 phần gừng sợi với 1 muỗng canh dầu ăn trên lửa vừa, cho thịt gà vào đảo săn trong 5 phút.",
+      "Thêm 1 củ hành tím băm, 2,5 muỗng canh nước mắm, 1 thìa cà phê đường và 1/4 thìa cà phê muối, đảo đều trên lửa vừa.",
+      "Thêm 300 ml nước ấm, đậy nắp kho lửa nhỏ trong 18 phút đến khi sốt sánh lại, lật đảo nhẹ giữa chừng để không cháy.",
+      "Mở nắp, thêm 1/2 phần gừng sợi nữa và 1/2 thìa cà phê tiêu xay, đảo đều trên lửa nhỏ cho gừng dậy mùi.",
       "Múc ra tô, dùng nóng với cơm."
     ],
     "required": [
@@ -1819,6 +1899,14 @@
       {
         "name": "Muối",
         "amountText": "1/4 thìa cà phê"
+      },
+      {
+        "name": "Nước mắm",
+        "amountText": "2,5 muỗng canh"
+      },
+      {
+        "name": "Dầu ăn",
+        "amountText": "1 muỗng canh"
       }
     ]
   },
@@ -1836,12 +1924,12 @@
       null
     ],
     "steps": [
-      "Thịt bò thái lát mỏng; bông cải xanh tách nhánh nhỏ, rửa sạch và để ráo.",
+      "Thịt bò 250 g thái lát mỏng 0,3 cm; bông cải xanh 300 g tách nhánh nhỏ 3 cm, rửa sạch và để ráo.",
       "Ướp thịt bò với 3 tép tỏi băm và 1,5 muỗng canh nước tương trong 10 phút.",
-      "Đun nóng 1,5 muỗng canh dầu ăn, xào thịt bò lửa lớn khoảng 4 phút cho vừa chín tái rồi trút ra đĩa.",
-      "Xào bông cải với chút nước trên lửa lớn khoảng 4 phút cho giòn ngọt.",
-      "Cho thịt bò trở lại, thêm 1 muỗng canh dầu hào và hạt nêm, đảo đều trong 1 phút.",
-      "Tắt bếp, dọn ra đĩa dùng nóng cùng cơm trắng."
+      "Đun nóng 1,5 muỗng canh dầu ăn trên lửa lớn, xào thịt bò trong 4 phút cho vừa chín tái rồi trút ra đĩa.",
+      "Xào bông cải với 3 muỗng canh nước trên lửa lớn trong 4 phút cho giòn ngọt, không đậy nắp để bông cải giữ màu xanh.",
+      "Cho thịt bò trở lại, thêm 1 muỗng canh dầu hào và 1/2 thìa cà phê hạt nêm, đảo đều trong 1 phút.",
+      "Tắt bếp, rắc 1/4 thìa cà phê tiêu xay rồi dọn ra đĩa dùng nóng cùng cơm trắng."
     ],
     "required": [
       {
@@ -1914,6 +2002,18 @@
       {
         "name": "Tiêu xay",
         "amountText": "1/4 thìa cà phê"
+      },
+      {
+        "name": "Tỏi băm",
+        "amountText": "3 tép"
+      },
+      {
+        "name": "Nước tương",
+        "amountText": "1,5 muỗng canh"
+      },
+      {
+        "name": "Dầu ăn",
+        "amountText": "1,5 muỗng canh"
       }
     ]
   },
@@ -1931,11 +2031,11 @@
       null
     ],
     "steps": [
-      "Đậu que tước xơ, rửa sạch và cắt khúc vừa ăn; tỏi băm nhỏ.",
-      "Ướp thịt bò thái mỏng với 1,5 muỗng canh nước tương và tỏi băm trong 10 phút.",
-      "Đun nóng 1,5 muỗng canh dầu ăn, xào thịt bò lửa lớn khoảng 4 phút rồi để riêng.",
-      "Cho đậu que vào xào lửa lớn khoảng 5 phút cho xanh giòn.",
-      "Trút thịt bò trở lại, đảo đều tay trong 1 phút rồi nêm 1 muỗng canh dầu hào, hạt nêm và tiêu.",
+      "Đậu que 250 g tước xơ, rửa sạch và cắt khúc 4 cm.",
+      "Ướp thịt bò 200 g thái lát mỏng 0,3 cm với 1,5 muỗng canh nước tương và 3 tép tỏi băm trong 10 phút.",
+      "Đun nóng 1,5 muỗng canh dầu ăn trên lửa lớn, xào thịt bò trong 4 phút rồi để riêng.",
+      "Cho đậu que vào xào lửa lớn trong 5 phút cho xanh giòn, không đậy nắp để giữ màu.",
+      "Trút thịt bò trở lại, đảo đều trong 1 phút rồi nêm 1 muỗng canh dầu hào, 1/2 thìa cà phê hạt nêm và 1/4 thìa cà phê tiêu xay.",
       "Bày ra đĩa, dùng nóng với cơm."
     ],
     "required": [
@@ -2009,6 +2109,18 @@
       {
         "name": "Dầu hào",
         "amountText": "1 muỗng canh"
+      },
+      {
+        "name": "Tỏi băm",
+        "amountText": "3 tép"
+      },
+      {
+        "name": "Nước tương",
+        "amountText": "1,5 muỗng canh"
+      },
+      {
+        "name": "Dầu ăn",
+        "amountText": "1,5 muỗng canh"
       }
     ]
   },
@@ -2026,11 +2138,11 @@
       null
     ],
     "steps": [
-      "Mướp hương gọt vỏ, rửa sạch, cắt miếng vát vừa ăn; tôm bóc vỏ, rửa sạch.",
-      "Xào sơ tôm với 1 thìa cà phê dầu ăn và chút nước mắm trên lửa vừa khoảng 4 phút cho thơm.",
-      "Đổ khoảng 700 ml nước đun sôi, thả mướp vào nấu khoảng 6 phút đến khi mướp mềm ngọt.",
-      "Nêm 1/4 thìa cà phê muối, 1/4 thìa cà phê tiêu và 1 thìa cà phê hạt nêm vừa ăn.",
-      "Rắc hành lá nếu có, tắt bếp.",
+      "Mướp hương 300 g gọt vỏ, rửa sạch, cắt miếng vát 3 cm; tôm 150 g bóc vỏ, rửa sạch; hành lá 2 nhánh cắt khúc 2 cm.",
+      "Xào sơ tôm với 1 thìa cà phê dầu ăn và 1 muỗng canh nước mắm trên lửa vừa trong 4 phút đến khi tôm chuyển đỏ hồng.",
+      "Đổ 700 ml nước đun sôi trên lửa lớn, thả mướp vào nấu lửa vừa trong 6 phút đến khi mướp mềm ngọt.",
+      "Nêm 1/4 thìa cà phê muối, 1/4 thìa cà phê tiêu xay và 1 thìa cà phê hạt nêm, nếm thử rồi chỉnh thêm.",
+      "Rắc hành lá đã cắt, tắt bếp để mướp không bị nhũn.",
       "Múc canh ra tô, dùng nóng cùng cơm."
     ],
     "required": [
@@ -2097,6 +2209,14 @@
       {
         "name": "Tiêu xay",
         "amountText": "1/4 thìa cà phê"
+      },
+      {
+        "name": "Nước mắm",
+        "amountText": "1 muỗng canh"
+      },
+      {
+        "name": "Hành lá",
+        "amountText": "2 nhánh"
       }
     ]
   },
@@ -2114,12 +2234,12 @@
       null
     ],
     "steps": [
-      "Đậu phụ cắt miếng vuông vừa ăn, để ráo; giá đỗ rửa nhẹ, nhặt bỏ rễ; hành lá cắt khúc.",
-      "Đun nóng chảo với dầu ăn, chiên đậu phụ lửa vừa khoảng 5 phút đến khi các mặt vàng nhẹ.",
-      "Thêm giá đỗ vào đảo lửa lớn khoảng 3 phút cho giá chín tới nhưng vẫn giòn.",
-      "Nêm nước tương, hạt nêm, muối và tiêu xay, đảo đều để gia vị thấm vào giá.",
-      "Cho hành lá vào đảo nhanh khoảng 1 phút rồi tắt bếp.",
-      "Múc ra đĩa và dùng khi còn nóng, giá sẽ giữ được độ giòn."
+      "Cắt đậu phụ thành miếng vuông 2 cm rồi để ráo; rửa nhẹ giá đỗ, nhặt bỏ rễ; cắt hành lá thành khúc 3–4 cm.",
+      "Đun nóng chảo với 1,5 muỗng canh dầu ăn trên lửa vừa, chiên đậu phụ 5 phút đến khi các mặt vàng nhẹ. Không trở sớm để miếng đậu không vỡ.",
+      "Thêm 200 g giá đỗ, đảo lửa lớn 3 phút cho giá chín tới nhưng vẫn giòn. Đảo nhanh tay, không đậy nắp để giá không ra nước.",
+      "Giữ lửa lớn, nêm 1 muỗng canh nước tương, 1/2 thìa cà phê hạt nêm, 1/4 thìa cà phê muối và 1/4 thìa cà phê tiêu xay, đảo đều để gia vị thấm vào giá.",
+      "Cho 2 nhánh hành lá vào đảo nhanh trên lửa lớn 1 phút rồi tắt bếp.",
+      "Múc ra đĩa và dùng khi còn nóng để giá giữ được độ giòn."
     ],
     "required": [
       {
@@ -2182,12 +2302,20 @@
     ],
     "seasonings": [
       {
+        "name": "Dầu ăn",
+        "amountText": "1,5 muỗng canh"
+      },
+      {
+        "name": "Nước tương",
+        "amountText": "1 muỗng canh"
+      },
+      {
         "name": "Hạt nêm",
         "amountText": "1/2 thìa cà phê"
       },
       {
         "name": "Muối",
-        "amountText": "vừa miệng"
+        "amountText": "1/4 thìa cà phê"
       },
       {
         "name": "Tiêu xay",
@@ -2209,12 +2337,12 @@
       null
     ],
     "steps": [
-      "Chả lụa cắt miếng dày vừa ăn; hành lá thái nhỏ.",
-      "Thắng 1 muỗng canh đường với 1 muỗng canh dầu ăn trên lửa nhỏ khoảng 3 phút đến khi nước đường vàng cánh gián.",
-      "Cho chả lụa vào đảo đều, thêm nước mắm, nước tương và 4 muỗng canh nước ấm, kho lửa nhỏ khoảng 8 phút cho chả thấm màu.",
-      "Rắc tiêu xay đều, đảo thêm khoảng 1 phút cho dậy mùi.",
-      "Rắc hành lá lên trên rồi tắt bếp.",
-      "Múc chả ra đĩa, ăn cùng cơm nóng."
+      "Cắt chả lụa thành miếng dày 1 cm; cắt hành lá thành khúc 3–4 cm.",
+      "Thắng 1 muỗng canh đường với 1 muỗng canh dầu ăn trên lửa nhỏ 3 phút đến khi nước đường vàng cánh gián. Lửa nhỏ và không khuấy nhiều để đường không cháy.",
+      "Cho chả lụa vào đảo đều, thêm 1 muỗng canh nước mắm, 1 muỗng canh nước tương và 60 ml nước ấm, kho lửa nhỏ 8 phút cho chả thấm màu.",
+      "Rắc 1/2 thìa cà phê tiêu xay đều, đảo thêm 1 phút trên lửa nhỏ cho dậy mùi.",
+      "Rắc 2 nhánh hành lá lên trên rồi tắt bếp khi nước kho sánh lại.",
+      "Múc chả ra đĩa, dùng với cơm nóng."
     ],
     "required": [
       {
@@ -2274,6 +2402,14 @@
         "amountText": "1 muỗng canh"
       },
       {
+        "name": "Nước mắm",
+        "amountText": "1 muỗng canh"
+      },
+      {
+        "name": "Nước tương",
+        "amountText": "1 muỗng canh"
+      },
+      {
         "name": "Tiêu xay",
         "amountText": "1/2 thìa cà phê"
       }
@@ -2293,12 +2429,12 @@
       null
     ],
     "steps": [
-      "Tôm cắt bỏ râu, rửa sạch, để ráo; thịt ba chỉ thái miếng nhỏ vừa ăn; hành tím băm nhỏ.",
-      "Cho thịt ba chỉ vào chảo, đảo lửa vừa khoảng 8 phút cho hơi xém cạnh và ra bớt mỡ.",
-      "Thêm hành tím băm vào đảo thơm khoảng 1 phút.",
-      "Cho tôm, 2 muỗng canh nước mắm và 1 muỗng canh đường vào, rim lửa vừa khoảng 10 phút đến khi sốt sánh óng.",
-      "Rắc tiêu xay và nếm lại cho vừa miệng.",
-      "Rắc hành lá, múc ra đĩa dùng nóng với cơm trắng."
+      "Bỏ râu tôm, rửa sạch rồi để ráo; thái thịt ba chỉ thành miếng 3 cm; băm nhỏ 1 củ hành tím.",
+      "Cho thịt ba chỉ vào chảo không dầu, đảo lửa vừa 8 phút đến khi hơi xém cạnh và ra bớt mỡ. Đảo đều tay để thịt không dính đáy chảo.",
+      "Thêm 1 củ hành tím băm, đảo thơm trên lửa vừa 1 phút.",
+      "Cho tôm, 2 muỗng canh nước mắm và 1 muỗng canh đường vào, rim lửa vừa 10 phút đến khi sốt sánh bóng và bám quanh tôm. Nếu sốt cạn nhanh, hạ lửa nhỏ để tránh khét.",
+      "Rắc 1/4 thìa cà phê tiêu xay, đảo đều trên lửa nhỏ rồi tắt bếp.",
+      "Rắc 2 nhánh hành lá cắt khúc, múc ra đĩa và dùng nóng với cơm trắng."
     ],
     "required": [
       {
@@ -2360,6 +2496,10 @@
       {
         "name": "Hành tím băm",
         "amountText": "1 củ"
+      },
+      {
+        "name": "Nước mắm",
+        "amountText": "2 muỗng canh"
       }
     ]
   },
@@ -2377,12 +2517,12 @@
       null
     ],
     "steps": [
-      "Cà chua rửa sạch, bổ múi cau; trứng gà đánh tan nhẹ trong bát; hành lá cắt nhỏ.",
-      "Phi chút dầu ăn, xào cà chua với 1 muỗng canh nước mắm khoảng 3 phút đến khi cà chua mềm và ra màu đỏ đẹp.",
-      "Đổ khoảng 700 ml nước sôi vào nồi và đun sôi lại khoảng 4 phút.",
-      "Đổ trứng từ từ thành dòng vào nồi, để chín khoảng 1 phút rồi khuấy nhẹ tạo vân mây.",
-      "Nêm 1/2 thìa cà phê hạt nêm, 1/4 thìa cà phê muối và 1/4 thìa cà phê tiêu xay cho hài hòa.",
-      "Rắc hành lá, tắt bếp rồi múc canh ra tô dùng nóng."
+      "Rửa sạch 3 quả cà chua rồi bổ múi cau; đánh tan 2 quả trứng gà trong bát; cắt hành lá thành khúc 3–4 cm.",
+      "Đun nóng 1 muỗng canh dầu ăn, xào cà chua với 1 muỗng canh nước mắm trên lửa vừa 3 phút đến khi cà chua mềm và ra nước màu đỏ. Đảo nhẹ tay để cà chua không nát thành bã.",
+      "Đổ 700 ml nước vào nồi rồi đun sôi trên lửa lớn 4 phút.",
+      "Đổ trứng từ từ thành dòng vào nồi trên lửa lớn 1 phút, rồi khuấy nhẹ tay để tạo vân mây.",
+      "Trên lửa nhỏ, nêm 1/2 thìa cà phê hạt nêm, 1/4 thìa cà phê muối và 1/4 thìa cà phê tiêu xay, nếm thử rồi tắt bếp khi canh đã đậm đà.",
+      "Rắc 2 nhánh hành lá, múc canh ra tô và dùng nóng."
     ],
     "required": [
       {
@@ -2449,6 +2589,10 @@
         "amountText": "1 muỗng canh"
       },
       {
+        "name": "Nước mắm",
+        "amountText": "1 muỗng canh"
+      },
+      {
         "name": "Muối",
         "amountText": "1/4 thìa cà phê"
       },
@@ -2464,8 +2608,8 @@
   },
   {
     "id": "bo-luc-lac-khoai-tay",
-    "title": "Bò lúc lắc khoai tây",
     "mystery": true,
+    "title": "Bò lúc lắc khoai tây",
     "minutes": 25,
     "servings": 2,
     "stepMinutes": [
@@ -2477,12 +2621,12 @@
       null
     ],
     "steps": [
-      "Cắt bò và khoai tây thành khối vừa ăn; bổ hành tây thành múi; băm nhỏ tỏi.",
-      "Ướp bò với tỏi, 1 muỗng canh dầu hào, 1/2 thìa cà phê đường và tiêu đen xay trong 15 phút.",
-      "Lau khô khoai tây, áp chảo với 1 muỗng canh dầu ăn khoảng 6 phút đến khi các mặt vàng và ruột mềm; gắp ra đĩa.",
-      "Xếp bò thành một lớp, chiên lửa lớn khoảng 3 phút đến khi mặt dưới xém nhẹ, rồi đảo đến khi bò chín vừa.",
-      "Cho hành tây và khoai tây vào đảo lửa lớn khoảng 2 phút đến khi hành vừa trong.",
-      "Nêm thêm chút nước tương nếu thích, đảo đều rồi dọn ra đĩa dùng nóng."
+      "Cắt bò và khoai tây thành khối 3 cm; bổ 1 củ hành tây thành múi; băm nhỏ 3 tép tỏi.",
+      "Ướp bò với tỏi băm, 1 muỗng canh dầu hào, 1/2 muỗng canh nước tương, 1/2 thìa cà phê đường, 1/4 thìa cà phê muối và 1/2 thìa cà phê tiêu đen xay trong 15 phút.",
+      "Lau khô khoai tây, áp chảo với 1 muỗng canh dầu ăn trên lửa vừa 6 phút đến khi các mặt vàng và ruột mềm; gắp ra đĩa.",
+      "Thêm 1 muỗng canh dầu ăn vào chảo, xếp bò thành một lớp rồi chiên lửa lớn 3 phút đến khi mặt dưới xém nhẹ, sau đó đảo đến khi bò chín vừa.",
+      "Cho hành tây đã bổ múi và khoai tây vào đảo lửa lớn 2 phút đến khi hành trong, rồi nêm 1 muỗng canh nước tương và đảo đều.",
+      "Tắt bếp ngay khi hành trong, dọn ra đĩa dùng nóng."
     ],
     "required": [
       {
@@ -2560,23 +2704,35 @@
         "amountText": "1 muỗng canh"
       },
       {
+        "name": "Nước tương",
+        "amountText": "1,5 muỗng canh"
+      },
+      {
         "name": "Đường",
         "amountText": "1/2 thìa cà phê"
+      },
+      {
+        "name": "Muối",
+        "amountText": "1/4 thìa cà phê"
       },
       {
         "name": "Tiêu đen xay",
         "amountText": "1/2 thìa cà phê"
       },
       {
-        "name": "Muối",
-        "amountText": "1/4 thìa cà phê"
+        "name": "Tỏi băm",
+        "amountText": "3 tép"
+      },
+      {
+        "name": "Dầu ăn",
+        "amountText": "2 muỗng canh"
       }
     ]
   },
   {
     "id": "suon-xao-chua-ngot-bi-mat",
-    "title": "Sườn xào chua ngọt",
     "mystery": true,
+    "title": "Sườn xào chua ngọt",
     "minutes": 35,
     "servings": 2,
     "stepMinutes": [
@@ -2589,13 +2745,13 @@
       null
     ],
     "steps": [
-      "Sườn heo chặt miếng vừa ăn, rửa sạch; băm nhỏ tỏi; cà chua thái múi cau; hành tây cắt múi.",
-      "Chần sườn trong nước sôi khoảng 5 phút rồi vớt ra để ráo.",
-      "Áp chảo sườn với chút dầu ăn trên lửa vừa khoảng 6 phút, trở đều đến khi các mặt xém vàng; gắp sườn ra.",
-      "Phi thơm tỏi, xào hành tây và cà chua khoảng 4 phút đến khi cà chua mềm và rã.",
-      "Thêm nước mắm, 2 muỗng canh đường, 1 muỗng canh tương cà và khoảng 100 ml nước (xâm xấp sườn); cho sườn trở lại, đậy nắp om lửa nhỏ khoảng 12 phút đến khi sườn mềm.",
-      "Mở nắp đun khoảng 2 phút cho sốt sánh lại.",
-      "Tắt bếp, vắt nước chanh, nêm tiêu xay rồi dọn ra đĩa."
+      "Cắt sườn heo thành miếng 3–4 cm rồi rửa sạch; băm nhỏ 3 tép tỏi; cắt 2 quả cà chua thành múi cau và nửa củ hành tây thành múi.",
+      "Chần sườn trong nước sôi 5 phút rồi vớt ra để ráo.",
+      "Áp chảo sườn với 1 muỗng canh dầu ăn trên lửa vừa 6 phút, trở đều đến khi các mặt xém vàng; gắp sườn ra.",
+      "Phi thơm tỏi băm với 1/2 muỗng canh dầu ăn, rồi xào hành tây và cà chua trên lửa vừa 4 phút đến khi cà chua mềm và rã.",
+      "Thêm 2 muỗng canh nước mắm, 2 muỗng canh đường, 1 muỗng canh tương cà và 100 ml nước; cho sườn trở lại, đậy nắp om lửa nhỏ 12 phút đến khi sườn mềm.",
+      "Mở nắp, giữ lửa nhỏ 2 phút cho sốt sánh lại.",
+      "Tắt bếp, vắt 1/2 quả chanh, nêm 1/4 thìa cà phê tiêu xay rồi dọn ra đĩa."
     ],
     "required": [
       {
@@ -2690,13 +2846,29 @@
       {
         "name": "Tương cà",
         "amountText": "1 muỗng canh"
+      },
+      {
+        "name": "Nước mắm",
+        "amountText": "2 muỗng canh"
+      },
+      {
+        "name": "Dầu ăn",
+        "amountText": "1,5 muỗng canh"
+      },
+      {
+        "name": "Tỏi băm",
+        "amountText": "3 tép"
+      },
+      {
+        "name": "Nước cốt chanh",
+        "amountText": "1/2 quả"
       }
     ]
   },
   {
     "id": "tom-rim-toi-chay-canh",
-    "title": "Tôm rim tỏi cháy cạnh",
     "mystery": true,
+    "title": "Tôm rim tỏi cháy cạnh",
     "minutes": 18,
     "servings": 2,
     "stepMinutes": [
@@ -2708,12 +2880,12 @@
       null
     ],
     "steps": [
-      "Bóc vỏ tôm, rút chỉ lưng rồi thấm khô; băm tỏi, thái hành lá; pha nước mắm với chút nước.",
-      "Phi tỏi với 2 muỗng canh dầu ăn trên lửa nhỏ khoảng 3 phút đến khi tỏi vàng nhạt; vớt một nửa ra để rắc lúc dọn.",
-      "Tăng lửa vừa, xếp tôm thành một lớp, rim khoảng 4 phút và trở tôm khi một mặt đã hồng và xém nhẹ.",
-      "Rưới nước mắm đã pha, đảo khoảng 3 phút đến khi sốt bám quanh tôm.",
-      "Nêm đường và tiêu xay, đảo đều rồi tắt bếp.",
-      "Rắc tỏi phi và hành lá, dọn ra đĩa."
+      "Bóc vỏ tôm, rút chỉ lưng rồi thấm khô; băm nhỏ 6 tép tỏi; cắt hành lá thành khúc 3–4 cm; pha 1,5 muỗng canh nước mắm với 1 muỗng canh nước ấm.",
+      "Phi 6 tép tỏi băm với 2 muỗng canh dầu ăn trên lửa nhỏ 3 phút đến khi tỏi vàng nhạt; vớt 3 tép tỏi phi ra để rắc lúc dọn. Đảo liên tục để tỏi không cháy đắng.",
+      "Tăng lửa vừa, xếp tôm thành một lớp và rim 4 phút, trở tôm khi một mặt đã hồng và xém nhẹ.",
+      "Rưới nước mắm đã pha vào, đảo 3 phút trên lửa vừa đến khi sốt bám quanh tôm. Nếu sốt cạn, hạ lửa nhỏ để tránh khét.",
+      "Nêm 1 thìa cà phê đường, 1/4 thìa cà phê tiêu xay và 1/2 quả ớt băm trên lửa nhỏ, đảo đều rồi tắt bếp.",
+      "Rắc tỏi phi và 2 nhánh hành lá lên tôm, dọn ra đĩa."
     ],
     "required": [
       {
@@ -2786,13 +2958,25 @@
       {
         "name": "Ớt băm",
         "amountText": "1/2 quả"
+      },
+      {
+        "name": "Nước mắm",
+        "amountText": "1,5 muỗng canh"
+      },
+      {
+        "name": "Dầu ăn",
+        "amountText": "2 muỗng canh"
+      },
+      {
+        "name": "Tỏi băm",
+        "amountText": "6 tép"
       }
     ]
   },
   {
     "id": "ca-hoi-ap-chao-sot-chanh",
-    "title": "Cá hồi áp chảo sốt chanh",
     "mystery": true,
+    "title": "Cá hồi áp chảo sốt chanh",
     "minutes": 20,
     "servings": 2,
     "stepMinutes": [
@@ -2804,12 +2988,12 @@
       null
     ],
     "steps": [
-      "Thấm khô miếng cá hồi, nhất là phần da; băm nhỏ tỏi; vắt nước chanh vào chén riêng.",
-      "Ướp cá với 1/2 thìa cà phê muối và 1/4 thìa cà phê tiêu xay khoảng 5 phút.",
-      "Làm nóng lớp dầu mỏng, đặt cá úp mặt da xuống và áp chảo lửa vừa khoảng 6 phút đến khi da giòn.",
-      "Lật cá, hạ lửa nhỏ và áp chảo thêm khoảng 4 phút đến khi thịt vừa chín và tách thớ dễ dàng; gắp cá ra đĩa.",
-      "Xào thơm tỏi khoảng 1 phút với chút nước, 1 muỗng canh nước tương và 1 thìa cà phê mật ong hoặc đường.",
-      "Tắt bếp, khuấy nước chanh vào sốt rồi rưới quanh cá và dọn ngay."
+      "Thấm khô miếng cá hồi, nhất là phần da; băm nhỏ 2 tép tỏi; vắt 1 quả chanh vào chén riêng.",
+      "Ướp cá với 1/2 thìa cà phê muối và 1/4 thìa cà phê tiêu xay trong 5 phút.",
+      "Đun nóng 1 muỗng canh dầu ăn, đặt cá úp mặt da xuống rồi áp chảo trên lửa vừa 6 phút đến khi da giòn. Ấn nhẹ miếng cá để da không co lại.",
+      "Lật cá, hạ lửa nhỏ và áp chảo thêm 4 phút đến khi thịt vừa chín và tách thớ dễ dàng; gắp cá ra đĩa.",
+      "Trên lửa nhỏ, xào tỏi băm 1 phút với 30 ml nước, 1 muỗng canh nước tương và 1 thìa cà phê mật ong. Đảo liên tục để tỏi không cháy.",
+      "Tắt bếp, khuấy nước cốt chanh vào sốt rồi rưới quanh cá và dọn ngay."
     ],
     "required": [
       {
@@ -2880,15 +3064,31 @@
         "amountText": "1/4 thìa cà phê"
       },
       {
-        "name": "Mật ong hoặc đường",
+        "name": "Dầu ăn",
+        "amountText": "1 muỗng canh"
+      },
+      {
+        "name": "Nước tương",
+        "amountText": "1 muỗng canh"
+      },
+      {
+        "name": "Mật ong",
         "amountText": "1 thìa cà phê"
+      },
+      {
+        "name": "Tỏi băm",
+        "amountText": "2 tép"
+      },
+      {
+        "name": "Nước cốt chanh",
+        "amountText": "1 quả"
       }
     ]
   },
   {
     "id": "ga-kho-gung-nam",
-    "title": "Gà kho gừng nấm",
     "mystery": true,
+    "title": "Gà kho gừng nấm",
     "minutes": 30,
     "servings": 2,
     "stepMinutes": [
@@ -2900,12 +3100,12 @@
       null
     ],
     "steps": [
-      "Cắt gà thành miếng đều, thái gừng sợi, cắt nấm vừa ăn; trộn gà với nửa phần gừng và 1 muỗng canh nước mắm, ướp khoảng 7 phút.",
-      "Phi phần gừng còn lại với 1 muỗng canh dầu ăn đến khi thơm, cho gà vào đảo khoảng 5 phút đến khi các mặt săn lại.",
-      "Thêm nước xâm xấp đáy chảo, đậy nắp kho lửa nhỏ khoảng 12 phút, trở gà một lần giữa chừng.",
-      "Cho nấm, 1 thìa cà phê đường và tiêu xay vào, mở nắp đảo nhẹ khoảng 4 phút đến khi nấm mềm và nước kho sánh lại.",
-      "Nêm vừa miệng rồi cho hành tím băm và rắc hành lá, tắt bếp.",
-      "Dọn ra đĩa cùng cơm nóng."
+      "Cắt gà thành miếng 4 cm, cắt nấm thành miếng 3 cm và thái sợi 1/2 củ gừng; trộn gà với gừng sợi và 1 muỗng canh nước mắm rồi ướp 7 phút.",
+      "Phi 1/2 củ gừng đã thái với 1 muỗng canh dầu ăn trên lửa vừa đến khi thơm, cho gà vào đảo 5 phút đến khi các mặt săn lại.",
+      "Thêm 1 muỗng canh nước mắm và 100 ml nước, đậy nắp kho lửa nhỏ 12 phút, trở gà một lần giữa chừng.",
+      "Cho nấm, 1 thìa cà phê đường và 1/2 thìa cà phê tiêu xay vào, mở nắp đảo nhẹ lửa vừa 4 phút đến khi nấm mềm và nước kho sánh lại.",
+      "Trên lửa nhỏ, cho 1 củ hành tím băm vào rồi rắc 2 nhánh hành lá, tắt bếp khi hành vừa thơm.",
+      "Dọn ra đĩa cùng cơm nóng, gà giữ được độ mềm khi còn ấm."
     ],
     "required": [
       {
@@ -2989,13 +3189,21 @@
       {
         "name": "Tiêu xay",
         "amountText": "1/2 thìa cà phê"
+      },
+      {
+        "name": "Nước mắm",
+        "amountText": "2 muỗng canh"
+      },
+      {
+        "name": "Dầu ăn",
+        "amountText": "1 muỗng canh"
       }
     ]
   },
   {
     "id": "muc-xao-bong-cai",
-    "title": "Mực xào bông cải xanh",
     "mystery": true,
+    "title": "Mực xào bông cải xanh",
     "minutes": 15,
     "servings": 2,
     "stepMinutes": [
@@ -3007,12 +3215,12 @@
       null
     ],
     "steps": [
-      "Làm sạch mực, khía nhẹ mặt trong rồi cắt miếng vừa ăn; tách bông cải thành nhánh nhỏ; băm nhỏ tỏi.",
-      "Đun nước sôi, chần bông cải khoảng 2 phút rồi vớt ra để ráo, giữ độ giòn.",
-      "Phi thơm tỏi với 1 muỗng canh dầu ăn, tăng lửa rồi đảo nhanh mực khoảng 2 phút đến khi miếng mực cong nhẹ và chuyển trắng đục.",
-      "Cho bông cải vào chảo cùng 1 muỗng canh nước tương và 1 muỗng canh dầu hào, đảo khoảng 3 phút đến khi bông cải nóng đều.",
-      "Nêm 1/2 thìa cà phê hạt nêm và 1/4 thìa cà phê tiêu xay, đảo đều.",
-      "Dọn ra đĩa khi còn nóng."
+      "Làm sạch mực, khía nhẹ mặt trong rồi cắt miếng 3 cm; tách bông cải thành nhánh nhỏ; băm nhỏ 3 tép tỏi.",
+      "Đun nước sôi trên lửa lớn, chần bông cải 2 phút rồi vớt ra để ráo, giữ độ giòn.",
+      "Phi thơm tỏi băm với 1 muỗng canh dầu ăn trên lửa lớn, đảo nhanh mực 2 phút đến khi miếng mực cong nhẹ và chuyển trắng đục. Chảo phải thật nóng để mực không dai.",
+      "Cho bông cải vào chảo cùng 1 muỗng canh nước tương, 1 muỗng canh dầu hào và 1/2 muỗng canh dầu ăn, đảo lửa vừa 3 phút đến khi bông cải nóng đều.",
+      "Nêm 1/2 thìa cà phê hạt nêm và 1/4 thìa cà phê tiêu xay, đảo đều trên lửa lớn.",
+      "Dọn ra đĩa khi còn nóng để mực giữ độ mềm."
     ],
     "required": [
       {
@@ -3085,6 +3293,18 @@
       {
         "name": "Tiêu xay",
         "amountText": "1/4 thìa cà phê"
+      },
+      {
+        "name": "Nước tương",
+        "amountText": "1 muỗng canh"
+      },
+      {
+        "name": "Dầu ăn",
+        "amountText": "1,5 muỗng canh"
+      },
+      {
+        "name": "Tỏi băm",
+        "amountText": "3 tép"
       }
     ]
   },
@@ -3099,16 +3319,16 @@
       10,
       null,
       20,
-      null,
+      1,
       null
     ],
     "steps": [
-      "Cá lóc làm sạch, cắt khúc vừa ăn; thịt ba chỉ cắt miếng vuông; hành lá cắt khúc.",
-      "Ướp cá với 2 muỗng canh nước mắm, 1/4 thìa cà phê tiêu xay và nửa muỗng canh đường trong 10 phút.",
-      "Lót thịt ba chỉ xuống tộ đất, xếp cá lên trên rồi thêm nước vừa ngập.",
-      "Đậy nắp, kho lửa nhỏ khoảng 20 phút đến khi nước sánh lại.",
-      "Nếm lại cho vừa ăn, nêm thêm nửa muỗng canh đường nếu cần.",
-      "Rắc hành lá rồi múc ra tô dùng với cơm nóng."
+      "Làm sạch cá lóc, cắt khúc 4 cm; cắt 100 g thịt ba chỉ thành miếng vuông 2 cm.",
+      "Ướp cá với 2 muỗng canh nước mắm, 1/4 thìa cà phê tiêu xay và 0,5 muỗng canh đường trong 10 phút.",
+      "Lót thịt ba chỉ xuống tộ đất, xếp cá lên trên rồi thêm 200 ml nước.",
+      "Đậy nắp, kho lửa nhỏ 20 phút đến khi nước sánh lại; không mở nắp thường xuyên để cá giữ độ mềm.",
+      "Thêm 0,5 muỗng canh đường, lắc nhẹ tộ trên lửa nhỏ 1 phút cho cá bóng đều.",
+      "Rắc 2 nhánh hành lá cắt khúc 3–4 cm, múc ra tô dùng với cơm nóng."
     ],
     "required": [
       {
@@ -3177,12 +3397,12 @@
       null
     ],
     "steps": [
-      "Ngao ngâm nước muối loãng khoảng 10 phút cho nhả cát rồi rửa sạch; mồng tơi nhặt lá non, rửa sạch.",
-      "Gừng thái lát mỏng, băm nhỏ tỏi.",
-      "Đun sôi khoảng 700 ml nước với gừng và tỏi, cho ngao vào nấu khoảng 5 phút đến khi vỏ mở ra; vớt bỏ ngao không mở.",
-      "Cho mồng tơi vào nấu khoảng 2 phút đến khi chín tới.",
-      "Nêm 1 thìa cà phê hạt nêm và 1/4 thìa cà phê tiêu xay cho vừa ăn.",
-      "Tắt bếp rồi múc canh ra tô dùng nóng."
+      "Ngâm ngao trong 500 ml nước pha 1/2 thìa cà phê muối trong 10 phút cho nhả cát, rồi rửa sạch; nhặt lá non mồng tơi và rửa sạch.",
+      "Thái 10 g gừng thành lát mỏng và băm nhỏ 2 tép tỏi.",
+      "Đun sôi 700 ml nước với gừng và tỏi trên lửa lớn, cho ngao vào nấu 5 phút đến khi vỏ mở ra; vớt bỏ ngao không mở.",
+      "Cho mồng tơi vào nấu 2 phút trên lửa lớn đến khi rau chín tới, không đậy nắp để rau giữ màu xanh.",
+      "Trên lửa nhỏ, nêm 1 thìa cà phê hạt nêm và 1/4 thìa cà phê tiêu xay, đảo nhẹ rồi tắt bếp.",
+      "Múc canh ra tô và dùng nóng."
     ],
     "required": [
       {
@@ -3234,6 +3454,14 @@
     ],
     "seasonings": [
       {
+        "name": "Muối",
+        "amountText": "1/2 thìa cà phê"
+      },
+      {
+        "name": "Tỏi băm",
+        "amountText": "2 tép"
+      },
+      {
         "name": "Hạt nêm",
         "amountText": "1 thìa cà phê"
       },
@@ -3258,12 +3486,12 @@
       null
     ],
     "steps": [
-      "Rau dền nhặt bỏ gốc già, rửa sạch; hành tím băm nhỏ.",
-      "Trộn thịt băm với hành tím, 1 muỗng canh nước mắm và 1/4 thìa cà phê tiêu xay, ướp khoảng 5 phút.",
-      "Đun sôi khoảng 700 ml nước, vo viên thịt băm thả vào nấu khoảng 5 phút đến khi chín.",
-      "Nêm 1 thìa cà phê hạt nêm cho vừa ăn.",
-      "Cho rau dền vào đảo đều khoảng 2 phút đến khi rau vừa héo rồi tắt bếp.",
-      "Dọn ra tô dùng nóng."
+      "Nhặt bỏ gốc già rau dền rồi rửa sạch; băm nhỏ 1 củ hành tím.",
+      "Trộn 150 g thịt băm với hành tím băm, 1 muỗng canh nước mắm và 1/4 thìa cà phê tiêu xay, ướp 5 phút.",
+      "Đun sôi 700 ml nước trên lửa lớn, vo viên thịt băm nhỏ bằng đầu ngón tay rồi thả vào nấu lửa vừa 5 phút đến khi chín.",
+      "Trên lửa vừa, nêm 1 thìa cà phê hạt nêm rồi nếm thử.",
+      "Cho 200 g rau dền vào đảo đều trên lửa lớn 2 phút đến khi rau vừa héo rồi tắt bếp. Không đậy nắp để rau giữ màu xanh.",
+      "Múc canh ra tô và dùng nóng."
     ],
     "required": [
       {
@@ -3314,6 +3542,10 @@
       {
         "name": "Tiêu xay",
         "amountText": "1/4 thìa cà phê"
+      },
+      {
+        "name": "Hành tím băm",
+        "amountText": "1 củ"
       }
     ]
   },
@@ -3332,12 +3564,12 @@
       2
     ],
     "steps": [
-      "Ức gà rửa sạch, lau khô, khứa nhẹ mặt thịt rồi ướp muối và tiêu trong 10 phút.",
-      "Băm nhỏ tỏi; để bơ lạt ở nhiệt độ phòng cho mềm.",
-      "Đặt ức gà vào chảo nóng vừa, áp mặt da xuống chiên khoảng 4 phút đến khi vàng nhẹ.",
-      "Lật mặt kia và chiên thêm khoảng 4 phút đến khi gà chín và không còn màu hồng.",
-      "Hạ lửa nhỏ, cho bơ và tỏi vào chảo, múc bơ tỏi rưới lên gà trong khoảng 1 phút.",
-      "Để gà nghỉ khoảng 2 phút rồi thái lát dọn ra."
+      "Ức gà rửa sạch, lau khô, khứa nhẹ mặt thịt rồi ướp với 1/2 thìa cà phê muối và 1/4 thìa cà phê tiêu xay trong 10 phút.",
+      "Băm nhỏ 3 tép tỏi; để 15 g bơ lạt ở nhiệt độ phòng cho mềm.",
+      "Đặt ức gà vào chảo nóng không dầu, áp mặt da xuống chiên lửa vừa 4 phút đến khi vàng nhẹ.",
+      "Lật mặt kia và chiên lửa vừa 4 phút đến khi gà chín và thịt không còn màu hồng.",
+      "Hạ lửa nhỏ, cho bơ và tỏi băm vào chảo rồi múc bơ tỏi rưới lên gà trong 1 phút.",
+      "Để gà nghỉ 2 phút rồi thái lát dọn ra."
     ],
     "required": [
       {
@@ -3383,6 +3615,10 @@
       {
         "name": "Tiêu xay",
         "amountText": "1/4 thìa cà phê"
+      },
+      {
+        "name": "Tỏi băm",
+        "amountText": "3 tép"
       }
     ]
   },
@@ -3401,11 +3637,11 @@
       null
     ],
     "steps": [
-      "Đùi gà rửa sạch, lau khô, dùng dao khứa vài đường trên thịt; băm nhỏ tỏi.",
-      "Ướp gà với 2 muỗng canh nước mắm, 1 thìa cà phê đường, 1/4 thìa cà phê tiêu xay và tỏi trong 15 phút.",
-      "Đun nóng 2 muỗng canh dầu ăn, xếp đùi gà vào chiên lửa vừa khoảng 8 phút đến khi mặt dưới vàng.",
-      "Lật đều đùi gà, chiên tiếp khoảng 7 phút đến khi vàng đều hai mặt và chín bên trong.",
-      "Vớt đùi gà ra đĩa, để nghỉ khoảng 2 phút cho bớt dầu.",
+      "Rửa sạch đùi gà, lau khô rồi dùng dao khứa vài đường trên thịt; băm nhỏ 4 tép tỏi.",
+      "Ướp gà với 2 muỗng canh nước mắm, 1 thìa cà phê đường, 1/4 thìa cà phê tiêu xay và tỏi băm trong 15 phút.",
+      "Đun nóng 2 muỗng canh dầu ăn, xếp đùi gà vào chiên lửa vừa 8 phút đến khi mặt dưới vàng. Không trở sớm để da không dính chảo.",
+      "Lật đều đùi gà, chiên lửa vừa 7 phút đến khi vàng đều hai mặt và chín bên trong. Nếu da sẫm nhanh, hạ lửa nhỏ.",
+      "Vớt đùi gà ra đĩa, để nghỉ 2 phút cho bớt dầu.",
       "Đặt đùi gà lên giấy thấm dầu rồi dọn ra đĩa."
     ],
     "required": [
@@ -3450,6 +3686,10 @@
       {
         "name": "Dầu ăn",
         "amountText": "2 muỗng canh"
+      },
+      {
+        "name": "Tỏi băm",
+        "amountText": "4 tép"
       }
     ]
   },
@@ -3468,11 +3708,11 @@
       null
     ],
     "steps": [
-      "Cánh gà rửa sạch, chặt đôi rồi khứa nhẹ; băm nhỏ tỏi; hành lá cắt khúc.",
-      "Ướp cánh gà với tỏi, 1/4 thìa cà phê tiêu xay và 1 muỗng canh nước tương trong 10 phút.",
-      "Chiên cánh gà với 1 muỗng canh dầu ăn trên lửa vừa khoảng 8 phút đến khi vàng đều hai mặt.",
-      "Cho 1 muỗng canh nước tương, 1 muỗng canh đường và một chút nước vào, rim lửa nhỏ khoảng 10 phút đến khi nước sánh bóng.",
-      "Rắc hành lá, đảo đều khoảng 2 phút rồi tắt bếp.",
+      "Chặt đôi cánh gà rồi khứa nhẹ hai mặt; băm nhỏ 3 tép tỏi; cắt 2 nhánh hành lá thành khúc 3–4 cm.",
+      "Ướp cánh gà với tỏi băm, 1/4 thìa cà phê tiêu xay và 1 muỗng canh nước tương trong 10 phút.",
+      "Chiên cánh gà với 1 muỗng canh dầu ăn trên lửa vừa 8 phút đến khi vàng đều hai mặt. Đảo nhẹ để da không rách.",
+      "Cho 1 muỗng canh nước tương, 1 muỗng canh đường và 100 ml nước vào, rim lửa nhỏ 10 phút đến khi nước sánh bóng.",
+      "Rắc hành lá đã cắt, đảo đều trên lửa nhỏ 2 phút rồi tắt bếp.",
       "Dọn ra đĩa dùng nóng."
     ],
     "required": [
@@ -3528,6 +3768,10 @@
       {
         "name": "Tiêu xay",
         "amountText": "1/4 thìa cà phê"
+      },
+      {
+        "name": "Tỏi băm",
+        "amountText": "3 tép"
       }
     ]
   },
@@ -3546,12 +3790,12 @@
       null
     ],
     "steps": [
-      "Vịt chặt miếng vừa ăn; gừng thái sợi; hành tím băm nhỏ.",
-      "Chần vịt trong nước sôi khoảng 3 phút rồi vớt ra rửa sạch, để ráo.",
-      "Ướp vịt với 2 muỗng canh nước mắm, 1 thìa cà phê đường, 1/4 thìa cà phê tiêu xay và hành tím trong 15 phút.",
-      "Phi gừng với 1 muỗng canh dầu ăn đến khi thơm, cho vịt vào đảo khoảng 5 phút đến khi săn lại.",
-      "Thêm nước vừa ngập, đậy nắp kho lửa nhỏ khoảng 30 phút đến khi thịt mềm và nước sánh lại.",
-      "Nêm lại cho vừa ăn rồi dọn ra đĩa dùng nóng."
+      "Chặt vịt thành miếng 4 cm; thái 20 g gừng thành sợi; băm nhỏ 2 củ hành tím.",
+      "Chần vịt trong nước sôi 3 phút rồi vớt ra rửa sạch, để ráo.",
+      "Ướp vịt với 2 muỗng canh nước mắm, 1 thìa cà phê đường, 1/4 thìa cà phê tiêu xay và hành tím băm trong 15 phút.",
+      "Phi gừng với 1 muỗng canh dầu ăn trên lửa vừa đến khi thơm, cho vịt vào đảo 5 phút đến khi săn lại.",
+      "Thêm 300 ml nước, đậy nắp kho lửa nhỏ 30 phút đến khi thịt mềm và nước sánh lại. Mở nắp kiểm tra giữa chừng để nước không cạn.",
+      "Tắt bếp, dọn ra đĩa dùng nóng với cơm trắng."
     ],
     "required": [
       {
@@ -3606,6 +3850,10 @@
       {
         "name": "Dầu ăn",
         "amountText": "1 muỗng canh"
+      },
+      {
+        "name": "Hành tím băm",
+        "amountText": "2 củ"
       }
     ]
   },
@@ -3624,12 +3872,12 @@
       null
     ],
     "steps": [
-      "Cá rô phi làm sạch, khứa hai bên thân; ướp muối, tiêu và vắt chút chanh trong 10 phút; băm sẵn tỏi nếu muốn rắc.",
+      "Làm sạch cá rô phi, khứa hai bên thân; ướp 1 thìa cà phê muối, 1/4 thìa cà phê tiêu xay và nước của 1/2 quả chanh trong 10 phút; băm 3 tép tỏi để rắc.",
       "Lau khô cá để khi chiên không bắn dầu.",
-      "Đun 300 ml dầu ăn đến nóng, thả cá vào chiên lửa vừa khoảng 5 phút đến khi vàng nhẹ.",
-      "Trở cá, chiên tiếp khoảng 5 phút đến khi vàng đều hai mặt và giòn da.",
+      "Đun 300 ml dầu ăn trên lửa vừa đến nóng, thả cá vào chiên 5 phút đến khi vàng nhẹ.",
+      "Trở cá, chiên tiếp lửa vừa 5 phút đến khi vàng đều hai mặt và giòn da.",
       "Vớt cá ra giấy thấm dầu để ráo bớt dầu.",
-      "Rắc tỏi phi nếu thích rồi dọn cùng chanh."
+      "Rắc tỏi băm lên cá, dọn cùng 1/2 quả chanh tươi."
     ],
     "required": [
       {
@@ -3680,6 +3928,14 @@
       {
         "name": "Dầu ăn",
         "amountText": "300 ml"
+      },
+      {
+        "name": "Nước cốt chanh",
+        "amountText": "1/2 quả"
+      },
+      {
+        "name": "Tỏi băm",
+        "amountText": "3 tép"
       }
     ]
   },
@@ -3698,12 +3954,12 @@
       null
     ],
     "steps": [
-      "Cá nục làm sạch, cắt khúc vừa ăn; cà chua bổ múi cau; hành tím băm nhỏ.",
+      "Làm sạch cá nục, cắt khúc 4 cm; bổ 2 quả cà chua thành múi cau; băm nhỏ 2 củ hành tím.",
       "Ướp cá với 2 muỗng canh nước mắm, 1 thìa cà phê đường và 1/4 thìa cà phê tiêu xay trong 10 phút.",
-      "Xếp cà chua xuống đáy nồi, đặt cá lên trên rồi thêm chút nước.",
-      "Đậy nắp, kho lửa nhỏ khoảng 15 phút đến khi cá săn và nước sánh lại.",
-      "Rắc hành tím băm lên trên, đậy nắp nghỉ khoảng 2 phút.",
-      "Nếm lại cho vừa ăn rồi dọn ra đĩa."
+      "Xếp cà chua xuống đáy nồi, đặt cá lên trên rồi thêm 100 ml nước.",
+      "Đậy nắp, kho lửa nhỏ 15 phút đến khi cá săn và nước sánh lại. Không mở nắp liên tục để cá không nát.",
+      "Rắc hành tím băm lên trên, đậy nắp trên lửa nhỏ 2 phút.",
+      "Nếm thử, dọn cá ra đĩa dùng với cơm nóng."
     ],
     "required": [
       {
@@ -3754,6 +4010,10 @@
       {
         "name": "Tiêu xay",
         "amountText": "1/4 thìa cà phê"
+      },
+      {
+        "name": "Hành tím băm",
+        "amountText": "2 củ"
       }
     ]
   },
@@ -3772,11 +4032,11 @@
       null
     ],
     "steps": [
-      "Bạch tuộc làm sạch, bỏ ruột, cắt miếng vừa ăn; ớt chuông bổ đôi, bỏ hạt rồi thái miếng; băm tỏi, hành tây thái múi.",
-      "Chần bạch tuộc trong nước sôi khoảng 2 phút rồi vớt ra để ráo.",
-      "Phi tỏi với 1 muỗng canh dầu ăn, cho hành tây vào đảo khoảng 3 phút đến khi hơi mềm.",
-      "Cho bạch tuộc và ớt chuông vào, tăng lửa rồi nêm 1 muỗng canh sa tế, 1 muỗng canh nước tương và 1/2 thìa cà phê đường.",
-      "Đảo nhanh khoảng 3 phút đến khi bạch tuộc săn và thấm gia vị.",
+      "Làm sạch bạch tuộc, bỏ ruột rồi cắt miếng 3 cm; bổ đôi ớt chuông, bỏ hạt rồi thái miếng 3 cm; băm 2 tép tỏi và thái 1 củ hành tây thành múi.",
+      "Chần bạch tuộc trong nước sôi 2 phút rồi vớt ra để ráo; chần ngắn để bạch tuộc không dai.",
+      "Phi tỏi băm với 1 muỗng canh dầu ăn trên lửa vừa, cho hành tây vào đảo 3 phút đến khi hơi mềm.",
+      "Cho bạch tuộc và ớt chuông vào, tăng lửa lớn rồi nêm 1 muỗng canh sa tế, 1 muỗng canh nước tương và 1/2 thìa cà phê đường. Đảo nhanh tay để bạch tuộc không ra nước.",
+      "Đảo nhanh 3 phút trên lửa lớn đến khi bạch tuộc săn và thấm gia vị.",
       "Dọn ra đĩa khi còn nóng."
     ],
     "required": [
@@ -3843,6 +4103,10 @@
       {
         "name": "Dầu ăn",
         "amountText": "1 muỗng canh"
+      },
+      {
+        "name": "Tỏi băm",
+        "amountText": "2 tép"
       }
     ]
   },
@@ -3861,12 +4125,12 @@
       null
     ],
     "steps": [
-      "Luộc trứng cút khoảng 5 phút rồi bóc vỏ.",
-      "Thịt nạc vai cắt miếng vuông vừa ăn; hành tím băm nhỏ.",
-      "Ướp thịt với 3 muỗng canh nước mắm, 1/4 thìa cà phê tiêu xay và hành tím trong 15 phút.",
-      "Cho 2 muỗng canh đường vào chảo đun khoảng 2 phút đến khi vàng caramel, đổ thịt vào đảo đều rồi thêm nước vừa ngập.",
-      "Thả trứng cút vào, kho lửa nhỏ khoảng 30 phút đến khi nước sánh và trứng ngấm màu.",
-      "Nêm lại cho vừa ăn rồi tắt bếp, dọn ra tô."
+      "Luộc 10 quả trứng cút trong nước sôi trên lửa lớn 5 phút rồi bóc vỏ.",
+      "Cắt 400 g thịt nạc vai thành miếng 3 cm; băm nhỏ 2 củ hành tím.",
+      "Ướp thịt với 3 muỗng canh nước mắm, 1/4 thìa cà phê tiêu xay và hành tím băm trong 15 phút.",
+      "Cho 2 muỗng canh đường vào chảo đun lửa nhỏ 2 phút đến khi vàng caramel, đổ thịt vào đảo đều rồi thêm 400 ml nước.",
+      "Thả trứng cút vào, kho lửa nhỏ 30 phút đến khi nước sánh và trứng ngấm màu. Đảo nhẹ giữa chừng để trứng không dính đáy.",
+      "Tắt bếp, dọn ra tô dùng nóng."
     ],
     "required": [
       {
@@ -3917,6 +4181,10 @@
       {
         "name": "Tiêu xay",
         "amountText": "1/4 thìa cà phê"
+      },
+      {
+        "name": "Hành tím băm",
+        "amountText": "2 củ"
       }
     ]
   },
@@ -3935,12 +4203,12 @@
       null
     ],
     "steps": [
-      "Cà tím gọt vỏ, cắt khúc vừa ăn rồi ngâm nước muối loãng khoảng 5 phút; đậu phụ cắt miếng vuông.",
-      "Chiên đậu phụ và cà tím với dầu ăn lửa vừa khoảng 5 phút đến khi vàng nhẹ.",
-      "Vớt đậu phụ và cà tím ra để ráo dầu.",
-      "Phi thơm thịt băm, thêm 2 muỗng canh nước mắm và tiêu, đảo khoảng 3 phút đến khi thịt chín.",
-      "Cho đậu phụ và cà tím vào, thêm khoảng 100 ml nước (xâm xấp nguyên liệu) rồi om lửa nhỏ khoảng 10 phút đến khi cà mềm.",
-      "Nêm 1/2 thìa cà phê hạt nêm, đảo nhẹ rồi tắt bếp."
+      "Gọt vỏ 2 quả cà tím, cắt khúc 4 cm rồi ngâm trong 500 ml nước pha 1/4 thìa cà phê muối trong 5 phút; cắt 300 g đậu phụ thành miếng vuông 2 cm.",
+      "Chiên đậu phụ và cà tím với 2 muỗng canh dầu ăn trên lửa vừa 5 phút đến khi vàng nhẹ; chiên từng đợt để miếng không ra nước.",
+      "Vớt đậu phụ và cà tím ra giấy thấm để ráo dầu.",
+      "Xào 150 g thịt băm trên lửa vừa 3 phút với 2 muỗng canh nước mắm và 1/4 thìa cà phê tiêu xay, đảo đến khi thịt chín tơi.",
+      "Cho đậu phụ và cà tím vào, thêm 100 ml nước rồi om lửa nhỏ 10 phút đến khi cà mềm. Đảo nhẹ giữa chừng để miếng không nát.",
+      "Trên lửa nhỏ, nêm 1/2 thìa cà phê hạt nêm, đảo nhẹ rồi tắt bếp."
     ],
     "required": [
       {
@@ -3980,6 +4248,10 @@
     "optional": [],
     "seasonings": [
       {
+        "name": "Muối",
+        "amountText": "1/4 thìa cà phê"
+      },
+      {
         "name": "Nước mắm",
         "amountText": "2 muỗng canh"
       },
@@ -4012,11 +4284,11 @@
       null
     ],
     "steps": [
-      "Bí đỏ gọt vỏ, bỏ ruột, cắt miếng vừa ăn; tôm bóc vỏ, bỏ chỉ đen rồi rửa sạch.",
-      "Đun sôi khoảng 700 ml nước, cho bí đỏ vào nấu khoảng 10 phút đến khi bí mềm.",
-      "Thả tôm vào nấu khoảng 3 phút đến khi tôm chín đỏ.",
-      "Nêm 1 thìa cà phê hạt nêm, 1 muỗng canh nước mắm và 1/4 thìa cà phê tiêu xay cho vừa ăn.",
-      "Rắc hành lá cắt nhỏ, đun thêm khoảng 2 phút cho hương hòa quyện.",
+      "Gọt vỏ 300 g bí đỏ, bỏ ruột rồi cắt miếng 3 cm; bóc vỏ 150 g tôm, bỏ chỉ đen và rửa sạch.",
+      "Đun sôi 700 ml nước trên lửa lớn, cho bí đỏ vào nấu lửa vừa 10 phút đến khi bí mềm.",
+      "Thả tôm vào nấu lửa vừa 3 phút đến khi tôm chín đỏ. Thả tôm sau cùng để tôm không dai.",
+      "Trên lửa vừa, nêm 1 thìa cà phê hạt nêm, 1 muỗng canh nước mắm và 1/4 thìa cà phê tiêu xay rồi nếm thử.",
+      "Cắt 2 nhánh hành lá, rắc lên và đun thêm 2 phút trên lửa nhỏ để hương hòa quyện.",
       "Tắt bếp và dọn ra tô dùng nóng."
     ],
     "required": [
@@ -4086,12 +4358,12 @@
       null
     ],
     "steps": [
-      "Bắp cải bẻ miếng vừa ăn, rửa sạch để ráo; hành lá cắt khúc.",
-      "Đánh trứng với 1 muỗng canh nước mắm và chút tiêu xay.",
-      "Phi chút dầu ăn, đảo bắp cải lửa lớn khoảng 3 phút đến khi hơi mềm.",
-      "Cho trứng vào đảo đều khoảng 2 phút đến khi trứng đông nhẹ.",
-      "Nêm 1/2 thìa cà phê hạt nêm cho vừa ăn.",
-      "Rắc hành lá, tắt bếp rồi dọn ra đĩa."
+      "Bẻ 300 g bắp cải thành miếng 4 cm rồi rửa sạch để ráo; cắt 2 nhánh hành lá thành khúc 3–4 cm.",
+      "Đánh 2 quả trứng gà với 1 muỗng canh nước mắm và 1/4 thìa cà phê tiêu xay.",
+      "Đun nóng chảo với 1 muỗng canh dầu ăn trên lửa lớn, đảo bắp cải 3 phút đến khi hơi mềm. Không đậy nắp để bắp cải giữ màu xanh.",
+      "Đổ trứng vào đảo đều trên lửa vừa 2 phút đến khi trứng đông nhẹ.",
+      "Nêm 1/2 thìa cà phê hạt nêm, đảo đều trên lửa vừa rồi tắt bếp.",
+      "Rắc hành lá đã cắt, dọn ra đĩa."
     ],
     "required": [
       {
@@ -4164,11 +4436,11 @@
       null
     ],
     "steps": [
-      "Nấm kim châm cắt bỏ gốc, tách nhỏ; thịt ba chỉ thái lát mỏng, ướp với tiêu khoảng 5 phút.",
-      "Lấy lát thịt ba chỉ cuốn quanh từng bó nấm nhỏ, dùng tăm cố định.",
-      "Xếp nấm cuộn lên chảo nóng, áp chảo trên lửa vừa và lăn đều khoảng 8 phút đến khi thịt chín vàng đều.",
-      "Nêm 1 muỗng canh nước tương và 1/2 thìa cà phê đường, đảo nhanh khoảng 2 phút cho thấm đều.",
-      "Rắc hành lá cắt khúc, đảo nhanh rồi tắt bếp.",
+      "Cắt bỏ gốc nấm kim châm rồi tách thành bó nhỏ; thái 200 g thịt ba chỉ thành lát mỏng 0,5 cm, ướp với 1/4 thìa cà phê tiêu xay trong 5 phút.",
+      "Lấy lát thịt ba chỉ cuộn quanh từng bó nấm, dùng tăm cố định.",
+      "Xếp nấm cuộn lên chảo nóng không dầu, áp chảo trên lửa vừa 8 phút và lăn đều đến khi thịt chín vàng đều.",
+      "Nêm 1 muỗng canh nước tương và 1/2 thìa cà phê đường, đảo nhanh trên lửa vừa 2 phút cho thấm đều.",
+      "Rắc 2 nhánh hành lá cắt khúc, đảo nhanh trên lửa nhỏ rồi tắt bếp.",
       "Dọn ra đĩa dùng nóng."
     ],
     "required": [
@@ -4238,11 +4510,11 @@
       null
     ],
     "steps": [
-      "Miến dong ngâm nước ấm khoảng 15 phút đến mềm, vớt ra để ráo; mực làm sạch, khía và cắt miếng vừa ăn.",
-      "Cà rốt thái sợi, cải thảo thái miếng.",
-      "Phi thơm 1 muỗng canh dầu ăn trên lửa vừa, xào cà rốt khoảng 3 phút đến khi hơi mềm.",
-      "Tăng lửa lớn, cho mực vào đảo nhanh khoảng 2 phút đến khi mực cong nhẹ, rồi thêm cải thảo và miến.",
-      "Nêm 1 muỗng canh nước tương, 1 muỗng canh dầu hào và 1/4 thìa cà phê tiêu xay, đảo đều khoảng 3 phút cho miến thấm gia vị.",
+      "Ngâm 100 g miến dong trong 500 ml nước ấm 15 phút đến khi mềm rồi vớt ra để ráo; làm sạch 200 g mực, khía và cắt miếng 3 cm.",
+      "Thái 1 củ cà rốt thành sợi, cắt 150 g cải thảo thành miếng 3 cm.",
+      "Phi thơm 1 muỗng canh dầu ăn trên lửa vừa, xào cà rốt 3 phút đến khi hơi mềm.",
+      "Tăng lửa lớn, cho mực vào đảo nhanh 2 phút đến khi mực cong nhẹ, rồi thêm cải thảo và miến. Đảo nhanh tay để mực không dai.",
+      "Nêm 1 muỗng canh nước tương, 1 muỗng canh dầu hào và 1/4 thìa cà phê tiêu xay, đảo đều 3 phút trên lửa lớn cho miến thấm gia vị.",
       "Dọn ra đĩa khi còn nóng."
     ],
     "required": [
