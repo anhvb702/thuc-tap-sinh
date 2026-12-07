@@ -489,11 +489,12 @@ fun MainScaffold(
                     },
                 )
             } else if (handsFreeRecipe != null) {
+                val activeQueueEntry = cookingQueue.entries.firstOrNull { it.recipeId == handsFreeRecipe.id }
                 HandsFreeCookScreen(
                     recipe = handsFreeRecipe,
                     onClose = {
                         // Đóng món không hẹn giờ thì bỏ khỏi hàng đợi; món đang hẹn giờ giữ lại để báo "Xong!" ở nền.
-                        if (cookingQueue.entries.firstOrNull { it.recipeId == handsFreeRecipe.id }?.timerEndEpochMs == null) {
+                        if (activeQueueEntry?.timerEndEpochMs == null) {
                             cookingQueue = CookingQueueReducer.finishOrRemove(cookingQueue, handsFreeRecipe.id)
                         }
                         handsFreeRecipeId = null
@@ -503,7 +504,8 @@ fun MainScaffold(
                         finishHandsFree(handsFreeRecipe)
                     },
                     freezerNames = freezerIngredientNames(handsFreeRecipe, state),
-                    initialStepIndex = cookingQueue.entries.firstOrNull { it.recipeId == handsFreeRecipe.id }?.stepIndex ?: 0,
+                    targetServings = activeQueueEntry?.targetServings ?: handsFreeRecipe.servings,
+                    initialStepIndex = activeQueueEntry?.stepIndex ?: 0,
                     onStepChanged = { idx -> cookingQueue = CookingQueueReducer.updateStep(cookingQueue, handsFreeRecipe.id, idx) },
                     queueEntries = cookingQueue.entries,
                     nowEpochMs = cookingNowMs,
@@ -603,7 +605,16 @@ fun MainScaffold(
                                     state = state,
                                     isFavorite = opened.id in favoriteIds,
                                     onToggleFavorite = { onToggleFavorite(opened.id) },
-                                    onStartHandsFree = { handsFreeRecipeId = opened.id },
+                                    onStartHandsFreeWithServings = { servings ->
+                                        cookingQueue = CookingQueueReducer.startOrFocus(
+                                            cookingQueue,
+                                            opened.id,
+                                            opened.title,
+                                            opened.steps.size,
+                                            targetServings = servings,
+                                        )
+                                        handsFreeRecipeId = opened.id
+                                    },
                                     onBack = { openedRecipeId = null },
                                     onCook = { ids -> completeCook(opened, ids) },
                                     snackbarHostState = snackbarHostState,

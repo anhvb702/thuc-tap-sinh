@@ -108,10 +108,11 @@ fun RecipeDetailScreen(
     snackbarHostState: SnackbarHostState? = null,
     modifier: Modifier = Modifier,
     onUndo: (List<PantryGridAction>) -> Unit = {},
-    // Yêu thích và Nấu rảnh tay: nút rảnh tay chỉ hiện khi người gọi truyền onStartHandsFree.
+    // Yêu thích và Nấu rảnh tay: nút rảnh tay chỉ hiện khi người gọi truyền onStartHandsFree hoặc onStartHandsFreeWithServings.
     isFavorite: Boolean = false,
     onToggleFavorite: () -> Unit = {},
     onStartHandsFree: (() -> Unit)? = null,
+    onStartHandsFreeWithServings: ((Int) -> Unit)? = null,
     // false khi người gọi tự hiện màn chúc mừng nên không cần thông báo nhỏ có Hoàn tác ở đây.
     showDoneSnackbar: Boolean = true,
 ) {
@@ -252,10 +253,16 @@ fun RecipeDetailScreen(
                         modifier = Modifier.weight(1.3f).heightIn(min = 52.dp).pressScale(manualInteraction),
                         interactionSource = manualInteraction,
                     ) { Text("Nấu thủ công", fontWeight = FontWeight.Bold) }
-                    if (onStartHandsFree != null) {
+                    if (onStartHandsFree != null || onStartHandsFreeWithServings != null) {
                         val handsFreeInteraction = remember { MutableInteractionSource() }
                         OutlinedButton(
-                            onClick = onStartHandsFree,
+                            onClick = {
+                                if (onStartHandsFreeWithServings != null) {
+                                    onStartHandsFreeWithServings(selectedServings)
+                                } else {
+                                    onStartHandsFree?.invoke()
+                                }
+                            },
                             colors = ButtonDefaults.outlinedButtonColors(contentColor = colors.text),
                             border = BorderStroke(1.dp, colors.line),
                             shape = RoundedCornerShape(16.dp),

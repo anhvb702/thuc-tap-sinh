@@ -3,13 +3,14 @@ package com.loitu.yourrefri.feature.recipe.logic
 /** Tối đa số món nấu cùng lúc trong hàng đợi. */
 const val MAX_CONCURRENT_DISHES = 4
 
-/** Một món đang nấu: bước hiện tại và mốc kết thúc hẹn giờ (epoch ms, null = không hẹn giờ). */
+/** Một món đang nấu: bước hiện tại, khẩu phần đã chọn và mốc kết thúc hẹn giờ (epoch ms, null = không hẹn giờ). */
 data class CookingQueueEntry(
     val recipeId: String,
     val title: String,
     val stepIndex: Int,
     val totalSteps: Int,
     val timerEndEpochMs: Long? = null,
+    val targetServings: Int? = null,
 )
 
 data class CookingQueueState(
@@ -20,11 +21,23 @@ data class CookingQueueState(
 /** Hàng đợi nhiều món: thuần, không đụng UI hay đồng hồ hệ thống. */
 object CookingQueueReducer {
 
-    /** Mở món: đã có thì chỉ chuyển sang; chưa có thì thêm nếu chưa đủ [MAX_CONCURRENT_DISHES] món. */
-    fun startOrFocus(state: CookingQueueState, recipeId: String, title: String, totalSteps: Int): CookingQueueState {
-        if (state.entries.any { it.recipeId == recipeId }) return state.copy(activeRecipeId = recipeId)
+    /** Mở món: đã có thì chỉ chuyển sang (và cập nhật khẩu phần nếu truyền vào); chưa có thì thêm nếu chưa đủ [MAX_CONCURRENT_DISHES] món. */
+    fun startOrFocus(
+        state: CookingQueueState,
+        recipeId: String,
+        title: String,
+        totalSteps: Int,
+        targetServings: Int? = null,
+    ): CookingQueueState {
+        val validServings = targetServings?.takeIf { it > 0 }
+        if (state.entries.any { it.recipeId == recipeId }) {
+            val updated = if (validServings == null) state.entries else {
+                state.entries.map { if (it.recipeId == recipeId) it.copy(targetServings = validServings) else it }
+            }
+            return state.copy(entries = updated, activeRecipeId = recipeId)
+        }
         if (state.entries.size >= MAX_CONCURRENT_DISHES) return state
-        val entry = CookingQueueEntry(recipeId, title.trim(), 0, totalSteps.coerceAtLeast(1), null)
+        val entry = CookingQueueEntry(recipeId, title.trim(), 0, totalSteps.coerceAtLeast(1), null, validServings)
         return state.copy(entries = state.entries + entry, activeRecipeId = recipeId)
     }
 
