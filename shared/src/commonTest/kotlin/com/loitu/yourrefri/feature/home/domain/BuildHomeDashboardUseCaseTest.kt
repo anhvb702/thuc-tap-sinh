@@ -36,7 +36,7 @@ class BuildHomeDashboardUseCaseTest {
 
         assertTrue(result.haveItems.isEmpty())
         assertTrue(result.urgentItems.isEmpty())
-        assertEquals("Chào buổi chiều 🌿", result.greeting)
+        assertEquals("Chào buổi trưa 🌿", result.greeting)
     }
 
     @Test
