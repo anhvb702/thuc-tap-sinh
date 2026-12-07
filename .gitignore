@@ -38,3 +38,8 @@ captures
 # Agent automation (chạy tự động)
 .agents/runs/
 .agents/locks/
+
+# Local-only Play Store raw media & temporary proof reports
+docs/store-assets/
+docs/PROOF_REPORT.md
+
