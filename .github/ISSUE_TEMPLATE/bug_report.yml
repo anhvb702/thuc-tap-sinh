@@ -1,0 +1,53 @@
+name: Báo lỗi ứng dụng (Bug Report)
+description: Báo lỗi trên YourRefri để phân loại và xử lý nhanh
+title: "[Bug] "
+labels: ["bug"]
+body:
+  - type: dropdown
+    id: area
+    attributes:
+      label: Khu vực gặp lỗi
+      description: Chọn màn hình hoặc phần bị lỗi gần nhất
+      options:
+        - "Logic tủ lạnh / Hạn dùng / Công thức / Đồng hồ"
+        - "Giao diện / Hiển thị / Bố cục (UI)"
+        - "Thông báo nhắc bữa ăn"
+        - "Crash / Không mở được ứng dụng"
+        - "Khác / Đổi quyền / Sao lưu / Database"
+    validations:
+      required: true
+
+  - type: textarea
+    id: summary
+    attributes:
+      label: Mô tả ngắn gọn lỗi
+      placeholder: Ví dụ - Khi đổi khẩu phần từ 2 sang 4 người ở món Thịt heo kho trứng, định lượng không cập nhật.
+    validations:
+      required: true
+
+  - type: textarea
+    id: steps
+    attributes:
+      label: Các bước tái hiện
+      placeholder: |
+        1. Mở màn hình ...
+        2. Bấm vào ...
+        3. Thấy lỗi ...
+    validations:
+      required: true
+
+  - type: textarea
+    id: expected
+    attributes:
+      label: Kết quả mong đợi
+      placeholder: Mô tả hành vi đúng bạn mong đợi.
+    validations:
+      required: true
+
+  - type: input
+    id: version
+    attributes:
+      label: Phiên bản ứng dụng & Thiết bị (nếu biết)
+      placeholder: Ví dụ - v1.0.7, Samsung A54 Android 14
+    validations:
+      required: false

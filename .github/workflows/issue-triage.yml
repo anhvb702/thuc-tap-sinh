@@ -1,0 +1,70 @@
+name: Issue Keyword Triage
+
+on:
+  issues:
+    types: [opened, edited]
+
+permissions:
+  issues: write
+
+jobs:
+  triage:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Classify issue by safe keyword rules
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const issue = context.payload.issue;
+            const title = (issue.title || "").trim();
+            const body = (issue.body || "").trim();
+            const text = `${title}\n${body}`.toLowerCase();
+
+            // Khong bao gio tu gan nhan auto-fix (tranh prompt injection tu nguoi ngoai).
+            // Workflow nay chi phan loai area:core / area:ui hoac needs-human-triage de OWNER quyet dinh gan auto-fix.
+            const sensitivePattern = /(androidmanifest|permission|keystore|secret|workflow|\.github|migration|schema|\.sq\b|sql|billing|payment|thanh toán|play store|privacy|firebase|crashlytics|app check|xóa tài khoản|\[feature\]|tính năng mới)/i;
+            const uiPattern = /(giao diện|hiển thị|bố cục|cắt chữ|tràn chữ|cỡ chữ|màu sắc|dark mode|light mode|nút bấm|bottom bar|dialog|sheet|animation|icon|ảnh|ui\b|ux\b|compose)/i;
+            const corePattern = /(tủ lạnh|hạn dùng|công thức|khẩu phần|đồng hồ|hẹn giờ|thực đơn|đi chợ|gợi ý|lọc|tìm kiếm|thông báo|nhắc nhở|sao lưu|json|crash|npe|exception|logic)/i;
+
+            const labelsToAdd = new Set();
+            let triageNote = "";
+
+            if (body.length < 40) {
+              labelsToAdd.add("needs-human-triage");
+              triageNote = "Phân loại tự động: mô tả còn ngắn (< 40 ký tự), cần bổ sung bước tái hiện trước khi xử lý.";
+            } else if (sensitivePattern.test(text)) {
+              labelsToAdd.add("needs-human-triage");
+              triageNote = "Phân loại tự động: nội dung chạm vùng nhạy cảm (quyền/DB/CI/Play Policy hoặc tính năng mới) — cần người duyệt tay, không chạy auto-fix.";
+            } else {
+              const isUi = uiPattern.test(text);
+              const isCore = corePattern.test(text);
+              if (isUi && !isCore) {
+                labelsToAdd.add("area:ui");
+              } else if (isCore) {
+                labelsToAdd.add("area:core");
+              } else {
+                labelsToAdd.add("needs-human-triage");
+                triageNote = "Phân loại tự động: chưa xác định rõ khu vực lỗi — cần người phân loại thủ công.";
+              }
+            }
+
+            const existing = new Set((issue.labels || []).map(l => l.name));
+            const newLabels = [...labelsToAdd].filter(l => !existing.has(l));
+
+            if (newLabels.length > 0) {
+              await github.rest.issues.addLabels({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                issue_number: issue.number,
+                labels: newLabels,
+              });
+            }
+
+            if (triageNote && context.payload.action === "opened") {
+              await github.rest.issues.createComment({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                issue_number: issue.number,
+                body: triageNote,
+              });
+            }

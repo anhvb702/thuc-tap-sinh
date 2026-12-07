@@ -1,0 +1,49 @@
+name: PR Risk Gate
+
+on:
+  pull_request:
+    branches: [main]
+    types: [opened, synchronize, reopened, labeled, unlabeled]
+
+permissions:
+  contents: read
+  pull-requests: write
+
+jobs:
+  risk-gate:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout PR
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Run Risk Gate diff check
+        id: risk
+        run: bash scripts/risk_gate.sh origin/main
+
+      - name: Report High-Risk PR
+        if: steps.risk.outputs.risk_level == 'high'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          PR_NUM: ${{ github.event.pull_request.number }}
+          REASONS: ${{ steps.risk.outputs.reasons }}
+          IS_AGENT_PR: ${{ contains(github.event.pull_request.labels.*.name, 'agent-pr') }}
+        run: |
+          gh pr edit "$PR_NUM" --add-label "needs-human-review" || true
+          gh pr comment "$PR_NUM" --body "**Risk Gate — HIGH RISK (cần người duyệt tay):**
+          ${REASONS}"
+          # Chi fail check de chan cung khi PR den tu agent-pr; PR cua developer chi gan nhan canh bao.
+          if [ "$IS_AGENT_PR" = "true" ]; then
+            echo "::error::PR agent-pr cham vung High Risk — chan auto-merge, can nguoi duyet tay."
+            exit 1
+          fi
+
+      - name: Mark Low-Risk Agent PR
+        if: steps.risk.outputs.risk_level == 'low' && contains(github.event.pull_request.labels.*.name, 'agent-pr')
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          PR_NUM: ${{ github.event.pull_request.number }}
+        run: |
+          gh pr edit "$PR_NUM" --add-label "low-risk-verified" || true
+          gh pr edit "$PR_NUM" --remove-label "needs-human-review" 2>/dev/null || true
