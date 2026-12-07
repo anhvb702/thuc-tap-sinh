@@ -167,10 +167,22 @@ class HandsFreeStepsTest {
     }
 
     @Test
+    fun seasoningSummaryShowsOnlyOnFirstStepWhenPresent() {
+        assertTrue(shouldShowSeasoningSummary(pageIndex = 0, seasoningCount = 3))
+        assertTrue(shouldShowSeasoningSummary(pageIndex = 0, seasoningCount = 5))
+        assertFalse(shouldShowSeasoningSummary(pageIndex = 0, seasoningCount = 0))
+        assertFalse(shouldShowSeasoningSummary(pageIndex = 1, seasoningCount = 3))
+        assertFalse(shouldShowSeasoningSummary(pageIndex = 5, seasoningCount = 5))
+        assertFalse(shouldShowSeasoningSummary(pageIndex = -1, seasoningCount = 3))
+    }
+
+    @Test
     fun handsFreeScreenUsesHorizontalPagerAndRoundedSlideCard() {
         val path = "src/main/kotlin/com/loitu/yourrefri/feature/recipe/ui/HandsFreeCookScreen.kt"
         val source = listOf(File(path), File("composeApp", path)).first { it.isFile }.readText()
         assertTrue("HorizontalPager(" in source)
         assertTrue("RoundedCornerShape(28.dp)" in source)
+        assertTrue("shouldShowSeasoningSummary(" in source)
+        assertFalse("recipe.seasonings.take(4)" in source)
     }
 }
