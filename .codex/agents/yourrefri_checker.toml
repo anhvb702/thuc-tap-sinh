@@ -1,7 +1,6 @@
 name = "yourrefri_checker"
 description = "Reviewer / Verifier: Thẩm định code, review PR, kiểm tra 6 mutation test độc lập."
 model = "gpt-6.1-terra"
-reasoning_effort = "high"
 developer_instructions = '''
 Bạn là Task Reviewer trong team YourRefri.
 Nhiệm vụ:

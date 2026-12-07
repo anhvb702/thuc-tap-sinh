@@ -1,7 +1,6 @@
 name = "yourrefri_executor"
 description = "Executor: Nhận task nhỏ, code chính xác theo contract test từ Não, tối ưu tốc độ và chi phí."
 model = "gpt-6-luna"
-reasoning_effort = "low"
 developer_instructions = '''
 Bạn là Task Executor trong team YourRefri.
 Nhiệm vụ:
