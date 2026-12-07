@@ -358,6 +358,34 @@ class ShippedRecipeBundleTest {
         assertEquals(22, recipes.count { it.isMystery })
     }
 
+    @Test
+    fun everyShippedRecipeHasConcreteMeasurementsAndNoVagueSeasoningCopy() {
+        val vaguePatterns = listOf(
+            Regex("""vừa\s+miệng""", RegexOption.IGNORE_CASE),
+            Regex("""vừa\s+ăn""", RegexOption.IGNORE_CASE),
+            Regex("""\bchút\b""", RegexOption.IGNORE_CASE),
+            Regex("""một\s+ít""", RegexOption.IGNORE_CASE),
+            Regex("""xâm\s+xấp""", RegexOption.IGNORE_CASE),
+        )
+        val hasDigit = Regex("""\d""")
+        shippedRecipes().forEach { recipe ->
+            recipe.seasonings.forEach { seasoning ->
+                assertTrue(
+                    hasDigit.containsMatchIn(seasoning.amountText),
+                    "${recipe.id}: seasoning '${seasoning.name}' must have a concrete numeric amountText, got '${seasoning.amountText}'",
+                )
+            }
+            recipe.steps.forEachIndexed { idx, step ->
+                vaguePatterns.forEach { pattern ->
+                    assertTrue(
+                        !pattern.containsMatchIn(step),
+                        "${recipe.id} B${idx + 1} contains vague phrasing (${pattern.pattern}): $step",
+                    )
+                }
+            }
+        }
+    }
+
     private fun assertCompleteMeasuresAndSeasonings(recipes: List<Recipe>, expectedIds: List<String>) {
         val forbiddenCopy = listOf(
             "bạn quên", "lãng phí", "bỏ lỡ", "hết hạn", "streak", "chuỗi ngày liên tiếp", // lint-copy: rule
