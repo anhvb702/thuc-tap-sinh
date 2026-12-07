@@ -20,12 +20,14 @@ jobs:
             const body = (issue.body || "").trim();
             const text = `${title}\n${body}`.toLowerCase();
 
-            // Khong bao gio tu gan nhan auto-fix (tranh prompt injection tu nguoi ngoai).
-            // Workflow nay chi phan loai area:core / area:ui hoac needs-human-triage de OWNER quyet dinh gan auto-fix.
+            // Chi tu dong gan auto-fix cho Issue do chinh OWNER tao va da qua bo loc an toan.
+            // Issue tu nguoi ngoai chi gan area:core / area:ui de OWNER duyet 1 cham truoc khi chay local.
+            const isOwnerAuthor = (issue.user && issue.user.login === context.repo.owner);
             const sensitivePattern = /(androidmanifest|permission|keystore|secret|workflow|\.github|migration|schema|\.sq\b|sql|billing|payment|thanh toán|play store|privacy|firebase|crashlytics|app check|xóa tài khoản|\[feature\]|tính năng mới)/i;
             const uiPattern = /(giao diện|hiển thị|bố cục|cắt chữ|tràn chữ|cỡ chữ|màu sắc|dark mode|light mode|nút bấm|bottom bar|dialog|sheet|animation|icon|ảnh|ui\b|ux\b|compose)/i;
             const corePattern = /(tủ lạnh|hạn dùng|công thức|khẩu phần|đồng hồ|hẹn giờ|thực đơn|đi chợ|gợi ý|lọc|tìm kiếm|thông báo|nhắc nhở|sao lưu|json|crash|npe|exception|logic)/i;
 
+            const existing = new Set((issue.labels || []).map(l => l.name));
             const labelsToAdd = new Set();
             let triageNote = "";
 
@@ -40,15 +42,20 @@ jobs:
               const isCore = corePattern.test(text);
               if (isUi && !isCore) {
                 labelsToAdd.add("area:ui");
+                if (isOwnerAuthor && !existing.has("agent-attempted") && !existing.has("needs-human-triage")) {
+                  labelsToAdd.add("auto-fix");
+                }
               } else if (isCore) {
                 labelsToAdd.add("area:core");
+                if (isOwnerAuthor && !existing.has("agent-attempted") && !existing.has("needs-human-triage")) {
+                  labelsToAdd.add("auto-fix");
+                }
               } else {
                 labelsToAdd.add("needs-human-triage");
                 triageNote = "Phân loại tự động: chưa xác định rõ khu vực lỗi — cần người phân loại thủ công.";
               }
             }
 
-            const existing = new Set((issue.labels || []).map(l => l.name));
             const newLabels = [...labelsToAdd].filter(l => !existing.has(l));
 
             if (newLabels.length > 0) {

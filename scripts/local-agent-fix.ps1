@@ -52,7 +52,7 @@ function Release-Lock {
 }
 
 function Test-AutoFixLabeledByOwner {
-    param([int]$Num, [string]$OwnerLogin)
+    param([int]$Num, [string]$OwnerLogin, [string]$IssueAuthorLogin)
     $timelineJson = gh api "repos/{owner}/{repo}/issues/$Num/timeline" --paginate 2>$null
     if ($LASTEXITCODE -ne 0 -or [string]::IsNullOrWhiteSpace($timelineJson)) {
         return $false
@@ -61,7 +61,9 @@ function Test-AutoFixLabeledByOwner {
     $labelEvents = @($events | Where-Object { $_.event -eq "labeled" -and $_.label.name -eq "auto-fix" })
     if ($labelEvents.Count -eq 0) { return $false }
     $latest = $labelEvents[-1]
-    return ($latest.actor.login -eq $OwnerLogin)
+    if ($latest.actor.login -eq $OwnerLogin) { return $true }
+    if ($latest.actor.login -eq "github-actions[bot]" -and $IssueAuthorLogin -eq $OwnerLogin) { return $true }
+    return $false
 }
 
 function Get-TargetIssue {
@@ -119,8 +121,8 @@ try {
         exit 0
     }
 
-    if (-not (Test-AutoFixLabeledByOwner -Num $num -OwnerLogin $AllowedOwner)) {
-        Write-Log "BLOCKED: Nhan auto-fix tren Issue #$num khong phai do OWNER ($AllowedOwner) gan — bo qua de chong prompt injection."
+    if (-not (Test-AutoFixLabeledByOwner -Num $num -OwnerLogin $AllowedOwner -IssueAuthorLogin $issue.author.login)) {
+        Write-Log "BLOCKED: Nhan auto-fix tren Issue #$num khong phai do OWNER ($AllowedOwner) gan/tao — bo qua de chong prompt injection."
         exit 0
     }
 
