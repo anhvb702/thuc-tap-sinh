@@ -2,10 +2,1294 @@
 <html lang="vi">
 <head>
   <meta charset="UTF-8" />
-  <meta http-equiv="refresh" content="0; url=privacy-policy.html" />
-  <title>YourRefri — Chính sách quyền riêng tư</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>YourRefri — Mở tủ là biết hôm nay nấu gì</title>
+  <meta name="description" content="YourRefri giúp gia đình Việt theo dõi hạn dùng ước tính của thực phẩm, gợi ý món cơm nhà từ nguyên liệu sẵn có và nấu rảnh tay với đồng hồ cài sẵn. Dùng ngay không cần tài khoản." />
+  <meta name="theme-color" content="#F7F3EC" />
+
+  <!-- Open Graph / Social -->
+  <meta property="og:type" content="website" />
+  <meta property="og:url" content="https://anhvb702.github.io/thuc-tap-sinh/" />
+  <meta property="og:title" content="YourRefri — Mở tủ là biết hôm nay nấu gì" />
+  <meta property="og:description" content="Trợ lý tủ lạnh Offline-first cho bữa cơm nhà: quản lý hạn dùng ước tính, gợi ý món nên nấu sớm và chế độ nấu rảnh tay." />
+  <meta property="og:image" content="https://anhvb702.github.io/thuc-tap-sinh/assets/og-cover.jpg" />
+  <meta name="twitter:card" content="summary_large_image" />
+
+  <link rel="icon" type="image/png" href="assets/favicon.png" />
+  <link rel="apple-touch-icon" href="assets/icon.webp" />
+
+  <!-- Google Fonts: Be Vietnam Pro -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:ital,wght@0,400;0,500;0,600;0,700;0,800;1,500&display=swap" rel="stylesheet" />
+
+  <style>
+    :root {
+      --bg: #F7F3EC;
+      --bg-warm: #EFE8DC;
+      --surface: #FFFDF9;
+      --surface-sage: #EAF1EB;
+      --ink: #1D2D20;
+      --ink-muted: #506254;
+      --ink-soft: #6C7D70;
+      --accent: #C2512F;
+      --accent-hover: #A84122;
+      --accent-soft: #FBECE6;
+      --sage: #2D5A3D;
+      --sage-soft: #DCE9DF;
+      --border: rgba(29, 45, 32, 0.10);
+      --border-strong: rgba(29, 45, 32, 0.18);
+      --shadow-sm: 0 4px 16px rgba(29, 45, 32, 0.06);
+      --shadow-md: 0 14px 36px rgba(29, 45, 32, 0.09);
+      --shadow-lg: 0 28px 64px rgba(29, 45, 32, 0.14);
+      --radius-sm: 12px;
+      --radius-md: 20px;
+      --radius-lg: 28px;
+      --max-w: 1140px;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    html {
+      scroll-behavior: smooth;
+      -webkit-font-smoothing: antialiased;
+      overflow-x: clip;
+    }
+
+    body {
+      margin: 0;
+      font-family: "Be Vietnam Pro", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      color: var(--ink);
+      background-color: var(--bg);
+      line-height: 1.6;
+      overflow-x: clip;
+    }
+
+    img {
+      max-width: 100%;
+      display: block;
+    }
+
+    a {
+      color: inherit;
+      text-decoration: none;
+    }
+
+    .container {
+      width: 100%;
+      max-width: var(--max-w);
+      margin: 0 auto;
+      padding: 0 24px;
+    }
+
+    /* ===== Sticky Header ===== */
+    .site-header {
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      background: rgba(247, 243, 236, 0.86);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .header-inner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      height: 72px;
+      gap: 16px;
+    }
+
+    .brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 12px;
+      font-weight: 800;
+      font-size: 1.15rem;
+      letter-spacing: -0.02em;
+      color: var(--ink);
+    }
+
+    .brand img {
+      width: 38px;
+      height: 38px;
+      border-radius: 10px;
+      box-shadow: 0 4px 12px rgba(29, 45, 32, 0.14);
+    }
+
+    .nav-links {
+      display: flex;
+      align-items: center;
+      gap: 28px;
+      font-size: 0.94rem;
+      font-weight: 500;
+      color: var(--ink-muted);
+    }
+
+    .nav-links a {
+      transition: color 0.18s ease;
+    }
+
+    .nav-links a:hover {
+      color: var(--accent);
+    }
+
+    /* ===== Buttons ===== */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      padding: 13px 22px;
+      border-radius: 999px;
+      font-weight: 600;
+      font-size: 0.95rem;
+      line-height: 1;
+      border: 1px solid transparent;
+      cursor: pointer;
+      transition: transform 0.18s ease, background-color 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease;
+      white-space: nowrap;
+    }
+
+    .btn-primary {
+      background-color: var(--accent);
+      color: #FFFDF9;
+      box-shadow: 0 10px 24px rgba(194, 81, 47, 0.26);
+    }
+
+    .btn-primary:hover {
+      background-color: var(--accent-hover);
+      transform: translateY(-1px);
+      box-shadow: 0 14px 28px rgba(194, 81, 47, 0.32);
+    }
+
+    .btn-secondary {
+      background-color: var(--surface);
+      color: var(--ink);
+      border-color: var(--border-strong);
+      box-shadow: var(--shadow-sm);
+    }
+
+    .btn-secondary:hover {
+      background-color: var(--bg-warm);
+      transform: translateY(-1px);
+    }
+
+    .btn-sm {
+      padding: 10px 18px;
+      font-size: 0.88rem;
+    }
+
+    /* ===== Hero ===== */
+    .hero {
+      position: relative;
+      padding: 56px 0 72px;
+      overflow: hidden;
+    }
+
+    .hero::before {
+      content: "";
+      position: absolute;
+      top: -120px;
+      right: -140px;
+      width: 520px;
+      height: 520px;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(45, 90, 61, 0.11) 0%, rgba(45, 90, 61, 0) 70%);
+      pointer-events: none;
+    }
+
+    .hero::after {
+      content: "";
+      position: absolute;
+      bottom: -140px;
+      left: -120px;
+      width: 440px;
+      height: 440px;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(194, 81, 47, 0.09) 0%, rgba(194, 81, 47, 0) 70%);
+      pointer-events: none;
+    }
+
+    .hero-grid {
+      position: relative;
+      z-index: 1;
+      display: grid;
+      grid-template-columns: 1.12fr 0.88fr;
+      gap: 48px;
+      align-items: center;
+    }
+
+    .pill-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 7px 14px;
+      border-radius: 999px;
+      background: var(--surface-sage);
+      color: var(--sage);
+      font-size: 0.84rem;
+      font-weight: 600;
+      border: 1px solid rgba(45, 90, 61, 0.14);
+      margin-bottom: 20px;
+    }
+
+    .pill-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--sage);
+    }
+
+    .hero h1 {
+      margin: 0 0 20px;
+      font-size: clamp(2.25rem, 4.4vw, 3.55rem);
+      line-height: 1.12;
+      font-weight: 800;
+      letter-spacing: -0.03em;
+      color: var(--ink);
+    }
+
+    .hero h1 .accent-word {
+      color: var(--accent);
+    }
+
+    .hero-lead {
+      margin: 0 0 30px;
+      font-size: 1.08rem;
+      line-height: 1.68;
+      color: var(--ink-muted);
+      max-width: 530px;
+    }
+
+    .hero-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 14px;
+      margin-bottom: 36px;
+    }
+
+    .hero-stats {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 16px;
+      padding-top: 24px;
+      border-top: 1px solid var(--border);
+      max-width: 510px;
+    }
+
+    .stat-item strong {
+      display: block;
+      font-size: 1.25rem;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      color: var(--ink);
+    }
+
+    .stat-item span {
+      font-size: 0.84rem;
+      color: var(--ink-soft);
+    }
+
+    /* Hero Showcase */
+    .hero-visual {
+      position: relative;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      padding: 8px 0;
+    }
+
+    .hero-card {
+      position: relative;
+      width: 318px;
+      max-width: 100%;
+      border-radius: 28px;
+      overflow: hidden;
+      background: var(--surface);
+      box-shadow: var(--shadow-lg);
+      border: 1px solid var(--border-strong);
+    }
+
+    .hero-card img {
+      width: 100%;
+      height: auto;
+      display: block;
+    }
+
+    /* ===== Section Common ===== */
+    section {
+      padding: 76px 0;
+    }
+
+    .section-head {
+      max-width: 660px;
+      margin-bottom: 42px;
+    }
+
+    .section-head.center {
+      margin-left: auto;
+      margin-right: auto;
+      text-align: center;
+    }
+
+    .eyebrow {
+      display: inline-block;
+      font-size: 0.8rem;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--accent);
+      margin-bottom: 10px;
+    }
+
+    .section-head h2 {
+      margin: 0 0 12px;
+      font-size: clamp(1.7rem, 3vw, 2.35rem);
+      line-height: 1.2;
+      font-weight: 800;
+      letter-spacing: -0.025em;
+    }
+
+    .section-head p {
+      margin: 0;
+      font-size: 1.02rem;
+      color: var(--ink-muted);
+    }
+
+    /* ===== 4-Step Flow ===== */
+    .steps-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 20px;
+    }
+
+    .step-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 26px 22px;
+      box-shadow: var(--shadow-sm);
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      transition: transform 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .step-card:hover {
+      transform: translateY(-3px);
+      box-shadow: var(--shadow-md);
+    }
+
+    .step-num {
+      width: 38px;
+      height: 38px;
+      border-radius: 12px;
+      background: var(--accent-soft);
+      color: var(--accent);
+      font-weight: 800;
+      font-size: 0.92rem;
+      display: grid;
+      place-items: center;
+    }
+
+    .step-card h3 {
+      margin: 4px 0 0;
+      font-size: 1.06rem;
+      font-weight: 700;
+      line-height: 1.32;
+    }
+
+    .step-card p {
+      margin: 0;
+      font-size: 0.92rem;
+      color: var(--ink-muted);
+      line-height: 1.58;
+    }
+
+    /* ===== Video Theater ===== */
+    .video-section {
+      background: var(--ink);
+      color: #F7F3EC;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .video-section .eyebrow {
+      color: #F2A082;
+    }
+
+    .video-section .section-head p {
+      color: rgba(247, 243, 236, 0.78);
+    }
+
+    .video-shell {
+      max-width: 920px;
+      margin: 0 auto;
+    }
+
+    .video-frame {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 16 / 9;
+      border-radius: var(--radius-lg);
+      overflow: hidden;
+      background: #111A13;
+      box-shadow: 0 26px 70px rgba(0, 0, 0, 0.42);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+    }
+
+    .video-frame iframe {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      border: 0;
+    }
+
+    .video-poster {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      padding: 0;
+      border: 0;
+      background: #EDE5D7;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+    }
+
+    .video-poster img {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      filter: brightness(0.90);
+      transition: transform 0.35s ease, filter 0.35s ease;
+    }
+
+    .video-poster:hover img {
+      transform: scale(1.03);
+      filter: brightness(0.92);
+    }
+
+    .video-play-btn {
+      position: relative;
+      z-index: 2;
+      display: inline-flex;
+      align-items: center;
+      gap: 12px;
+      padding: 15px 26px;
+      border-radius: 999px;
+      background: rgba(194, 81, 47, 0.95);
+      color: #FFFDF9;
+      font-family: inherit;
+      font-weight: 700;
+      font-size: 1rem;
+      box-shadow: 0 18px 40px rgba(0, 0, 0, 0.42);
+      transition: transform 0.2s ease, background-color 0.2s ease;
+    }
+
+    .video-poster:hover .video-play-btn {
+      transform: scale(1.04);
+      background: var(--accent-hover);
+    }
+
+    .video-meta {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-top: 18px;
+      font-size: 0.9rem;
+      color: rgba(247, 243, 236, 0.76);
+    }
+
+    .video-meta a {
+      color: #F7C1AD;
+      font-weight: 600;
+      text-decoration: underline;
+      text-underline-offset: 3px;
+    }
+
+    /* ===== Screenshot Gallery ===== */
+    .gallery-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 24px;
+    }
+
+    .shot-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      overflow: hidden;
+      box-shadow: var(--shadow-sm);
+      transition: transform 0.22s ease, box-shadow 0.22s ease;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .shot-card:hover {
+      transform: translateY(-4px);
+      box-shadow: var(--shadow-md);
+    }
+
+    .shot-media {
+      background: var(--bg-warm);
+      padding: 16px 16px 0;
+      display: flex;
+      justify-content: center;
+      overflow: hidden;
+    }
+
+    .shot-media img {
+      width: 100%;
+      height: auto;
+      border-radius: 16px 16px 0 0;
+      box-shadow: 0 10px 28px rgba(29, 45, 32, 0.14);
+      display: block;
+    }
+
+    .shot-body {
+      padding: 18px 20px 22px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .shot-tag {
+      font-size: 0.76rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--sage);
+    }
+
+    .shot-body h3 {
+      margin: 0;
+      font-size: 1.02rem;
+      font-weight: 700;
+      color: var(--ink);
+    }
+
+    .shot-body p {
+      margin: 0;
+      font-size: 0.89rem;
+      color: var(--ink-muted);
+      line-height: 1.5;
+    }
+
+    /* ===== Offline & Privacy Section ===== */
+    .privacy-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 44px;
+      box-shadow: var(--shadow-md);
+      display: grid;
+      grid-template-columns: 1fr 1.15fr;
+      gap: 40px;
+      align-items: center;
+    }
+
+    .privacy-list {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 18px;
+    }
+
+    .privacy-item {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 18px;
+    }
+
+    .privacy-item strong {
+      display: block;
+      font-size: 0.95rem;
+      font-weight: 700;
+      margin-bottom: 6px;
+      color: var(--ink);
+    }
+
+    .privacy-item span {
+      display: block;
+      font-size: 0.86rem;
+      color: var(--ink-muted);
+      line-height: 1.52;
+    }
+
+    .privacy-note {
+      margin: 18px 0 24px;
+      font-size: 0.9rem;
+      color: var(--ink-soft);
+    }
+
+    /* ===== Bottom CTA ===== */
+    .cta-banner {
+      background: linear-gradient(135deg, #1D2D20 0%, #28422F 100%);
+      color: #FFFDF9;
+      border-radius: var(--radius-lg);
+      padding: 48px 40px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 32px;
+      box-shadow: var(--shadow-lg);
+    }
+
+    .cta-banner h2 {
+      margin: 0 0 10px;
+      font-size: clamp(1.55rem, 2.8vw, 2.15rem);
+      line-height: 1.2;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+    }
+
+    .cta-banner p {
+      margin: 0;
+      color: rgba(255, 253, 249, 0.82);
+      max-width: 520px;
+      font-size: 0.98rem;
+    }
+
+    .cta-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      flex-shrink: 0;
+    }
+
+    /* ===== Footer ===== */
+    .site-footer {
+      border-top: 1px solid var(--border);
+      padding: 40px 0 48px;
+      margin-top: 24px;
+      font-size: 0.9rem;
+      color: var(--ink-muted);
+    }
+
+    .footer-inner {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 20px;
+    }
+
+    .footer-links {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 22px;
+      font-weight: 500;
+    }
+
+    .footer-links a:hover {
+      color: var(--accent);
+    }
+
+    /* ===== Lightbox Modal ===== */
+    .lightbox {
+      position: fixed;
+      inset: 0;
+      z-index: 100;
+      background: rgba(18, 26, 20, 0.86);
+      backdrop-filter: blur(8px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+    }
+
+    .lightbox.open {
+      display: flex;
+    }
+
+    .lightbox-panel {
+      position: relative;
+      max-width: 440px;
+      width: 100%;
+      background: var(--surface);
+      border-radius: var(--radius-md);
+      overflow: hidden;
+      box-shadow: 0 30px 80px rgba(0, 0, 0, 0.45);
+    }
+
+    .lightbox-panel img {
+      width: 100%;
+      max-height: 74vh;
+      object-fit: contain;
+      background: #1B241D;
+    }
+
+    .lightbox-caption {
+      padding: 16px 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .lightbox-caption strong {
+      display: block;
+      font-size: 0.96rem;
+    }
+
+    .lightbox-caption span {
+      display: block;
+      font-size: 0.84rem;
+      color: var(--ink-muted);
+    }
+
+    .lightbox-close {
+      position: absolute;
+      top: 12px;
+      right: 12px;
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      border: 0;
+      background: rgba(29, 45, 32, 0.78);
+      color: #FFFDF9;
+      font-size: 1.25rem;
+      line-height: 1;
+      cursor: pointer;
+      display: grid;
+      place-items: center;
+    }
+
+    /* ===== Responsive ===== */
+    @media (max-width: 1024px) {
+      .hero-grid {
+        grid-template-columns: 1fr;
+        gap: 40px;
+      }
+
+      .hero-visual {
+        order: 2;
+      }
+
+      .steps-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+
+      .gallery-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+
+      .privacy-card {
+        grid-template-columns: 1fr;
+        padding: 32px 26px;
+      }
+
+      .cta-banner {
+        flex-direction: column;
+        align-items: flex-start;
+        padding: 36px 28px;
+      }
+    }
+
+    @media (max-width: 680px) {
+      .container {
+        padding: 0 18px;
+      }
+
+      .header-inner {
+        height: 64px;
+      }
+
+      .header-inner .btn-sm {
+        padding: 9px 14px;
+        font-size: 0.82rem;
+      }
+
+      .nav-links {
+        display: none;
+      }
+
+      .pill-badge {
+        font-size: 0.78rem;
+        padding: 6px 12px;
+      }
+
+      .hero {
+        padding: 32px 0 52px;
+      }
+
+      .hero-actions {
+        flex-direction: column;
+      }
+
+      .hero-actions .btn {
+        width: 100%;
+      }
+
+      .hero-stats {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 10px;
+      }
+
+      .stat-item strong {
+        font-size: 1.02rem;
+      }
+
+      .stat-item span {
+        font-size: 0.78rem;
+      }
+
+      .hero-card {
+        width: 272px;
+      }
+
+      section {
+        padding: 54px 0;
+      }
+
+      .steps-grid,
+      .gallery-grid,
+      .privacy-list {
+        grid-template-columns: 1fr;
+      }
+
+      .cta-actions {
+        width: 100%;
+      }
+
+      .cta-actions .btn {
+        width: 100%;
+      }
+    }
+  </style>
 </head>
 <body>
-  <p>Đang chuyển tới <a href="privacy-policy.html">Chính sách quyền riêng tư — YourRefri</a>…</p>
+
+  <!-- Header -->
+  <header class="site-header">
+    <div class="container header-inner">
+      <a href="#" class="brand" aria-label="Trang chủ YourRefri">
+        <img src="assets/icon.webp" alt="Biểu tượng ứng dụng YourRefri" width="38" height="38" />
+        <span>YourRefri</span>
+      </a>
+
+      <nav class="nav-links" aria-label="Điều hướng chính">
+        <a href="#how-it-works">Cách dùng</a>
+        <a href="#video">Video 36 giây</a>
+        <a href="#screenshots">Giao diện</a>
+        <a href="#privacy">Quyền riêng tư</a>
+      </nav>
+
+      <a
+        class="btn btn-primary btn-sm"
+        href="https://play.google.com/store/apps/details?id=com.loitu.yourrefri"
+        target="_blank"
+        rel="noopener noreferrer"
+      >
+        Tải trên Google Play
+      </a>
+    </div>
+  </header>
+
+  <main>
+    <!-- Hero -->
+    <section class="hero">
+      <div class="container hero-grid">
+        <div class="hero-copy">
+          <div class="pill-badge">
+            <span class="pill-dot" aria-hidden="true"></span>
+            <span>Phiên bản v1.0.7 · Dùng ngay không cần tài khoản</span>
+          </div>
+
+          <h1>
+            Mở tủ là biết <span class="accent-word">hôm nay nấu gì</span>
+          </h1>
+
+          <p class="hero-lead">
+            YourRefri là trợ lý <strong>Tủ lạnh Offline-first</strong> cho bữa cơm gia đình Việt:
+            theo dõi <strong>Hạn dùng ước tính</strong> rõ ràng, ưu tiên <strong>Nguyên liệu Dùng sớm</strong>,
+            gợi ý <strong>Món Nên nấu sớm</strong> từ đồ sẵn có và đồng hành cùng bạn trong <strong>Chế độ Nấu rảnh tay</strong>.
+          </p>
+
+          <div class="hero-actions">
+            <a
+              class="btn btn-primary"
+              href="https://play.google.com/store/apps/details?id=com.loitu.yourrefri"
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                <path d="M3.609 1.814L13.792 12 3.61 22.186a1.99 1.99 0 0 1-.61-1.436V3.25c0-.56.23-1.066.609-1.436zm11.24 11.24l2.742 2.742-11.17 6.35 8.428-9.092zm3.743-3.743l2.444 1.39c.952.541.952 1.857 0 2.398l-2.444 1.39-3.035-2.589 3.035-2.589zM6.421 1.854l11.17 6.35-2.742 2.742-8.428-9.092z"/>
+              </svg>
+              <span>Tải miễn phí trên Google Play</span>
+            </a>
+
+            <a class="btn btn-secondary" href="#video">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <circle cx="12" cy="12" r="10"></circle>
+                <polygon points="10 8 16 12 10 16 10 8" fill="currentColor" stroke="none"></polygon>
+              </svg>
+              <span>Xem video 36 giây</span>
+            </a>
+          </div>
+
+          <div class="hero-stats">
+            <div class="stat-item">
+              <strong>52+ món</strong>
+              <span>Cơm nhà chuẩn vị Việt</span>
+            </div>
+            <div class="stat-item">
+              <strong>86+ nguyên liệu</strong>
+              <span>Sẵn hạn dùng ước tính</span>
+            </div>
+            <div class="stat-item">
+              <strong>Offline-first</strong>
+              <span>Lưu trọn vẹn trên máy</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="hero-visual">
+          <div class="hero-card">
+            <img
+              src="assets/screen-01-home.webp"
+              alt="Màn hình chính YourRefri gợi ý món nên nấu sớm và nguyên liệu dùng sớm"
+              width="540"
+              height="960"
+            />
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 4-Step Flow -->
+    <section id="how-it-works">
+      <div class="container">
+        <div class="section-head">
+          <span class="eyebrow">Gọn gàng mỗi bữa cơm</span>
+          <h2>Bốn bước nhẹ nhàng từ mở tủ đến mâm cơm</h2>
+          <p>
+            Thiết kế cho nhịp sống bận rộn của gia đình Việt — thao tác ít chạm, chữ rõ dễ đọc và không gây áp lực.
+          </p>
+        </div>
+
+        <div class="steps-grid">
+          <article class="step-card">
+            <div class="step-num">01</div>
+            <h3>Thêm đồ trong 10 giây</h3>
+            <p>
+              Chọn nhanh từ danh mục nguyên liệu Việt hoặc quét ảnh nguyên liệu. Ứng dụng tự điền <strong>Hạn dùng ước tính</strong> để bạn không phải gõ tay nhiều.
+            </p>
+          </article>
+
+          <article class="step-card">
+            <div class="step-num">02</div>
+            <h3>Nhìn rõ Nguyên liệu Dùng sớm</h3>
+            <p>
+              Phân nhóm ngăn mát, ngăn đông và tủ khô trực quan. Những món cần ưu tiên luôn nằm ở vị trí dễ thấy nhất khi bạn mở tủ.
+            </p>
+          </article>
+
+          <article class="step-card">
+            <div class="step-num">03</div>
+            <h3>Gợi ý Món Nên nấu sớm</h3>
+            <p>
+              Khớp nguyên liệu đang có trong nhà để gợi ý thực đơn hợp bữa. Đổi khẩu phần 2–6 người là định lượng gia vị tự nhân theo ngay.
+            </p>
+          </article>
+
+          <article class="step-card">
+            <div class="step-num">04</div>
+            <h3>Chế độ Nấu rảnh tay</h3>
+            <p>
+              Hiển thị từng bước chữ lớn dễ nhìn khi tay đang bận nấu, kèm bảng gia vị nhanh và đồng hồ đếm ngược cài sẵn theo từng bước.
+            </p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- Video Promo -->
+    <section id="video" class="video-section">
+      <div class="container">
+        <div class="section-head center">
+          <span class="eyebrow">Xem nhanh 36 giây</span>
+          <h2>Một vòng trải nghiệm YourRefri trong căn bếp thật</h2>
+          <p>
+            Từ lúc thêm thực phẩm vào tủ, chọn món theo khẩu phần gia đình cho tới bấm đồng hồ đếm ngược ngay trên màn hình nấu.
+          </p>
+        </div>
+
+        <div class="video-shell">
+          <div class="video-frame" id="video-frame">
+            <button type="button" class="video-poster" id="video-play-trigger" aria-label="Phát video giới thiệu YourRefri 36 giây">
+              <img src="assets/og-cover.jpg" alt="Ảnh bìa video giới thiệu YourRefri" width="1024" height="500" />
+              <span class="video-play-btn">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                  <polygon points="6 4 20 12 6 20 6 4"></polygon>
+                </svg>
+                <span>Phát video 36 giây</span>
+              </span>
+            </button>
+          </div>
+
+          <div class="video-meta">
+            <span>Video giới thiệu chính thức phiên bản v1.0.7 (Full HD 1080p)</span>
+            <a href="https://youtu.be/2aFwBM7PFT8" target="_blank" rel="noopener noreferrer">
+              Mở trực tiếp trên YouTube →
+            </a>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Real Screenshots Gallery -->
+    <section id="screenshots">
+      <div class="container">
+        <div class="section-head center">
+          <span class="eyebrow">Giao diện thật trên ứng dụng</span>
+          <h2>Sáu màn hình chính của YourRefri</h2>
+          <p>
+            Bấm vào từng ảnh để xem rõ hơn. Mọi ảnh dưới đây đều chụp trực tiếp từ bản phát hành v1.0.7.
+          </p>
+        </div>
+
+        <div class="gallery-grid">
+          <article class="shot-card" data-full="assets/screen-01-home.webp" data-title="Trang chủ — Hôm nay nấu gì?" data-desc="Tổng hợp Nguyên liệu Dùng sớm và Món Nên nấu sớm ngay khi mở ứng dụng.">
+            <div class="shot-media">
+              <img src="assets/screen-01-home.webp" alt="Màn hình trang chủ YourRefri" loading="lazy" width="540" height="960" />
+            </div>
+            <div class="shot-body">
+              <span class="shot-tag">01 · Trang chủ</span>
+              <h3>Mở tủ là biết hôm nay nấu gì</h3>
+              <p>Gợi ý bữa cơm sát thực tế tủ nhà cùng danh sách nguyên liệu cần ưu tiên.</p>
+            </div>
+          </article>
+
+          <article class="shot-card" data-full="assets/screen-02-pantry.webp" data-title="Tủ lạnh — Theo dõi hạn dùng ước tính" data-desc="Chia rõ ngăn mát, ngăn đông, tủ khô với nhãn tình trạng tươi trực quan.">
+            <div class="shot-media">
+              <img src="assets/screen-02-pantry.webp" alt="Màn hình quản lý tủ lạnh YourRefri" loading="lazy" width="540" height="960" />
+            </div>
+            <div class="shot-body">
+              <span class="shot-tag">02 · Tủ lạnh</span>
+              <h3>Quản lý Hạn dùng ước tính</h3>
+              <p>Thêm thực phẩm nhanh trong 10 giây, chia ngăn rõ ràng để dễ tìm và dễ dùng.</p>
+            </div>
+          </article>
+
+          <article class="shot-card" data-full="assets/screen-03-recipes.webp" data-title="Công thức — 52+ món cơm Việt" data-desc="Lọc nhanh theo món nên nấu sớm, thời gian chế biến và nguyên liệu sẵn có.">
+            <div class="shot-media">
+              <img src="assets/screen-03-recipes.webp" alt="Màn hình danh sách công thức nấu ăn YourRefri" loading="lazy" width="540" height="960" />
+            </div>
+            <div class="shot-body">
+              <span class="shot-tag">03 · Công thức</span>
+              <h3>52+ món cơm nhà chuẩn vị</h3>
+              <p>Hiển thị rõ tỷ lệ nguyên liệu đã có sẵn trong tủ để chọn món không phải đắn đo.</p>
+            </div>
+          </article>
+
+          <article class="shot-card" data-full="assets/screen-04-detail.webp" data-title="Chi tiết món — Đổi khẩu phần tự tính" data-desc="Tăng giảm số người ăn, định lượng nguyên liệu và gia vị tự điều chỉnh theo.">
+            <div class="shot-media">
+              <img src="assets/screen-04-detail.webp" alt="Màn hình chi tiết công thức và đổi khẩu phần YourRefri" loading="lazy" width="540" height="960" />
+            </div>
+            <div class="shot-body">
+              <span class="shot-tag">04 · Khẩu phần</span>
+              <h3>Đổi khẩu phần tự nhân định lượng</h3>
+              <p>Biết ngay nguyên liệu nào đã có, món nào cần mua thêm trước khi bật bếp.</p>
+            </div>
+          </article>
+
+          <article class="shot-card" data-full="assets/screen-05-cook.webp" data-title="Chế độ Nấu rảnh tay — Đồng hồ cài sẵn" data-desc="Chữ lớn từng bước, xem nhanh bảng gia vị và đếm ngược trực tiếp ngay trong bước nấu.">
+            <div class="shot-media">
+              <img src="assets/screen-05-cook.webp" alt="Màn hình chế độ nấu rảnh tay có đồng hồ đếm ngược YourRefri" loading="lazy" width="540" height="960" />
+            </div>
+            <div class="shot-body">
+              <span class="shot-tag">05 · Nấu rảnh tay</span>
+              <h3>Đồng hồ đếm ngược từng bước</h3>
+              <p>Tập trung vào từng thao tác bếp núc với nút xem gia vị nhanh và hẹn giờ tích hợp.</p>
+            </div>
+          </article>
+
+          <article class="shot-card" data-full="assets/screen-06-weekly.webp" data-title="Thực đơn cả tuần từ tủ nhà" data-desc="Sắp xếp bữa trưa và bữa tối cả tuần nhẹ nhàng, kèm danh sách đi chợ gọn gàng.">
+            <div class="shot-media">
+              <img src="assets/screen-06-weekly.webp" alt="Màn hình thực đơn cả tuần YourRefri" loading="lazy" width="540" height="960" />
+            </div>
+            <div class="shot-body">
+              <span class="shot-tag">06 · Thực đơn tuần</span>
+              <h3>Lên thực đơn cả tuần gọn nhẹ</h3>
+              <p>Chủ động sắp xếp bữa ăn gia đình theo từng ngày và gom nhanh đồ cần mua.</p>
+            </div>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- Offline-first & Privacy -->
+    <section id="privacy">
+      <div class="container">
+        <div class="privacy-card">
+          <div>
+            <span class="eyebrow">Tôn trọng sự riêng tư</span>
+            <h2 style="margin:0 0 12px; font-size:clamp(1.6rem, 2.8vw, 2.15rem); line-height:1.22; font-weight:800; letter-spacing:-0.025em;">
+              Tủ lạnh Offline-first — dữ liệu luôn ở trong tay bạn
+            </h2>
+            <p style="margin:0; color:var(--ink-muted);">
+              YourRefri được xây dựng để hoạt động mượt mà ngay khi mở ứng dụng mà không yêu cầu tạo tài khoản hay gửi danh sách thực phẩm lên máy chủ.
+            </p>
+            <p class="privacy-note">
+              Chỉ khi bạn chủ động dùng tính năng tùy chọn (như AI Quét ảnh nguyên liệu hoặc xem thời tiết gợi ý món), ứng dụng mới kết nối mạng cho đúng thao tác đó.
+            </p>
+            <a class="btn btn-secondary" href="privacy-policy.html">
+              Đọc Chính sách quyền riêng tư →
+            </a>
+          </div>
+
+          <ul class="privacy-list">
+            <li class="privacy-item">
+              <strong>Không cần đăng nhập</strong>
+              <span>Mở app là dùng ngay, không thu thập email, số điện thoại hay hồ sơ cá nhân.</span>
+            </li>
+            <li class="privacy-item">
+              <strong>Lưu cục bộ trên thiết bị</strong>
+              <span>Danh sách tủ lạnh, công thức yêu thích và thực đơn tuần lưu trực tiếp trên máy bạn.</span>
+            </li>
+            <li class="privacy-item">
+              <strong>Không quảng cáo theo dõi</strong>
+              <span>Không chèn quảng cáo gây rối và không dùng mã định danh quảng cáo (AD_ID).</span>
+            </li>
+            <li class="privacy-item">
+              <strong>Sao lưu JSON chủ động</strong>
+              <span>Tự xuất hoặc nhập lại dữ liệu tủ lạnh bất cứ lúc nào khi đổi điện thoại.</span>
+            </li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- Final CTA -->
+    <section style="padding-top: 24px;">
+      <div class="container">
+        <div class="cta-banner">
+          <div>
+            <h2>Sẵn sàng cho bữa cơm nhà nhẹ nhàng hơn?</h2>
+            <p>
+              Tải YourRefri miễn phí trên Android — dùng ngay không cần tài khoản, quản lý tủ lạnh gọn gàng từ hôm nay.
+            </p>
+          </div>
+
+          <div class="cta-actions">
+            <a
+              class="btn btn-primary"
+              href="https://play.google.com/store/apps/details?id=com.loitu.yourrefri"
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              Tải trên Google Play
+            </a>
+            <a class="btn btn-secondary" href="mailto:yamihoshi15@gmail.com">
+              Liên hệ hỗ trợ
+            </a>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Footer -->
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <div>
+        <strong style="color:var(--ink);">YourRefri</strong> · Trợ lý tủ lạnh &amp; bữa cơm nhà (v1.0.7)<br />
+        <span>Hỗ trợ người dùng: <a href="mailto:yamihoshi15@gmail.com" style="text-decoration:underline; text-underline-offset:3px;">yamihoshi15@gmail.com</a></span>
+      </div>
+
+      <div class="footer-links">
+        <a href="privacy-policy.html">Chính sách quyền riêng tư</a>
+        <a href="https://play.google.com/store/apps/details?id=com.loitu.yourrefri" target="_blank" rel="noopener noreferrer">Google Play</a>
+        <a href="https://youtu.be/2aFwBM7PFT8" target="_blank" rel="noopener noreferrer">Video YouTube</a>
+      </div>
+    </div>
+  </footer>
+
+  <!-- Lightbox Modal -->
+  <div class="lightbox" id="lightbox" role="dialog" aria-modal="true" aria-labelledby="lightbox-title">
+    <div class="lightbox-panel">
+      <button type="button" class="lightbox-close" id="lightbox-close" aria-label="Đóng ảnh">&times;</button>
+      <img id="lightbox-img" src="" alt="" />
+      <div class="lightbox-caption">
+        <div>
+          <strong id="lightbox-title"></strong>
+          <span id="lightbox-desc"></span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      const videoFrame = document.getElementById("video-frame");
+      const videoTrigger = document.getElementById("video-play-trigger");
+      if (videoFrame && videoTrigger) {
+        videoTrigger.addEventListener("click", function () {
+          const iframe = document.createElement("iframe");
+          iframe.src = "https://www.youtube-nocookie.com/embed/2aFwBM7PFT8?autoplay=1&rel=0";
+          iframe.title = "Video giới thiệu ứng dụng YourRefri 36 giây";
+          iframe.allow = "accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share";
+          iframe.referrerPolicy = "strict-origin-when-cross-origin";
+          iframe.allowFullscreen = true;
+          videoFrame.innerHTML = "";
+          videoFrame.appendChild(iframe);
+        });
+      }
+
+      const lightbox = document.getElementById("lightbox");
+      const lbImg = document.getElementById("lightbox-img");
+      const lbTitle = document.getElementById("lightbox-title");
+      const lbDesc = document.getElementById("lightbox-desc");
+      const lbClose = document.getElementById("lightbox-close");
+
+      function openLightbox(card) {
+        lbImg.src = card.dataset.full || "";
+        lbImg.alt = card.dataset.title || "";
+        lbTitle.textContent = card.dataset.title || "";
+        lbDesc.textContent = card.dataset.desc || "";
+        lightbox.classList.add("open");
+        document.body.style.overflow = "hidden";
+      }
+
+      function closeLightbox() {
+        lightbox.classList.remove("open");
+        document.body.style.overflow = "";
+      }
+
+      document.querySelectorAll(".shot-card").forEach(function (card) {
+        card.addEventListener("click", function () {
+          openLightbox(card);
+        });
+      });
+
+      lbClose.addEventListener("click", closeLightbox);
+      lightbox.addEventListener("click", function (e) {
+        if (e.target === lightbox) closeLightbox();
+      });
+      document.addEventListener("keydown", function (e) {
+        if (e.key === "Escape" && lightbox.classList.contains("open")) {
+          closeLightbox();
+        }
+      });
+    })();
+  </script>
 </body>
 </html>
