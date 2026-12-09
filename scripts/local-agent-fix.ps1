@@ -65,6 +65,22 @@ function Get-TailText {
     return ($all[($all.Count - $Lines)..($all.Count - 1)] -join "`n")
 }
 
+function ConvertFrom-JsonArray {
+    param([string]$JsonText)
+    if ([string]::IsNullOrWhiteSpace($JsonText)) { return ,@() }
+    $parsed = $JsonText | ConvertFrom-Json
+    if ($null -eq $parsed) { return ,@() }
+    $out = New-Object System.Collections.Generic.List[object]
+    if ($parsed -is [System.Array]) {
+        foreach ($item in $parsed) {
+            if ($null -ne $item) { $out.Add($item) }
+        }
+    } else {
+        $out.Add($parsed)
+    }
+    return ,($out.ToArray())
+}
+
 function Test-IsQuotaError {
     param([string]$Text)
     if ([string]::IsNullOrEmpty($Text)) { return $false }
@@ -213,16 +229,16 @@ function Get-GhPagedArray {
     for ($p = 1; $p -le $MaxPages; $p++) {
         $r = Invoke-Gh api "$Endpoint$($sep)per_page=100&page=$p"
         if ($r.Code -ne 0 -or [string]::IsNullOrWhiteSpace($r.Text)) { break }
-        $page = @($r.Text | ConvertFrom-Json)
-        $items += $page
+        $page = ConvertFrom-JsonArray -JsonText $r.Text
+        foreach ($item in $page) { $items += $item }
         if ($page.Count -lt 100) { break }
     }
-    return $items
+    return ,$items
 }
 
 function Test-AutoFixApproved {
     param([int]$Num, [string]$OwnerLogin, [string]$IssueAuthorLogin)
-    $events = @(Get-GhPagedArray -Endpoint "repos/{owner}/{repo}/issues/$Num/events")
+    $events = Get-GhPagedArray -Endpoint "repos/{owner}/{repo}/issues/$Num/events"
     $labelEvents = @($events | Where-Object { $_.event -eq "labeled" -and $_.label.name -eq "auto-fix" })
     if ($labelEvents.Count -eq 0) { return $false }
     $actor = [string]$labelEvents[-1].actor.login
@@ -450,14 +466,14 @@ function Get-CandidateIssues {
     }
     $r = Invoke-Gh issue list --label "auto-fix" --state open --limit 10 --json "number,title,body,labels,state,author"
     if ($r.Code -ne 0) { throw "Khong lay duoc danh sach Issue tu GitHub." }
-    $issues = @($r.Text | ConvertFrom-Json)
+    $issues = ConvertFrom-JsonArray -JsonText $r.Text
     $picked = @()
     foreach ($iss in $issues) {
         if ($picked.Count -ge $Limit) { break }
         $labelNames = @($iss.labels | ForEach-Object { $_.name })
         if ($labelNames -contains "agent-attempted" -or $labelNames -contains "needs-human-triage") { continue }
         $existing = Invoke-Gh pr list --head "fix/issue-$($iss.number)" --state all --json number
-        if ($existing.Code -eq 0 -and @($existing.Text | ConvertFrom-Json).Count -gt 0) { continue }
+        if ($existing.Code -eq 0 -and (ConvertFrom-JsonArray -JsonText $existing.Text).Count -gt 0) { continue }
         $picked += $iss
     }
     if ($picked.Count -eq 0) {
@@ -599,7 +615,7 @@ function Invoke-RetryFailedPrs {
         return "RETRY: loi doc PR"
     }
     $target = $null
-    foreach ($pr in @($list.Text | ConvertFrom-Json)) {
+    foreach ($pr in (ConvertFrom-JsonArray -JsonText $list.Text)) {
         if ($pr.isDraft -and (Test-PrChecksFailed -Pr $pr)) { $target = $pr; break }
     }
     if ($null -eq $target) {
@@ -635,7 +651,7 @@ function Invoke-RetryFailedPrs {
     $runId = $null
     $runList = Invoke-Gh run list --branch $head --limit 1 --json databaseId
     if ($runList.Code -eq 0 -and $runList.Text) {
-        $runs = @($runList.Text | ConvertFrom-Json)
+        $runs = ConvertFrom-JsonArray -JsonText $runList.Text
         if ($runs.Count -gt 0) { $runId = $runs[0].databaseId }
     }
     $ciLog = ""

@@ -117,12 +117,24 @@ if (Test-Path $BoardWorkflowPath) {
 }
 
 # ---------------------------------------------------------------- 7 board approval recognition
-Write-Section "7. local-agent-fix.ps1 nhan dien duyet tu Bang duyet"
+Write-Section "7. local-agent-fix.ps1 nhan dien duyet tu Bang duyet & PS 5.1 JSON array"
 $localScriptText = [System.IO.File]::ReadAllText($ScriptPath, [System.Text.Encoding]::UTF8)
 if ($localScriptText.Contains('board-approved-by-owner')) {
     $script:TotalPass++; Write-Host "  PASS  local-agent-fix.ps1 co marker 'board-approved-by-owner'" -ForegroundColor Green
 } else {
     $script:TotalFail++; Write-Host "  FAIL  local-agent-fix.ps1 thieu marker 'board-approved-by-owner'" -ForegroundColor Red
+}
+$emptyArr = ConvertFrom-JsonArray -JsonText "[]"
+if ($emptyArr.Count -eq 0) {
+    $script:TotalPass++; Write-Host "  PASS  ConvertFrom-JsonArray '[]' -> Count 0 (khong dinh bug PS 5.1)" -ForegroundColor Green
+} else {
+    $script:TotalFail++; Write-Host "  FAIL  ConvertFrom-JsonArray '[]' -> Count $($emptyArr.Count)" -ForegroundColor Red
+}
+$twoArr = ConvertFrom-JsonArray -JsonText '[{"n":1},{"n":2}]'
+if ($twoArr.Count -eq 2 -and $twoArr[1].n -eq 2) {
+    $script:TotalPass++; Write-Host "  PASS  ConvertFrom-JsonArray 2 phan tu -> flat array Count 2" -ForegroundColor Green
+} else {
+    $script:TotalFail++; Write-Host "  FAIL  ConvertFrom-JsonArray 2 phan tu sai (Count=$($twoArr.Count))" -ForegroundColor Red
 }
 
 # ---------------------------------------------------------------- mutation
