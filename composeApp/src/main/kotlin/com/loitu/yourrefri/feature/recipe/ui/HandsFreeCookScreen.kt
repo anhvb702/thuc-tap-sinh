@@ -43,6 +43,7 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -75,10 +76,32 @@ import com.loitu.yourrefri.ui.components.areSystemAnimatorsEnabled
 import com.loitu.yourrefri.ui.components.pressScale
 import com.loitu.yourrefri.ui.theme.AppIcons
 import com.loitu.yourrefri.ui.theme.AppTheme
+import com.loitu.yourrefri.ui.theme.DarkColorScheme
+import com.loitu.yourrefri.ui.theme.LocalAppColors
+import com.loitu.yourrefri.ui.theme.handsFreeCookColors
 import kotlinx.coroutines.launch
 
 private val NavButtonHeight = 72.dp
 private val NavButtonGap = 16.dp
+
+private val HandsFreeColorScheme = handsFreeCookColors.run {
+    DarkColorScheme.copy(
+        background = background,
+        onBackground = text,
+        surface = surface,
+        onSurface = text,
+        surfaceVariant = surfaceSoft,
+        onSurfaceVariant = muted,
+        outline = line,
+    )
+}
+
+@Composable
+private fun HandsFreeCookTheme(content: @Composable () -> Unit) {
+    CompositionLocalProvider(LocalAppColors provides handsFreeCookColors) {
+        MaterialTheme(colorScheme = HandsFreeColorScheme, content = content)
+    }
+}
 
 /**
  * Chế độ nấu rảnh tay: mỗi lần một bước, chữ lớn, hai nút to, màn hình luôn sáng.
@@ -99,7 +122,7 @@ fun HandsFreeCookScreen(
     onSelectQueueDish: (String) -> Unit = {},
     onAddAnotherDish: (() -> Unit)? = null,
     onTimerEndEpochChanged: (Long?) -> Unit = {},
-) {
+) = HandsFreeCookTheme {
     val colors = AppTheme.colors
     val total = recipe.steps.size
     var savedIndex by rememberSaveable(recipe.id) { mutableIntStateOf(initialStepIndex) }

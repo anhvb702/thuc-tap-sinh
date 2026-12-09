@@ -4,6 +4,11 @@ import androidx.compose.animation.ContentTransform
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.FiniteAnimationSpec
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.keyframes
+import androidx.compose.animation.core.snap
+import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -18,6 +23,61 @@ import androidx.compose.ui.unit.IntOffset
 
 internal const val SCREEN_TRANSITION_MS = 200
 internal const val SCREEN_SLIDE_DIVISOR = 14
+
+internal val HANDS_FREE_DEEP_SAGE = Color(0xFF162319)
+internal val handsFreeCookColors = DarkAppColors.run {
+    AppColors(
+        isDark = true,
+        background = HANDS_FREE_DEEP_SAGE,
+        surface = Color(0xFF1F3023),
+        surfaceSoft = surfaceSoft,
+        primarySoft = primarySoft,
+        primary = primary,
+        onPrimary = onPrimary,
+        brand = brand,
+        text = WarmIvory,
+        muted = SoftGreen,
+        accentText = SoftGreen,
+        line = SageGreen,
+        warn = warn,
+        warnSoft = warnSoft,
+        warnText = warnText,
+        beigeSoft = beigeSoft,
+        beigeText = beigeText,
+        snackbar = snackbar,
+        onSnackbar = onSnackbar,
+        snackbarAction = snackbarAction,
+        cta = cta,
+        onCta = onCta,
+        ctaSoft = ctaSoft,
+        ctaText = ctaText,
+        primaryEdge = primaryEdge,
+        ctaEdge = ctaEdge,
+        badgeRed = badgeRed,
+        navContainer = navContainer,
+        navUnselected = navUnselected,
+        notifyHeroStart = notifyHeroStart,
+        notifyHeroEnd = notifyHeroEnd,
+        notifyHeroOn = notifyHeroOn,
+        notifyHeroBadgeBg = notifyHeroBadgeBg,
+    )
+}
+
+internal fun rewardFabProgressSpec(animatorsEnabled: Boolean): FiniteAnimationSpec<Float> =
+    if (animatorsEnabled) spring(stiffness = Spring.StiffnessMediumLow) else snap()
+
+internal fun rewardFabShakeKeyframes(animatorsEnabled: Boolean): FiniteAnimationSpec<Float> {
+    if (!animatorsEnabled) return snap()
+    return keyframes {
+        durationMillis = 420
+        0f at 0
+        -9f at 70
+        9f at 140
+        -6f at 220
+        6f at 300
+        0f at 420
+    }
+}
 
 internal fun screenTransitionDurationMs(animatorsEnabled: Boolean): Int =
     if (animatorsEnabled) SCREEN_TRANSITION_MS else 0

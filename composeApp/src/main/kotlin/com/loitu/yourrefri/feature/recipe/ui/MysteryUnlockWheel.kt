@@ -1,11 +1,10 @@
 package com.loitu.yourrefri.feature.recipe.ui
 
-import android.animation.ValueAnimator
-import android.os.Build
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
@@ -51,7 +50,9 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -59,6 +60,7 @@ import androidx.compose.ui.window.Dialog
 import com.loitu.yourrefri.feature.recipe.data.Recipe
 import com.loitu.yourrefri.feature.recipe.logic.pickMysteryRecipeToUnlock
 import com.loitu.yourrefri.ui.components.RecipeThumb
+import com.loitu.yourrefri.ui.components.areSystemAnimatorsEnabled
 import com.loitu.yourrefri.ui.theme.AppIcons
 import com.loitu.yourrefri.ui.theme.AppTheme
 import kotlin.math.cos
@@ -77,7 +79,8 @@ internal fun MysteryUnlockWheel(
     userName: String = "Andy",
 ) {
     val colors = AppTheme.colors
-    val animatorsEnabled = Build.VERSION.SDK_INT < 26 || ValueAnimator.areAnimatorsEnabled()
+    val animatorsEnabled = areSystemAnimatorsEnabled()
+    val haptics = LocalHapticFeedback.current
     val listState = rememberLazyListState()
     val flip = remember { Animatable(0f) }
     val latestUnlock by rememberUpdatedState(onUnlocked)
@@ -102,20 +105,29 @@ internal fun MysteryUnlockWheel(
                 )
             }
             listState.scrollToItem(landingIndex)
+            if (animatorsEnabled) haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
             landed = true
             latestUnlock(winner)
         }
     }
     LaunchedEffect(saved) {
         if (saved) {
-            if (animatorsEnabled) flip.animateTo(180f, tween(480, easing = FastOutSlowInEasing))
-            else flip.snapTo(180f)
+            if (animatorsEnabled) {
+                flip.animateTo(180f, tween(480, easing = FastOutSlowInEasing))
+                haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+            } else {
+                flip.snapTo(180f)
+            }
             revealed = true
         }
     }
     val scale by animateFloatAsState(
         if (revealed && animatorsEnabled) 1.08f else 1f,
-        spring(dampingRatio = Spring.DampingRatioMediumBouncy),
+        if (animatorsEnabled) {
+            spring(dampingRatio = 0.55f, stiffness = Spring.StiffnessMediumLow)
+        } else {
+            snap()
+        },
         label = "mysteryCardScale",
     )
 

@@ -2,6 +2,9 @@ package com.loitu.yourrefri.ui.theme
 
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.core.TargetBasedAnimation
+import androidx.compose.animation.core.VectorConverter
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.luminance
 import kotlin.test.Test
@@ -9,6 +12,53 @@ import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 class AppMotionTest {
+    @Test
+    fun handsFreeDeepSagePaletteKeepsCookingTextReadable() {
+        val colors = handsFreeCookColors
+        assertEquals(Color(0xFF162319), colors.background)
+        assertEquals(Color(0xFF1F3023), colors.surface)
+        assertEquals(Color(0xFFF7F5EF), colors.text)
+        contrastAtLeast(colors.text, colors.background, 10f)
+        contrastAtLeast(colors.text, colors.surface, 10f)
+        contrastAtLeast(colors.text, colors.surfaceSoft, 7f)
+        contrastAtLeast(colors.text, colors.primarySoft, 7f)
+        contrastAtLeast(colors.muted, colors.surface, 7f)
+        contrastAtLeast(colors.accentText, colors.primarySoft, 7f)
+        contrastAtLeast(colors.accentText, colors.surface, 7f)
+        contrastAtLeast(colors.onCta, colors.cta, 7f)
+        contrastAtLeast(colors.ctaText, colors.ctaSoft, 7f)
+        contrastAtLeast(colors.warnText, colors.warnSoft, 7f)
+    }
+
+    @Test
+    fun rewardFabShakesOnceAndReturnsToRestAfter420Ms() {
+        val animation = TargetBasedAnimation(rewardFabShakeKeyframes(true), Float.VectorConverter, 0f, 0f)
+        assertEquals(420_000_000L, animation.durationNanos)
+        listOf(0 to 0f, 70 to -9f, 140 to 9f, 220 to -6f, 300 to 6f, 420 to 0f).forEach { (ms, angle) ->
+            assertEquals(angle, animation.getValueFromNanos(ms * 1_000_000L), "Rotation at ${ms}ms")
+        }
+        assertEquals(0f, animation.getValueFromNanos(500_000_000L))
+    }
+
+    @Test
+    fun disabledAnimatorsSnapRewardProgressAndSkipTheShake() {
+        val shake = TargetBasedAnimation(rewardFabShakeKeyframes(false), Float.VectorConverter, 0f, 0f)
+        val progress = TargetBasedAnimation(rewardFabProgressSpec(false), Float.VectorConverter, 0.8f, 1f)
+        assertEquals(0L, shake.durationNanos)
+        assertEquals(0f, shake.getValueFromNanos(70_000_000L))
+        assertEquals(0L, progress.durationNanos)
+        assertEquals(1f, progress.getValueFromNanos(0L))
+        val spring = TargetBasedAnimation(rewardFabProgressSpec(true), Float.VectorConverter, 0.8f, 1f)
+        assertTrue(spring.durationNanos > 0L)
+    }
+
+    private fun contrastAtLeast(text: Color, background: Color, minimum: Float) {
+        val lighter = maxOf(text.luminance(), background.luminance())
+        val darker = minOf(text.luminance(), background.luminance())
+        val ratio = (lighter + 0.05f) / (darker + 0.05f)
+        assertTrue(ratio >= minimum, "Contrast for $text on $background is $ratio, expected $minimum")
+    }
+
     @Test
     fun heroAccentChangesWithMoodAndKeepsTextReadable() {
         for (isDark in listOf(false, true)) {
