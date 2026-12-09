@@ -32,6 +32,8 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.layout.widthIn
 import com.loitu.yourrefri.ui.components.MAX_READING_WIDTH_DP
 import androidx.compose.foundation.rememberScrollState
@@ -48,6 +50,8 @@ import androidx.compose.material3.Checkbox
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
@@ -57,6 +61,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -66,15 +71,24 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.graphics.PathEffect
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -87,9 +101,13 @@ import com.loitu.yourrefri.feature.recipe.data.Recipe
 import com.loitu.yourrefri.feature.recipe.data.Seasoning
 import com.loitu.yourrefri.feature.recipe.data.Slot
 import com.loitu.yourrefri.feature.recipe.logic.formatSlotMeasure
+import com.loitu.yourrefri.feature.recipe.logic.MAX_WEEKLY_SERVINGS
+import com.loitu.yourrefri.feature.recipe.logic.MIN_WEEKLY_SERVINGS
 import com.loitu.yourrefri.feature.recipe.logic.scaleSeasoningAmount
 import com.loitu.yourrefri.ui.theme.AppIcons
 import com.loitu.yourrefri.ui.theme.AppTheme
+import com.loitu.yourrefri.ui.theme.odometerNumberTransform
+import com.loitu.yourrefri.ui.components.areSystemAnimatorsEnabled
 import com.loitu.yourrefri.ui.components.RecipeThumb
 import com.loitu.yourrefri.ui.components.FoodThumb
 import com.loitu.yourrefri.ui.components.pressScale
@@ -217,7 +235,7 @@ fun RecipeDetailScreen(
                     modifier = Modifier.padding(top = 20.dp, bottom = 8.dp),
                 )
                 if (hasMeasures || recipe.seasonings.isNotEmpty()) {
-                    ServingsInputBar(servings = selectedServings, onServingsChange = { selectedServings = it })
+                    RecipeServingsInputBar(selectedServings = selectedServings, onServingsChange = { selectedServings = it })
                 }
                 DefrostNoticeBanner(
                     freezerIngredientNames(recipe, state),
@@ -282,6 +300,84 @@ fun RecipeDetailScreen(
                 hostState = localHost,
                 modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 76.dp),
             )
+        }
+    }
+}
+
+@Composable
+private fun RecipeServingsInputBar(selectedServings: Int, onServingsChange: (Int) -> Unit) {
+    val colors = AppTheme.colors
+    val animatorsEnabled = areSystemAnimatorsEnabled()
+    val haptics = LocalHapticFeedback.current
+    val focusManager = LocalFocusManager.current
+    var textValue by remember { mutableStateOf(selectedServings.toString()) }
+    var editing by remember { mutableStateOf(false) }
+    val showOdometer = !editing && animatorsEnabled
+    LaunchedEffect(selectedServings) {
+        if (textValue.toIntOrNull() != selectedServings) textValue = selectedServings.toString()
+    }
+    fun stepTo(servings: Int) {
+        if (editing && animatorsEnabled) focusManager.clearFocus()
+        haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+        onServingsChange(servings)
+    }
+    val numberStyle = MaterialTheme.typography.bodyLarge.copy(textAlign = TextAlign.Center, fontWeight = FontWeight.SemiBold)
+    Surface(
+        modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(16.dp),
+        color = colors.surface, border = BorderStroke(1.dp, colors.line),
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text("Số người ăn", Modifier.weight(1f), color = colors.text, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
+            val canDecrease = selectedServings > MIN_WEEKLY_SERVINGS
+            IconButton(
+                onClick = { stepTo((selectedServings - 1).coerceAtLeast(MIN_WEEKLY_SERVINGS)) },
+                enabled = canDecrease,
+                modifier = Modifier.size(48.dp).semantics { contentDescription = "Giảm số người ăn" },
+            ) {
+                Text("−", color = if (canDecrease) colors.text else colors.muted, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+            }
+            Box(Modifier.width(64.dp), contentAlignment = Alignment.Center) {
+                OutlinedTextField(
+                    value = textValue,
+                    onValueChange = { raw ->
+                        val digits = raw.filter { it.isDigit() }.take(2)
+                        val servings = digits.toIntOrNull()?.takeIf { it >= MIN_WEEKLY_SERVINGS }
+                            ?.coerceAtMost(MAX_WEEKLY_SERVINGS)
+                        textValue = servings?.toString() ?: digits
+                        if (servings != null) onServingsChange(servings)
+                    },
+                    singleLine = true,
+                    shape = RoundedCornerShape(12.dp),
+                    colors = OutlinedTextFieldDefaults.colors(
+                        focusedContainerColor = colors.surfaceSoft, unfocusedContainerColor = colors.surfaceSoft,
+                        unfocusedBorderColor = colors.line,
+                    ),
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                    textStyle = numberStyle.copy(color = if (showOdometer) Color.Transparent else colors.text),
+                    modifier = Modifier.fillMaxWidth().onFocusChanged {
+                        editing = it.isFocused
+                        if (!it.isFocused) textValue = selectedServings.toString()
+                    }.semantics { contentDescription = "Số người ăn" },
+                )
+                AnimatedContent(
+                    targetState = selectedServings,
+                    transitionSpec = { odometerNumberTransform(targetState, initialState, animatorsEnabled) using null },
+                    modifier = Modifier.alpha(if (showOdometer) 1f else 0f).clipToBounds()
+                        .clearAndSetSemantics {},
+                    label = "recipe servings",
+                ) { servings -> Text(servings.toString(), color = colors.text, style = numberStyle) }
+            }
+            val canIncrease = selectedServings < MAX_WEEKLY_SERVINGS
+            IconButton(
+                onClick = { stepTo((selectedServings + 1).coerceAtMost(MAX_WEEKLY_SERVINGS)) },
+                enabled = canIncrease,
+                modifier = Modifier.size(48.dp).semantics { contentDescription = "Tăng số người ăn" },
+            ) {
+                Text("+", color = if (canIncrease) colors.text else colors.muted, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+            }
         }
     }
 }

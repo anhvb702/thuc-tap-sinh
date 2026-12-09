@@ -24,6 +24,7 @@ import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.offset
@@ -38,6 +39,7 @@ import androidx.core.content.ContextCompat
 import com.loitu.yourrefri.ui.components.ChunkyButton
 import com.loitu.yourrefri.ui.components.FoodThumb
 import com.loitu.yourrefri.ui.components.areSystemAnimatorsEnabled
+import com.loitu.yourrefri.ui.theme.cardPressSpringScale
 import androidx.compose.foundation.background
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.border
@@ -499,6 +501,17 @@ internal fun WarmFoodCard(
     val menuCopy = pantryItemMenuCopy(cell.nameVi, cell.unit)
     val urgent = pantryRowUrgent(cell.have, cell.daysLeft)
     val animatorsEnabled = areSystemAnimatorsEnabled()
+    val cardInteraction = remember { MutableInteractionSource() }
+    val pressed by cardInteraction.collectIsPressedAsState()
+    val pressScale by animateFloatAsState(
+        targetValue = cardPressSpringScale(pressed, animatorsEnabled),
+        animationSpec = if (animatorsEnabled) {
+            spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessMediumLow)
+        } else {
+            snap()
+        },
+        label = "pantry card press",
+    )
     var showActionsSheet by remember(cell.ingredientId) { mutableStateOf(false) }
     val containerColor by animateColorAsState(
         targetValue = if (cell.have) colors.surface else colors.surfaceSoft,
@@ -518,7 +531,10 @@ internal fun WarmFoodCard(
             } else {
                 snap()
             },
-        ),
+        ).graphicsLayer {
+            scaleX = pressScale
+            scaleY = pressScale
+        },
         shape = RoundedCornerShape(14.dp),
         color = containerColor,
         border = BorderStroke(if (selected) 2.dp else 1.5.dp, borderColor),
@@ -528,7 +544,11 @@ internal fun WarmFoodCard(
                 verticalArrangement = Arrangement.spacedBy(4.dp),
                 modifier = Modifier
                     .fillMaxWidth()
-                    .clickable(onClick = onTap)
+                    .clickable(
+                        interactionSource = cardInteraction,
+                        indication = LocalIndication.current,
+                        onClick = onTap,
+                    )
                     .semantics {
                         contentDescription = if (cell.have) {
                             "Đánh dấu hết ${cell.nameVi}"

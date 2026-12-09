@@ -2,6 +2,10 @@ package com.loitu.yourrefri.ui.components
 
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.snap
+import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Arrangement
@@ -36,6 +40,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.scale
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.ui.text.style.TextDecoration
@@ -54,6 +59,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.util.lerp
@@ -327,6 +334,8 @@ fun ShoppingQueueFloatingBox(
 ) {
     val colors = AppTheme.colors
     val buyItems = remember(items) { shoppingQueueBuyItems(items) }
+    val animatorsEnabled = areSystemAnimatorsEnabled()
+    val haptics = LocalHapticFeedback.current
     val selected = buyItems.count { it.ingredient.id in boughtIds }
     val allSelected = buyItems.isNotEmpty() && selected == buyItems.size
     BoxWithConstraints(modifier, contentAlignment = Alignment.Center) {
@@ -409,16 +418,28 @@ fun ShoppingQueueFloatingBox(
                     items(buyItems, key = { it.ingredient.id }) { item ->
                         val id = item.ingredient.id
                         val isBought = id in boughtIds
+                        val checkScale by animateFloatAsState(
+                            targetValue = if (isBought && animatorsEnabled) 1.12f else 1f,
+                            animationSpec = if (animatorsEnabled) {
+                                spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessMediumLow)
+                            } else {
+                                snap()
+                            },
+                            label = "shopping queue check",
+                        )
                         Row(
                             Modifier.fillMaxWidth().heightIn(min = 48.dp)
                                 .clip(RoundedCornerShape(14.dp))
                                 .background(if (isBought) colors.primarySoft.copy(alpha = 0.45f) else Color.Transparent)
-                                .clickable { onToggleBought(id) }
+                                .clickable {
+                                    if (!isBought) haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                    onToggleBought(id)
+                                }
                                 .padding(end = 8.dp),
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(8.dp),
                         ) {
-                            Checkbox(checked = isBought, onCheckedChange = null)
+                            Checkbox(checked = isBought, onCheckedChange = null, modifier = Modifier.scale(checkScale))
                             FoodThumb(ingredientId = id, size = 32.dp)
                             Text(
                                 item.ingredient.nameVi,

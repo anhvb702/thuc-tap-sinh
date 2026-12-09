@@ -167,6 +167,7 @@ fun HomeScreen(
         DailySpotlightRecommendationSection(
             hasRecommendations = dashboard.recommendations.isNotEmpty(),
             activeSuggestion = activeSuggestion,
+            currentHour = state.hourOfDay,
             onDismissSuggestion = { dismissedRecipeIds = dismissedRecipeIds + it },
             onResetDismissedSuggestions = { dismissedRecipeIds = resetDismissedSuggestions() },
             onNavigateToRecipe = onNavigateToRecipe,
