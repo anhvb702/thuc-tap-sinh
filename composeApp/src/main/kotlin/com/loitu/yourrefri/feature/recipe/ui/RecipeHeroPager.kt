@@ -1,5 +1,11 @@
 package com.loitu.yourrefri.feature.recipe.ui
 
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.snap
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -24,9 +30,15 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -35,8 +47,10 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.loitu.yourrefri.feature.recipe.logic.RecipeRecommendation
 import com.loitu.yourrefri.ui.components.RecipeThumb
+import com.loitu.yourrefri.ui.components.areSystemAnimatorsEnabled
 import com.loitu.yourrefri.ui.theme.AppIcons
 import com.loitu.yourrefri.ui.theme.AppTheme
+import com.loitu.yourrefri.ui.theme.CHIP_COLOR_TRANSITION_MS
 
 private val HeroPhotoHeight = 140.dp
 
@@ -49,14 +63,42 @@ internal fun FavoriteHeartButton(
     modifier: Modifier = Modifier,
 ) {
     val colors = AppTheme.colors
+    val animatorsEnabled = areSystemAnimatorsEnabled()
+    val containerColor by animateColorAsState(
+        targetValue = if (isFavorite) colors.ctaSoft else colors.surface,
+        animationSpec = if (animatorsEnabled) tween(CHIP_COLOR_TRANSITION_MS) else snap(),
+        label = "favoriteHeartContainer",
+    )
+    val contentColor by animateColorAsState(
+        targetValue = if (isFavorite) colors.ctaText else colors.muted,
+        animationSpec = if (animatorsEnabled) tween(CHIP_COLOR_TRANSITION_MS) else snap(),
+        label = "favoriteHeartContent",
+    )
+    // Nảy nhẹ khi chuyển sang đã yêu thích; lần dựng đầu tiên không nảy.
+    val popScale = remember { Animatable(1f) }
+    var wasFavorite by remember { mutableStateOf(isFavorite) }
+    LaunchedEffect(isFavorite, animatorsEnabled) {
+        if (isFavorite == wasFavorite) return@LaunchedEffect
+        wasFavorite = isFavorite
+        if (isFavorite && animatorsEnabled) {
+            popScale.snapTo(1.22f)
+            popScale.animateTo(1f, spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessMedium))
+        } else {
+            popScale.snapTo(1f)
+        }
+    }
     IconButton(
         onClick = onToggle,
         modifier = modifier
             .size(48.dp)
+            .graphicsLayer {
+                scaleX = popScale.value
+                scaleY = popScale.value
+            }
             .semantics { contentDescription = favoriteToggleDescription(title, isFavorite) },
         colors = IconButtonDefaults.iconButtonColors(
-            containerColor = if (isFavorite) colors.ctaSoft else colors.surface,
-            contentColor = if (isFavorite) colors.ctaText else colors.muted,
+            containerColor = containerColor,
+            contentColor = contentColor,
         ),
     ) {
         Icon(AppIcons.Heart, contentDescription = null, modifier = Modifier.size(24.dp))

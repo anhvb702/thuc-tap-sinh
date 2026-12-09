@@ -1,5 +1,9 @@
 package com.loitu.yourrefri.feature.recipe.ui
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.Spring
@@ -188,24 +192,33 @@ private fun CookDoneContent(
             )
         }
         Spacer(Modifier.height(32.dp))
-        if (done.undo.isNotEmpty() && secondsLeft > 0) {
-            Surface(
-                modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp).clickable(role = Role.Button) {
-                    secondsLeft = 0
-                    onUndo(done.undo)
-                },
-                shape = RoundedCornerShape(16.dp),
-                color = colors.snackbar,
-            ) {
-                Text(
-                    text = undoBarLabel(secondsLeft),
-                    style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
-                    color = colors.onSnackbar,
-                    textAlign = TextAlign.Center,
-                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp).fillMaxWidth(),
-                )
+        AnimatedVisibility(
+            visible = done.undo.isNotEmpty() && secondsLeft > 0,
+            exit = if (animatorsEnabled) {
+                fadeOut(tween(200)) + shrinkVertically(tween(220))
+            } else {
+                ExitTransition.None
+            },
+        ) {
+            Column(Modifier.fillMaxWidth()) {
+                Surface(
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp).clickable(role = Role.Button) {
+                        secondsLeft = 0
+                        onUndo(done.undo)
+                    },
+                    shape = RoundedCornerShape(16.dp),
+                    color = colors.snackbar,
+                ) {
+                    Text(
+                        text = undoBarLabel(secondsLeft),
+                        style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
+                        color = colors.onSnackbar,
+                        textAlign = TextAlign.Center,
+                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp).fillMaxWidth(),
+                    )
+                }
+                Spacer(Modifier.height(12.dp))
             }
-            Spacer(Modifier.height(12.dp))
         }
         Button(
             onClick = onHome,

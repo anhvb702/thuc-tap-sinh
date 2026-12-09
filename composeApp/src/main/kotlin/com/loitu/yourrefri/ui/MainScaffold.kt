@@ -8,13 +8,9 @@ import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
-import androidx.compose.animation.core.Spring
-import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
-import androidx.compose.animation.scaleIn
-import androidx.compose.animation.scaleOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
@@ -811,16 +807,14 @@ fun MainScaffold(
             AnimatedVisibility(
                 visible = queueBoxVisible,
                 modifier = Modifier.fillMaxSize(),
+                // Chỉ fade ở lớp bọc: scrim nền tối phủ kín màn hình; thẻ bên trong tự có AnimatedDialogSurface.
                 enter = if (animatorsEnabled) {
-                    fadeIn(tween(180)) + scaleIn(
-                        initialScale = 0.92f,
-                        animationSpec = spring(dampingRatio = 0.8f, stiffness = Spring.StiffnessMediumLow),
-                    )
+                    fadeIn(tween(180))
                 } else {
                     EnterTransition.None
                 },
                 exit = if (animatorsEnabled) {
-                    fadeOut(tween(140)) + scaleOut(targetScale = 0.94f, animationSpec = tween(140))
+                    fadeOut(tween(140))
                 } else {
                     ExitTransition.None
                 },

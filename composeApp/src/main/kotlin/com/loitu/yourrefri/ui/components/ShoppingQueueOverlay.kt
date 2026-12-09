@@ -262,7 +262,9 @@ fun ShoppingPurchaseSummaryDialog(
     onDismiss: () -> Unit,
 ) {
     val colors = AppTheme.colors
+    val animatorsEnabled = areSystemAnimatorsEnabled()
     Dialog(onDismissRequest = onDismiss) {
+        AnimatedDialogSurface(animatorsEnabled) {
         Surface(shape = RoundedCornerShape(24.dp), color = colors.surface, shadowElevation = 10.dp) {
             Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -309,6 +311,7 @@ fun ShoppingPurchaseSummaryDialog(
                     Text("Quay lại", color = colors.muted)
                 }
             }
+        }
         }
     }
 }

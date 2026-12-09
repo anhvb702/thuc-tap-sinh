@@ -14,6 +14,7 @@ import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import com.loitu.yourrefri.ui.components.areSystemAnimatorsEnabled
+import com.loitu.yourrefri.ui.theme.AnimatedDialogSurface
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -276,6 +277,7 @@ internal fun NearbyDiningFilterDialog(
         }
     }
     Dialog(onDismissRequest = onDismiss) {
+        AnimatedDialogSurface(animEnabled) {
         Surface(
             shape = RoundedCornerShape(24.dp),
             color = colors.surface,
@@ -434,6 +436,7 @@ internal fun NearbyDiningFilterDialog(
                     }
                 }
             }
+        }
         }
     }
 }

@@ -106,6 +106,7 @@ import com.loitu.yourrefri.feature.recipe.logic.MIN_WEEKLY_SERVINGS
 import com.loitu.yourrefri.feature.recipe.logic.scaleSeasoningAmount
 import com.loitu.yourrefri.ui.theme.AppIcons
 import com.loitu.yourrefri.ui.theme.tactileButtonPress
+import com.loitu.yourrefri.ui.theme.AnimatedDialogSurface
 import com.loitu.yourrefri.ui.theme.tapHapticClick
 import com.loitu.yourrefri.ui.theme.AppTheme
 import com.loitu.yourrefri.ui.theme.odometerNumberTransform
@@ -392,6 +393,7 @@ private fun ManualCookChecklistDialog(
     onDone: () -> Unit,
 ) {
     val colors = AppTheme.colors
+    val animatorsEnabled = areSystemAnimatorsEnabled()
     var checkedSteps by rememberSaveable(recipe.id) { mutableStateOf(emptyList<Int>()) }
     val checkedSet = checkedSteps.toSet()
     val totalSteps = recipe.steps.size
@@ -402,6 +404,7 @@ private fun ManualCookChecklistDialog(
         label = "manualCookProgress",
     )
     Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
+        AnimatedDialogSurface(animatorsEnabled) {
         Surface(
             modifier = Modifier.fillMaxWidth(0.94f).fillMaxHeight(0.86f),
             shape = RoundedCornerShape(24.dp),
@@ -470,6 +473,7 @@ private fun ManualCookChecklistDialog(
                     ) { Text("Đã nấu xong", fontWeight = FontWeight.Bold) }
                 }
             }
+        }
         }
     }
 }

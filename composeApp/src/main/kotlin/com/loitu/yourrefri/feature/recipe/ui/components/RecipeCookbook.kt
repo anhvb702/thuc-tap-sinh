@@ -122,6 +122,7 @@ import com.loitu.yourrefri.ui.theme.AppIcons
 import com.loitu.yourrefri.ui.theme.AppTheme
 import com.loitu.yourrefri.ui.theme.rewardFabProgressSpec
 import com.loitu.yourrefri.ui.theme.rewardFabShakeKeyframes
+import com.loitu.yourrefri.ui.theme.tactileButtonPress
 
 @Composable
 internal fun RecipeCookbook(
@@ -618,9 +619,12 @@ private fun CookbookRecipeCard(
 ) {
     val colors = AppTheme.colors
     val recipe = entry.recipe
+    val animatorsEnabled = areSystemAnimatorsEnabled()
+    val interaction = remember { MutableInteractionSource() }
     Surface(
         onClick = onOpen,
-        modifier = modifier,
+        modifier = modifier.tactileButtonPress(interaction, animatorsEnabled),
+        interactionSource = interaction,
         shape = RoundedCornerShape(16.dp),
         color = colors.surface,
         border = BorderStroke(1.dp, colors.line),
