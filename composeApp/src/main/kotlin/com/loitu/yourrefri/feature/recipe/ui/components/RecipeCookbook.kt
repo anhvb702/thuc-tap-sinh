@@ -1,5 +1,6 @@
 package com.loitu.yourrefri.feature.recipe.ui.components
 
+import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.Spring
@@ -67,7 +68,9 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.inset
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
@@ -111,6 +114,8 @@ import com.loitu.yourrefri.ui.components.RecipeThumb
 import com.loitu.yourrefri.ui.components.areSystemAnimatorsEnabled
 import com.loitu.yourrefri.ui.theme.AppIcons
 import com.loitu.yourrefri.ui.theme.AppTheme
+import com.loitu.yourrefri.ui.theme.rewardFabProgressSpec
+import com.loitu.yourrefri.ui.theme.rewardFabShakeKeyframes
 
 @Composable
 internal fun RecipeCookbook(
@@ -307,6 +312,14 @@ private fun RewardProgressFab(
     val colors = AppTheme.colors
     val ready = isRewardFabReady(status)
     val foreground = if (ready) colors.onCta else colors.ctaText
+    val haptics = LocalHapticFeedback.current
+    val shake = remember { Animatable(0f) }
+    LaunchedEffect(ready, animatorsEnabled) {
+        shake.snapTo(0f)
+        if (ready && animatorsEnabled) {
+            shake.animateTo(0f, rewardFabShakeKeyframes(animatorsEnabled))
+        }
+    }
     val interactionSource = remember { MutableInteractionSource() }
     val pressed by interactionSource.collectIsPressedAsState()
     var entered by remember { mutableStateOf(false) }
@@ -318,15 +331,22 @@ private fun RewardProgressFab(
     )
     val fraction by animateFloatAsState(
         targetValue = rewardFabProgressFraction(status),
-        animationSpec = if (animatorsEnabled) tween(300) else snap(),
+        animationSpec = rewardFabProgressSpec(animatorsEnabled),
         label = "reward progress",
     )
     val description = rewardFabContentDescription(status)
     val fontScale = LocalDensity.current.fontScale.coerceAtLeast(1f)
     val badgeLabelSp = minOf(11f, 13.5f / fontScale).sp
-    Box(modifier.size(56.dp).scale(scale)) {
+    Box(modifier.size(56.dp).scale(scale).graphicsLayer {
+        rotationZ = if (ready && animatorsEnabled) shake.value else 0f
+    }) {
         Surface(
-            onClick = onClick,
+            onClick = {
+                if (ready && animatorsEnabled) {
+                    haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                }
+                onClick()
+            },
             interactionSource = interactionSource,
             modifier = Modifier.fillMaxSize().semantics {
                 contentDescription = description
@@ -337,13 +357,11 @@ private fun RewardProgressFab(
             shadowElevation = if (ready) 8.dp else 4.dp,
         ) {
             Box(contentAlignment = Alignment.Center) {
-                if (!ready) {
-                    Canvas(Modifier.matchParentSize()) {
-                        val stroke = Stroke(width = 2.5.dp.toPx(), cap = StrokeCap.Round)
-                        inset(1.25.dp.toPx()) {
-                            drawCircle(colors.line, style = stroke)
-                            drawArc(colors.cta, -90f, 360f * fraction, useCenter = false, style = stroke)
-                        }
+                Canvas(Modifier.matchParentSize()) {
+                    val stroke = Stroke(width = 2.5.dp.toPx(), cap = StrokeCap.Round)
+                    inset(1.25.dp.toPx()) {
+                        drawCircle(if (ready) foreground.copy(alpha = 0.25f) else colors.line, style = stroke)
+                        drawArc(if (ready) foreground else colors.cta, -90f, 360f * fraction, useCenter = false, style = stroke)
                     }
                 }
                 val rotation = if (animatorsEnabled && shouldSpinRewardWheel(status)) {
