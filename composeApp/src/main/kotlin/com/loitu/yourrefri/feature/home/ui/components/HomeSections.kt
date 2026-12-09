@@ -97,6 +97,9 @@ import com.loitu.yourrefri.ui.components.ChunkyButton
 import com.loitu.yourrefri.ui.components.FoodThumb
 import com.loitu.yourrefri.ui.components.RecipeThumb
 import com.loitu.yourrefri.ui.components.pressScale
+import com.loitu.yourrefri.ui.components.areSystemAnimatorsEnabled
+import com.loitu.yourrefri.ui.theme.tactileButtonPress
+import com.loitu.yourrefri.ui.theme.tapHapticClick
 import com.loitu.yourrefri.ui.theme.AppIcons
 import com.loitu.yourrefri.ui.theme.AppTheme
 import com.loitu.yourrefri.ui.theme.SageGreenStrong // guard:allow
@@ -616,11 +619,12 @@ internal fun DailySpotlightRecommendationSection(
                                     Text(spotlightSubtitle(suggestion), style = MaterialTheme.typography.bodyMedium, color = colors.muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
                                 }
                                 val interactionSource = remember { MutableInteractionSource() }
+                                val spotlightAnimators = areSystemAnimatorsEnabled()
                                 Button(
-                                    onClick = { onNavigateToRecipe(suggestion.recipe.id) },
+                                    onClick = tapHapticClick { onNavigateToRecipe(suggestion.recipe.id) },
                                     enabled = isCurrentSuggestion,
                                     interactionSource = interactionSource,
-                                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).pressScale(interactionSource),
+                                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).tactileButtonPress(interactionSource, spotlightAnimators),
                                     shape = RoundedCornerShape(14.dp),
                                     colors = ButtonDefaults.buttonColors(containerColor = colors.cta, contentColor = colors.onCta),
                                 ) {

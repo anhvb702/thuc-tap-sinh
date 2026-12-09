@@ -5,7 +5,6 @@ import com.loitu.yourrefri.feature.home.data.HomeWeatherRepository
 import com.loitu.yourrefri.feature.home.domain.usecase.BuildHomeDashboardUseCase
 import com.loitu.yourrefri.feature.home.domain.usecase.PickHomeRandomRecipeUseCase
 import com.loitu.yourrefri.feature.home.domain.model.WeatherCity
-import com.loitu.yourrefri.feature.recipe.ui.randomWheelPool
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.launch
 
@@ -30,10 +29,6 @@ class HomeViewModel(
                 updateState { copy(dashboard = dashboard, meal = intent.meal) }
             }
             HomeIntent.OpenRandomWheel, HomeIntent.SpinRandomAgain -> openRandomWheel()
-            is HomeIntent.SetRandomOnlyReady -> {
-                updateState { copy(randomOnlyReady = intent.onlyReady) }
-                if (currentState.showRandomWheel) openRandomWheel()
-            }
             HomeIntent.DismissRandomWheel -> updateState { copy(showRandomWheel = false) }
             HomeIntent.DismissNoCookableDialog -> updateState { copy(showNoCookableDialog = false) }
             is HomeIntent.SelectRandomRecipe -> {
@@ -63,13 +58,10 @@ class HomeViewModel(
         }
     }
 
+    /** Quay ngẫu nhiên chỉ trong món đủ nguyên liệu nấu ngay (Trang chủ không còn cho quay món thiếu). */
     private fun openRandomWheel() {
         val inputs = lastSyncedInputs
-        val pool = randomWheelPool(
-            cookableRecipes = currentState.dashboard.cookableRecipes,
-            allRecipes = inputs?.recipes.orEmpty(),
-            onlyReadyIngredients = currentState.randomOnlyReady,
-        )
+        val pool = currentState.dashboard.cookableRecipes
         if (pool.isEmpty()) {
             updateState { copy(showRandomWheel = false, showNoCookableDialog = true) }
             return
@@ -78,7 +70,7 @@ class HomeViewModel(
             cookable = pool,
             state = inputs?.pantryState ?: return,
             excludeId = currentState.randomPick?.recipe?.id,
-            onlyCookable = currentState.randomOnlyReady,
+            onlyCookable = true,
         ) ?: return
         updateState { copy(randomPick = pick, showRandomWheel = true, showNoCookableDialog = false) }
     }

@@ -11,6 +11,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Surface
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
@@ -57,10 +58,12 @@ import com.loitu.yourrefri.feature.recipe.logic.defaultMealFor
 import com.loitu.yourrefri.feature.recipe.logic.filterRecipesByDiet
 import com.loitu.yourrefri.feature.recipe.ui.RandomRecipeCopy
 import com.loitu.yourrefri.feature.recipe.ui.RandomWheelDialog
-import com.loitu.yourrefri.feature.recipe.ui.randomWheelPool
 import com.loitu.yourrefri.ui.LocalFloatingBarInset
+import com.loitu.yourrefri.ui.components.areSystemAnimatorsEnabled
 import com.loitu.yourrefri.ui.theme.AppIcons
 import com.loitu.yourrefri.ui.theme.AppTheme
+import com.loitu.yourrefri.ui.theme.tactileButtonPress
+import com.loitu.yourrefri.ui.theme.tapHapticClick
 import kotlinx.coroutines.flow.collect
 
 
@@ -131,13 +134,11 @@ fun HomeScreen(
     val randomPick = homeState.randomPick
     if (homeState.showRandomWheel && randomPick != null) {
         RandomWheelDialog(
-            pool = randomWheelPool(dashboard.cookableRecipes, suggestions, homeState.randomOnlyReady),
+            pool = dashboard.cookableRecipes,
             pick = randomPick,
             onSpinAgain = { homeViewModel.onIntent(HomeIntent.SpinRandomAgain) },
             onOpenRecipe = { recipe -> homeViewModel.onIntent(HomeIntent.SelectRandomRecipe(recipe.id)) },
             onDismiss = { homeViewModel.onIntent(HomeIntent.DismissRandomWheel) },
-            onlyReadyIngredients = homeState.randomOnlyReady,
-            onToggleOnlyReady = { homeViewModel.onIntent(HomeIntent.SetRandomOnlyReady(it)) },
         )
     }
 
@@ -207,12 +208,15 @@ fun HomeScreen(
 @Composable
 private fun HomeQuickTile(icon: ImageVector, label: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
     val colors = AppTheme.colors
+    val interaction = remember { MutableInteractionSource() }
+    val animatorsEnabled = areSystemAnimatorsEnabled()
     Surface(
-        onClick = onClick,
+        onClick = tapHapticClick(onClick),
+        interactionSource = interaction,
         shape = RoundedCornerShape(16.dp),
         color = colors.surface,
         border = BorderStroke(1.dp, colors.line),
-        modifier = modifier.heightIn(min = 52.dp),
+        modifier = modifier.heightIn(min = 52.dp).tactileButtonPress(interaction, animatorsEnabled),
     ) {
         Row(
             Modifier.padding(horizontal = 12.dp, vertical = 10.dp),

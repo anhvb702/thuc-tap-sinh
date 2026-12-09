@@ -52,6 +52,24 @@ class AppMotionTest {
         assertTrue(spring.durationNanos > 0L)
     }
 
+    @Test
+    fun dialogEnterScaleStartsAtInitialScaleAndSnapsWhenAnimatorsOff() {
+        assertEquals(210, DIALOG_ENTER_MS)
+        assertEquals(0.94f, DIALOG_INITIAL_SCALE)
+        assertEquals(DIALOG_INITIAL_SCALE, dialogEnterScaleTarget(entered = false, animatorsEnabled = true))
+        assertEquals(1f, dialogEnterScaleTarget(entered = true, animatorsEnabled = true))
+        assertEquals(1f, dialogEnterScaleTarget(entered = false, animatorsEnabled = false))
+        assertEquals(1f, dialogEnterScaleTarget(entered = true, animatorsEnabled = false))
+    }
+
+    @Test
+    fun buttonPressScaleShrinksOnlyWhilePressedWithAnimatorsOn() {
+        assertEquals(0.96f, BUTTON_PRESS_SCALE)
+        assertEquals(BUTTON_PRESS_SCALE, buttonPressScaleTarget(pressed = true, animatorsEnabled = true))
+        assertEquals(1f, buttonPressScaleTarget(pressed = false, animatorsEnabled = true))
+        assertEquals(1f, buttonPressScaleTarget(pressed = true, animatorsEnabled = false))
+    }
+
     private fun contrastAtLeast(text: Color, background: Color, minimum: Float) {
         val lighter = maxOf(text.luminance(), background.luminance())
         val darker = minOf(text.luminance(), background.luminance())

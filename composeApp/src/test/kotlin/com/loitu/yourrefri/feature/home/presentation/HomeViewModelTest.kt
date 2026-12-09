@@ -115,7 +115,7 @@ class HomeViewModelTest {
     }
 
     @Test
-    fun setRandomOnlyReadyFalse_allowsPickingFromAllRecipesEvenWhenNoneCookable() {
+    fun openRandomWheel_withoutCookableRecipes_neverFallsBackToAllRecipes() {
         val viewModel = HomeViewModel()
         viewModel.onIntent(
             HomeIntent.SyncInputs(
@@ -129,11 +129,21 @@ class HomeViewModelTest {
         assertTrue(viewModel.state.value.showNoCookableDialog)
         assertFalse(viewModel.state.value.showRandomWheel)
 
-        viewModel.onIntent(HomeIntent.SetRandomOnlyReady(false))
         viewModel.onIntent(HomeIntent.OpenRandomWheel)
-        assertFalse(viewModel.state.value.showNoCookableDialog)
-        assertTrue(viewModel.state.value.showRandomWheel)
-        assertEquals("rice-recipe", viewModel.state.value.randomPick?.recipe?.id)
+        assertTrue(viewModel.state.value.showNoCookableDialog)
+        assertFalse(viewModel.state.value.showRandomWheel)
+        assertEquals(null, viewModel.state.value.randomPick)
+    }
+
+    @Test
+    fun openRandomWheel_onlyPicksCookableRecipes() {
+        val viewModel = HomeViewModel()
+        val tofu = Recipe(id = "tofu-recipe", title = "tofu-recipe", steps = listOf("cook"), required = listOf(Slot(listOf("tofu"))))
+        viewModel.onIntent(HomeIntent.SyncInputs(state(withRice = true), listOf(recipe("rice-recipe"), tofu), MealSlot.DINNER, com.loitu.yourrefri.feature.recipe.logic.FamilyTasteProfile()))
+        repeat(20) {
+            viewModel.onIntent(HomeIntent.OpenRandomWheel)
+            assertEquals("rice-recipe", viewModel.state.value.randomPick?.recipe?.id)
+        }
     }
 
     @Test

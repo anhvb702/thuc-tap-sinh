@@ -56,6 +56,7 @@ import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import com.loitu.yourrefri.ui.theme.AnimatedDialogSurface
 import androidx.compose.ui.window.Dialog
 import com.loitu.yourrefri.feature.recipe.data.Recipe
 import com.loitu.yourrefri.feature.recipe.logic.pickMysteryRecipeToUnlock
@@ -132,6 +133,7 @@ internal fun MysteryUnlockWheel(
     )
 
     Dialog(onDismissRequest = { if (!busy) onDismiss() }) {
+        AnimatedDialogSurface(animatorsEnabled) {
         Surface(shape = RoundedCornerShape(24.dp), color = colors.surface, contentColor = colors.text) {
             Column(
                 Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(vertical = 14.dp),
@@ -233,6 +235,7 @@ internal fun MysteryUnlockWheel(
                     )
                 }
             }
+        }
         }
     }
 }

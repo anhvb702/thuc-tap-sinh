@@ -105,6 +105,8 @@ import com.loitu.yourrefri.feature.recipe.logic.MAX_WEEKLY_SERVINGS
 import com.loitu.yourrefri.feature.recipe.logic.MIN_WEEKLY_SERVINGS
 import com.loitu.yourrefri.feature.recipe.logic.scaleSeasoningAmount
 import com.loitu.yourrefri.ui.theme.AppIcons
+import com.loitu.yourrefri.ui.theme.tactileButtonPress
+import com.loitu.yourrefri.ui.theme.tapHapticClick
 import com.loitu.yourrefri.ui.theme.AppTheme
 import com.loitu.yourrefri.ui.theme.odometerNumberTransform
 import com.loitu.yourrefri.ui.components.areSystemAnimatorsEnabled
@@ -263,18 +265,19 @@ fun RecipeDetailScreen(
 
             Surface(color = colors.background, border = BorderStroke(1.dp, colors.line)) {
                 Row(Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = 16.dp, vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    val actionAnimators = areSystemAnimatorsEnabled()
                     val manualInteraction = remember { MutableInteractionSource() }
                     Button(
-                        onClick = { showManualChecklist = true },
+                        onClick = tapHapticClick { showManualChecklist = true },
                         colors = ButtonDefaults.buttonColors(containerColor = colors.cta, contentColor = colors.onCta),
                         shape = RoundedCornerShape(16.dp),
-                        modifier = Modifier.weight(1.3f).heightIn(min = 52.dp).pressScale(manualInteraction),
+                        modifier = Modifier.weight(1.3f).heightIn(min = 52.dp).tactileButtonPress(manualInteraction, actionAnimators),
                         interactionSource = manualInteraction,
                     ) { Text("Nấu thủ công", fontWeight = FontWeight.Bold) }
                     if (onStartHandsFree != null || onStartHandsFreeWithServings != null) {
                         val handsFreeInteraction = remember { MutableInteractionSource() }
                         OutlinedButton(
-                            onClick = {
+                            onClick = tapHapticClick {
                                 if (onStartHandsFreeWithServings != null) {
                                     onStartHandsFreeWithServings(selectedServings)
                                 } else {
@@ -284,7 +287,7 @@ fun RecipeDetailScreen(
                             colors = ButtonDefaults.outlinedButtonColors(contentColor = colors.text),
                             border = BorderStroke(1.dp, colors.line),
                             shape = RoundedCornerShape(16.dp),
-                            modifier = Modifier.weight(1f).heightIn(min = 52.dp).pressScale(handsFreeInteraction),
+                            modifier = Modifier.weight(1f).heightIn(min = 52.dp).tactileButtonPress(handsFreeInteraction, actionAnimators),
                             interactionSource = handsFreeInteraction,
                         ) {
                             Icon(AppIcons.ChefHat, contentDescription = null, modifier = Modifier.size(20.dp))
