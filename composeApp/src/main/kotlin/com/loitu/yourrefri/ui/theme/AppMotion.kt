@@ -8,8 +8,12 @@ import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.unit.IntOffset
 
 internal const val SCREEN_TRANSITION_MS = 200
@@ -29,6 +33,31 @@ internal fun kitchenTimeMoodForHour(hour: Int): KitchenTimeMood = when (hour) {
 }
 
 internal fun bottomBarTranslucentAlpha(isDark: Boolean): Float = if (isDark) 0.92f else 0.94f
+
+internal fun heroCardAccentTint(mood: KitchenTimeMood, isDark: Boolean): Color {
+    val tint = when (mood) {
+        KitchenTimeMood.MORNING -> WarmBeige
+        KitchenTimeMood.NOON -> SoftGreen
+        KitchenTimeMood.EVENING -> lerp(WarmBeige, Terracotta, 0.35f)
+    }
+    return tint.copy(alpha = if (isDark) 0.08f else 0.14f)
+}
+
+internal fun odometerSlideSign(target: Int, initial: Int): Int = target.compareTo(initial)
+
+internal fun cardPressSpringScale(pressed: Boolean, animatorsEnabled: Boolean): Float =
+    if (pressed && animatorsEnabled) 0.96f else 1f
+
+internal fun odometerNumberTransform(target: Int, initial: Int, animatorsEnabled: Boolean): ContentTransform {
+    val sign = odometerSlideSign(target, initial)
+    if (!animatorsEnabled || sign == 0) return EnterTransition.None togetherWith ExitTransition.None
+
+    val fade = tween<Float>(160, easing = FastOutSlowInEasing)
+    val slide = tween<IntOffset>(160, easing = FastOutSlowInEasing)
+    val enter = slideInVertically(slide) { sign * it } + fadeIn(fade)
+    val exit = slideOutVertically(slide) { -sign * it } + fadeOut(fade)
+    return enter togetherWith exit
+}
 
 internal fun standardScreenContentTransform(
     isForward: Boolean,

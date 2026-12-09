@@ -3,6 +3,9 @@ package com.loitu.yourrefri.feature.home.ui
 import android.animation.ValueAnimator
 import android.os.Build
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.Spring
@@ -11,6 +14,7 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.animateIntAsState
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
@@ -68,6 +72,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
@@ -95,6 +100,9 @@ import com.loitu.yourrefri.ui.components.pressScale
 import com.loitu.yourrefri.ui.theme.AppIcons
 import com.loitu.yourrefri.ui.theme.AppTheme
 import com.loitu.yourrefri.ui.theme.SageGreenStrong // guard:allow
+import com.loitu.yourrefri.ui.components.areSystemAnimatorsEnabled
+import com.loitu.yourrefri.ui.theme.heroCardAccentTint
+import com.loitu.yourrefri.ui.theme.kitchenTimeMoodForHour
 
 // Nút hành động chính: nền xanh sage đậm, chữ trắng (WCAG AA >= 4.5).
 internal data class ActionStyle(val container: Color, val content: Color)
@@ -528,6 +536,7 @@ internal fun RecommendationSection(
 internal fun DailySpotlightRecommendationSection(
     hasRecommendations: Boolean,
     activeSuggestion: RecipeRecommendation?,
+    currentHour: Int,
     onDismissSuggestion: (String) -> Unit,
     onResetDismissedSuggestions: () -> Unit,
     onNavigateToRecipe: (String) -> Unit,
@@ -544,11 +553,21 @@ internal fun DailySpotlightRecommendationSection(
             Text(emptyRecommendationCopy.message, style = MaterialTheme.typography.bodyMedium, color = colors.muted)
             TextButton(onClick = onNavigateToPantry) { Text("Xem tủ lạnh", color = colors.accentText) }
         } else {
+            val animatorsEnabled = areSystemAnimatorsEnabled()
+            val heroTint by animateColorAsState(
+                targetValue = heroCardAccentTint(kitchenTimeMoodForHour(currentHour), colors.isDark),
+                animationSpec = if (animatorsEnabled) tween(240) else snap(),
+                label = "spotlight color",
+            )
             AnimatedContent(
                 targetState = activeSuggestion?.recipe?.id,
                 transitionSpec = {
-                    (slideInHorizontally(tween(260)) { it / 3 } + fadeIn(tween(240))) togetherWith
-                        (slideOutHorizontally(tween(220)) { -it / 3 } + fadeOut(tween(180)))
+                    if (animatorsEnabled) {
+                        (slideInHorizontally(tween(260)) { it / 3 } + fadeIn(tween(240))) togetherWith
+                            (slideOutHorizontally(tween(220)) { -it / 3 } + fadeOut(tween(180)))
+                    } else {
+                        (EnterTransition.None togetherWith ExitTransition.None) using null
+                    }
                 },
                 label = "dailySpotlight",
             ) { suggestionId ->
@@ -574,7 +593,8 @@ internal fun DailySpotlightRecommendationSection(
                         modifier = Modifier.fillMaxWidth().clickable(enabled = isCurrentSuggestion, role = Role.Button) {
                             onNavigateToRecipe(suggestion.recipe.id)
                         },
-                        shape = RoundedCornerShape(22.dp), color = colors.surface, shadowElevation = 6.dp, border = BorderStroke(1.dp, colors.line),
+                        shape = RoundedCornerShape(22.dp), color = heroTint.compositeOver(colors.surface),
+                        shadowElevation = 4.dp, border = BorderStroke(1.dp, colors.line),
                     ) {
                         Column {
                             Box(Modifier.fillMaxWidth().height(152.dp)) {
