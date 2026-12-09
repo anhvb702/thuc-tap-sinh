@@ -57,7 +57,7 @@ if ($DailyAt -ne "") {
 $registerText = @(
     "`$action = New-ScheduledTaskAction -Execute 'powershell.exe' -Argument '$psArgs' -WorkingDirectory '$RepoRoot'",
     "`$trigger = $triggerText",
-    "`$settings = New-ScheduledTaskSettingsSet -StartWhenAvailable -MultipleInstancesPolicy IgnoreNew -ExecutionTimeLimit (New-TimeSpan -Hours 2) -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries",
+    "`$settings = New-ScheduledTaskSettingsSet -StartWhenAvailable -MultipleInstances IgnoreNew -ExecutionTimeLimit (New-TimeSpan -Hours 2) -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries",
     "Register-ScheduledTask -TaskName '$TaskName' -Action `$action -Trigger `$trigger -Settings `$settings -Description 'YourRefri Auto-Fix v2 local runner' -Force"
 ) -join "`n"
 
@@ -76,7 +76,7 @@ if ($DailyAt -ne "") {
         -RepetitionInterval (New-TimeSpan -Minutes $IntervalMinutes) -RepetitionDuration (New-TimeSpan -Days 3650)
 }
 $action = New-ScheduledTaskAction -Execute "powershell.exe" -Argument $psArgs -WorkingDirectory $RepoRoot
-$settings = New-ScheduledTaskSettingsSet -StartWhenAvailable -MultipleInstancesPolicy IgnoreNew `
+$settings = New-ScheduledTaskSettingsSet -StartWhenAvailable -MultipleInstances IgnoreNew `
     -ExecutionTimeLimit (New-TimeSpan -Hours 2) -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries
 
 Register-ScheduledTask -TaskName $TaskName -Action $action -Trigger $trigger -Settings $settings `
