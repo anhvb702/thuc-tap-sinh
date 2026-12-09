@@ -3,10 +3,14 @@ package com.loitu.yourrefri.feature.recipe.ui
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.snap
+import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.togetherWith
@@ -299,6 +303,7 @@ internal fun WeeklyMealPlanSection(
     ingredientNames: Map<String, String> = emptyMap(),
 ) {
     val colors = AppTheme.colors
+    val animatorsEnabled = areSystemAnimatorsEnabled()
     var goalMenuOpen by remember { mutableStateOf(false) }
     var preferenceMenuOpen by remember { mutableStateOf(false) }
     var weekConfirmed by rememberSaveable { mutableStateOf(false) }
@@ -313,11 +318,21 @@ internal fun WeeklyMealPlanSection(
         ) {
             listOf(false to "1 bữa / ngày", true to "Trưa & Tối riêng").forEach { (separateMeals, label) ->
                 val selected = includeLunchMealPrep == separateMeals
+                val modeColor by animateColorAsState(
+                    targetValue = if (selected) colors.primarySoft else colors.surface,
+                    animationSpec = if (animatorsEnabled) tween(180) else snap(),
+                    label = "mealModeColor",
+                )
+                val modeBorder by animateColorAsState(
+                    targetValue = if (selected) colors.primary else colors.line,
+                    animationSpec = if (animatorsEnabled) tween(180) else snap(),
+                    label = "mealModeBorder",
+                )
                 Surface(
                     modifier = Modifier.weight(1f),
                     shape = RoundedCornerShape(16.dp),
-                    color = if (selected) colors.primarySoft else colors.surface,
-                    border = BorderStroke(1.dp, if (selected) colors.primary else colors.line),
+                    color = modeColor,
+                    border = BorderStroke(1.dp, modeBorder),
                 ) {
                     Box(
                         modifier = Modifier.fillMaxWidth().heightIn(min = 44.dp)
@@ -408,7 +423,13 @@ internal fun WeeklyMealPlanSection(
                 onSwap(weeklyDishSwapKey(day.dayIndex, slot))
             }
             Card(
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier.fillMaxWidth().animateContentSize(
+                    animationSpec = if (animatorsEnabled) {
+                        spring(dampingRatio = Spring.DampingRatioNoBouncy, stiffness = Spring.StiffnessMediumLow)
+                    } else {
+                        snap()
+                    },
+                ),
                 colors = CardDefaults.cardColors(containerColor = colors.surface),
                 shape = RoundedCornerShape(16.dp),
                 border = BorderStroke(1.dp, colors.line),

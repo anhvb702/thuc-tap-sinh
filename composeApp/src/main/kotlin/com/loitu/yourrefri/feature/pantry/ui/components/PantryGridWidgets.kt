@@ -5,7 +5,12 @@ import android.content.pm.PackageManager
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.RepeatMode
@@ -523,6 +528,11 @@ internal fun WarmFoodCard(
         animationSpec = if (animatorsEnabled) tween(200) else snap(),
         label = "pantry card border",
     )
+    val thumbAlpha by animateFloatAsState(
+        targetValue = if (cell.have) 1f else 0.72f,
+        animationSpec = if (animatorsEnabled) tween(180) else snap(),
+        label = "pantry thumb alpha",
+    )
 
     Surface(
         modifier = modifier.fillMaxWidth().animateContentSize(
@@ -567,7 +577,7 @@ internal fun WarmFoodCard(
                         size = 40.dp,
                         shape = RoundedCornerShape(12.dp),
                         urgent = urgent,
-                        modifier = Modifier.alpha(if (cell.have) 1f else 0.72f),
+                        modifier = Modifier.alpha(thumbAlpha),
                     )
                     if (cell.have) {
                         IconButton(
@@ -622,7 +632,19 @@ internal fun WarmFoodCard(
                 }
             }
 
-            if (cell.have) {
+            AnimatedVisibility(
+                visible = cell.have,
+                enter = if (animatorsEnabled) {
+                    fadeIn(tween(160)) + expandVertically(tween(180))
+                } else {
+                    EnterTransition.None
+                },
+                exit = if (animatorsEnabled) {
+                    fadeOut(tween(140)) + shrinkVertically(tween(160))
+                } else {
+                    ExitTransition.None
+                },
+            ) {
                 QuantityStepper(
                     name = cell.nameVi,
                     quantity = quantity,

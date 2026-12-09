@@ -3,6 +3,9 @@ package com.loitu.yourrefri.feature.recipe.ui
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.snap
+import androidx.compose.animation.core.tween
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -250,11 +253,16 @@ fun HandsFreeCookScreen(
             horizontalArrangement = Arrangement.spacedBy(6.dp),
         ) {
             slideSegmentStates(state.stepIndex, total).forEach { segment ->
-                val color = when (segment) {
+                val targetColor = when (segment) {
                     SlideSegmentState.CURRENT -> colors.cta
                     SlideSegmentState.COMPLETED -> colors.primary
                     SlideSegmentState.UPCOMING -> colors.line
                 }
+                val color by animateColorAsState(
+                    targetValue = targetColor,
+                    animationSpec = if (animatorsEnabled) tween(200) else snap(),
+                    label = "handsFreeSegmentColor",
+                )
                 Box(Modifier.weight(1f).height(5.dp).background(color, RoundedCornerShape(999.dp)))
             }
         }

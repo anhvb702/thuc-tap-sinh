@@ -3,9 +3,12 @@ package com.loitu.yourrefri.feature.home.ui
 import android.animation.ValueAnimator
 import android.os.Build
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.Spring
@@ -103,7 +106,6 @@ import com.loitu.yourrefri.ui.theme.tapHapticClick
 import com.loitu.yourrefri.ui.theme.AppIcons
 import com.loitu.yourrefri.ui.theme.AppTheme
 import com.loitu.yourrefri.ui.theme.SageGreenStrong // guard:allow
-import com.loitu.yourrefri.ui.components.areSystemAnimatorsEnabled
 import com.loitu.yourrefri.ui.theme.heroCardAccentTint
 import com.loitu.yourrefri.ui.theme.kitchenTimeMoodForHour
 
@@ -253,6 +255,7 @@ internal fun PantryBucketPopupDialog(
     onDismiss: () -> Unit,
 ) {
     val colors = AppTheme.colors
+    val animatorsEnabled = areSystemAnimatorsEnabled()
     val supportsFilter = supportsBucketFreshnessFilter(bucket)
     var showUsable by rememberSaveable(bucket) { mutableStateOf(true) }
     val overdueIds = overdueBucketIngredientIds(items)
@@ -314,7 +317,19 @@ internal fun PantryBucketPopupDialog(
                     Icon(AppIcons.Close, contentDescription = "Đóng", tint = colors.text)
                 }
             }
-            if (shouldShowClearOverdueButton(supportsFilter, showUsable, overdueIds.size)) {
+            AnimatedVisibility(
+                visible = shouldShowClearOverdueButton(supportsFilter, showUsable, overdueIds.size),
+                enter = if (animatorsEnabled) {
+                    fadeIn(tween(160)) + expandVertically(tween(180))
+                } else {
+                    EnterTransition.None
+                },
+                exit = if (animatorsEnabled) {
+                    fadeOut(tween(140)) + shrinkVertically(tween(160))
+                } else {
+                    ExitTransition.None
+                },
+            ) {
                 OutlinedButton(
                     onClick = { showClearOverdueConfirm = true },
                     modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
@@ -348,7 +363,8 @@ internal fun PantryBucketPopupDialog(
                         val urgent = bucketItemIsUrgent(item.daysLeft)
                         Surface(
                             onClick = { onSelectItem(item) },
-                            modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp),
+                            modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)
+                                .then(if (animatorsEnabled) Modifier.animateItem() else Modifier),
                             shape = RoundedCornerShape(16.dp),
                             color = colors.surface,
                             border = BorderStroke(1.dp, if (urgent) colors.warnSoft else colors.line),
