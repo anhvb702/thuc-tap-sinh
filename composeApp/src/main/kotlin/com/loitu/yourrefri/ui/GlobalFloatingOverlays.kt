@@ -48,6 +48,8 @@ import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.loitu.yourrefri.ui.components.areSystemAnimatorsEnabled
+import com.loitu.yourrefri.ui.theme.AnimatedDialogSurface
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.loitu.yourrefri.ui.components.areSystemAnimatorsEnabled
@@ -152,6 +154,7 @@ private fun GlobalFloatingActionButton(
 internal fun FloatingOverlayDialog(title: String, onDismiss: () -> Unit, content: @Composable () -> Unit) {
     val colors = AppTheme.colors
     Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
+        AnimatedDialogSurface(areSystemAnimatorsEnabled()) {
         Surface(Modifier.fillMaxWidth(0.94f).fillMaxHeight(0.86f), shape = RoundedCornerShape(24.dp), color = colors.background, shadowElevation = 8.dp) {
             Column(Modifier.fillMaxSize()) {
                 Row(Modifier.fillMaxWidth().padding(start = 20.dp, top = 12.dp, end = 8.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -160,6 +163,7 @@ internal fun FloatingOverlayDialog(title: String, onDismiss: () -> Unit, content
                 }
                 Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 12.dp)) { content() }
             }
+        }
         }
     }
 }

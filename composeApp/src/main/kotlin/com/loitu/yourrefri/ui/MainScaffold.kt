@@ -117,6 +117,7 @@ import com.loitu.yourrefri.feature.recipe.data.Recipe
 import com.loitu.yourrefri.feature.recipe.logic.buildWeeklyMealPlan
 import com.loitu.yourrefri.feature.recipe.logic.buildWeeklyShoppingList
 import com.loitu.yourrefri.feature.recipe.logic.cookableRecipes
+import com.loitu.yourrefri.feature.recipe.ui.spinAgainCookablePick
 import com.loitu.yourrefri.feature.recipe.logic.pickRandomRecipe
 import com.loitu.yourrefri.feature.recipe.ui.RandomWheelDialog
 import com.loitu.yourrefri.feature.recipe.ui.RandomRecipeCopy
@@ -988,7 +989,15 @@ fun MainScaffold(
             val globalPick = globalRandomPick
             if (showGlobalRandomWheel && globalPick != null && availableRecipes.any { it.id == globalPick.recipe.id }) RandomWheelDialog(
                 pool = cookableRecipes(availableRecipes, state), pick = globalPick,
-                onSpinAgain = { globalRandomPick = pickRandomRecipe(availableRecipes, state, globalPick.recipe.id, kotlin.random.Random.Default) },
+                onSpinAgain = {
+                    val next = spinAgainCookablePick(availableRecipes, state, globalPick.recipe.id)
+                    if (next == null) {
+                        showGlobalRandomWheel = false
+                        showGlobalNoCookable = true
+                    } else {
+                        globalRandomPick = next
+                    }
+                },
                 onOpenRecipe = { recipe -> showGlobalRandomWheel = false; showHistory = false; cookDone = null; handsFreeRecipeId = null; navigateTo(AppRoute.RecipeDetail(recipe.id)) },
                 onDismiss = { showGlobalRandomWheel = false },
             )

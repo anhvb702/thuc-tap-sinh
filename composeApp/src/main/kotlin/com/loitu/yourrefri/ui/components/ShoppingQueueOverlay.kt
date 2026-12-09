@@ -23,6 +23,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.ui.window.Dialog
+import com.loitu.yourrefri.ui.theme.AnimatedDialogSurface
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.ui.draw.clip
@@ -348,6 +349,7 @@ fun ShoppingQueueFloatingBox(
                     onClick = onCollapse,
                 ),
         )
+        AnimatedDialogSurface(animatorsEnabled) {
         Surface(
             shape = RoundedCornerShape(24.dp),
             color = colors.surface,
@@ -465,6 +467,7 @@ fun ShoppingQueueFloatingBox(
                     }
                 }
             }
+        }
         }
     }
 }

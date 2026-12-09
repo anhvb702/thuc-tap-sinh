@@ -11,6 +11,7 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.animateScrollBy
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -55,8 +56,12 @@ import kotlinx.coroutines.delay
 import com.loitu.yourrefri.feature.recipe.data.Recipe
 import com.loitu.yourrefri.feature.recipe.logic.RandomRecipePick
 import com.loitu.yourrefri.ui.components.RecipeThumb
+import com.loitu.yourrefri.ui.components.areSystemAnimatorsEnabled
+import com.loitu.yourrefri.ui.theme.AnimatedDialogSurface
 import com.loitu.yourrefri.ui.theme.AppIcons
 import com.loitu.yourrefri.ui.theme.AppTheme
+import com.loitu.yourrefri.ui.theme.tactileButtonPress
+import com.loitu.yourrefri.ui.theme.tapHapticClick
 
 internal const val RANDOM_WHEEL_GACHA_LOOPS = 5
 internal const val RANDOM_WHEEL_GACHA_DURATION_MS = 5400
@@ -97,6 +102,7 @@ internal fun RandomWheelDialog(
     onToggleOnlyReady: ((Boolean) -> Unit)? = null,
 ) {
     val colors = AppTheme.colors
+    val animatorsEnabled = areSystemAnimatorsEnabled()
     var spinTrigger by remember { mutableIntStateOf(0) }
     var landed by remember(pool, pick.recipe.id, spinTrigger) { mutableStateOf(false) }
     var showResult by remember(pool, pick.recipe.id, spinTrigger) { mutableStateOf(false) }
@@ -134,7 +140,7 @@ internal fun RandomWheelDialog(
                 IconButton(onClick = onDismiss) { Icon(AppIcons.Close, contentDescription = "Đóng", tint = colors.muted) }
             }
         },
-        text = {
+        text = { AnimatedDialogSurface(animatorsEnabled) {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 if (onToggleOnlyReady != null) {
                     Surface(
@@ -245,7 +251,7 @@ internal fun RandomWheelDialog(
                     }
                 }
             }
-        },
+        } },
         confirmButton = {},
     ) else AlertDialog(
         onDismissRequest = onDismiss,
@@ -256,7 +262,7 @@ internal fun RandomWheelDialog(
                 IconButton(onClick = onDismiss) { Icon(AppIcons.Close, contentDescription = "Đóng", tint = colors.muted) }
             }
         },
-        text = {
+        text = { AnimatedDialogSurface(animatorsEnabled) {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 RecipeThumb(
                     recipeId = pick.recipe.id,
@@ -273,12 +279,14 @@ internal fun RandomWheelDialog(
                     Text("Khoảng $minutes phút", color = colors.muted)
                 }
             }
-        },
+        } },
         confirmButton = {
             Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                val spinAgainInteraction = remember { MutableInteractionSource() }
                 TextButton(
-                    onClick = { showResult = false; spinTrigger++; onSpinAgain() },
-                    modifier = Modifier.heightIn(min = 48.dp),
+                    onClick = tapHapticClick { showResult = false; spinTrigger++; onSpinAgain() },
+                    modifier = Modifier.heightIn(min = 48.dp).tactileButtonPress(spinAgainInteraction, animatorsEnabled),
+                    interactionSource = spinAgainInteraction,
                 ) { Text("Quay lại", color = colors.muted) }
                 TextButton(
                     onClick = { onOpenRecipe(pick.recipe) },

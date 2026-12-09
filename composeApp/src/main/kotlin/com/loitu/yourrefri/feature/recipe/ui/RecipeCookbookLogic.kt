@@ -4,6 +4,10 @@ import com.loitu.yourrefri.feature.pantry.logic.PantryGridState
 import com.loitu.yourrefri.feature.pantry.ui.matchesFoodQuery
 import com.loitu.yourrefri.feature.pantry.ui.normalizeFoodQuery
 import com.loitu.yourrefri.feature.recipe.data.Recipe
+import com.loitu.yourrefri.feature.recipe.logic.RandomRecipePick
+import com.loitu.yourrefri.feature.recipe.logic.cookableRecipes
+import com.loitu.yourrefri.feature.recipe.logic.pickRandomRecipe
+import kotlin.random.Random
 
 internal const val MYSTERY_RECIPE_LABEL = "Món bí mật"
 internal const val COOKBOOK_SCREEN_TITLE = "Món ăn"
@@ -16,6 +20,20 @@ internal fun randomWheelPool(
     allRecipes: List<Recipe>,
     onlyReadyIngredients: Boolean,
 ): List<Recipe> = if (onlyReadyIngredients) cookableRecipes else allRecipes
+
+/** Quay lại (vòng quay Món ngẫu nhiên): chỉ rút trong món đủ nguyên liệu nấu ngay; null khi không còn món nào. */
+internal fun spinAgainCookablePick(
+    recipes: List<Recipe>,
+    state: PantryGridState,
+    excludeId: String?,
+    random: Random = Random.Default,
+): RandomRecipePick? = pickRandomRecipe(
+    recipes = cookableRecipes(recipes, state),
+    state = state,
+    excludeId = excludeId,
+    random = random,
+    onlyCookable = true,
+)
 
 internal enum class CookbookDurationGroup {
     QUICK,

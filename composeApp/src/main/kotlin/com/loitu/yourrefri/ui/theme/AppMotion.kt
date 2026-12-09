@@ -6,6 +6,8 @@ import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.FiniteAnimationSpec
 import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.keyframes
 import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.spring
@@ -17,12 +19,30 @@ import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
+import androidx.compose.foundation.layout.Box
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.composed
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.dp
 
 internal const val SCREEN_TRANSITION_MS = 200
 internal const val SCREEN_SLIDE_DIVISOR = 14
+internal const val DIALOG_ENTER_MS = 210
+internal const val DIALOG_INITIAL_SCALE = 0.94f
+internal const val BUTTON_PRESS_SCALE = 0.96f
 
 internal val HANDS_FREE_DEEP_SAGE = Color(0xFF162319)
 internal val handsFreeCookColors = DarkAppColors.run {
@@ -136,4 +156,71 @@ internal fun standardScreenContentTransform(
         -sign * width / SCREEN_SLIDE_DIVISOR
     }
     return enter togetherWith exit
+}
+
+/** Đích scale khi mở cửa sổ: bắt đầu 0.94 rồi về 1; tắt hiệu ứng thì luôn 1. */
+internal fun dialogEnterScaleTarget(entered: Boolean, animatorsEnabled: Boolean): Float =
+    if (entered || !animatorsEnabled) 1f else DIALOG_INITIAL_SCALE
+
+/** Đích scale khi nhấn nút: 0.96 lúc đang nhấn, về 1 khi thả; tắt hiệu ứng thì luôn 1. */
+internal fun buttonPressScaleTarget(pressed: Boolean, animatorsEnabled: Boolean): Float =
+    if (pressed && animatorsEnabled) BUTTON_PRESS_SCALE else 1f
+
+/** Bọc nội dung cửa sổ: scale 0.94→1 (spring), alpha 0→1 và trượt 14dp→0 trong [DIALOG_ENTER_MS]. */
+@Composable
+internal fun AnimatedDialogSurface(
+    animatorsEnabled: Boolean,
+    modifier: Modifier = Modifier,
+    content: @Composable () -> Unit,
+) {
+    var entered by remember { mutableStateOf(false) }
+    LaunchedEffect(Unit) { entered = true }
+    val scale by animateFloatAsState(
+        targetValue = dialogEnterScaleTarget(entered, animatorsEnabled),
+        animationSpec = if (animatorsEnabled) spring(dampingRatio = 0.78f, stiffness = Spring.StiffnessMediumLow) else snap(),
+        label = "dialogEnterScale",
+    )
+    val enterAlpha by animateFloatAsState(
+        targetValue = if (entered || !animatorsEnabled) 1f else 0f,
+        animationSpec = if (animatorsEnabled) tween(DIALOG_ENTER_MS) else snap(),
+        label = "dialogEnterAlpha",
+    )
+    val offsetY by animateDpAsState(
+        targetValue = if (entered || !animatorsEnabled) 0.dp else 14.dp,
+        animationSpec = if (animatorsEnabled) tween(DIALOG_ENTER_MS) else snap(),
+        label = "dialogEnterOffset",
+    )
+    Box(
+        modifier = modifier.graphicsLayer {
+            scaleX = scale
+            scaleY = scale
+            alpha = enterAlpha
+            translationY = offsetY.toPx()
+        },
+    ) { content() }
+}
+
+/** Co nhẹ nút khi nhấn (spring), dùng chung cho các nút hành động chính. */
+internal fun Modifier.tactileButtonPress(interactionSource: MutableInteractionSource, animatorsEnabled: Boolean): Modifier =
+    composed {
+        val pressed by interactionSource.collectIsPressedAsState()
+        val scale by animateFloatAsState(
+            targetValue = buttonPressScaleTarget(pressed, animatorsEnabled),
+            animationSpec = spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessMedium),
+            label = "tactileButtonPress",
+        )
+        graphicsLayer {
+            scaleX = scale
+            scaleY = scale
+        }
+    }
+
+/** Haptic nhẹ (TextHandleMove) rồi chạy [onClick]. */
+@Composable
+internal fun tapHapticClick(onClick: () -> Unit): () -> Unit {
+    val haptics = LocalHapticFeedback.current
+    return {
+        haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+        onClick()
+    }
 }
