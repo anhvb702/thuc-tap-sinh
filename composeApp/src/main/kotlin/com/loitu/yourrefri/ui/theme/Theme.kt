@@ -98,6 +98,13 @@ val BeVietnamPro = FontFamily(
 )
 
 val AppTypography = Typography(
+    displaySmall = TextStyle(
+        fontFamily = BeVietnamPro,
+        fontWeight = FontWeight.SemiBold,
+        fontSize = 36.sp,
+        lineHeight = 44.sp,
+        letterSpacing = (-0.4).sp,
+    ),
     headlineMedium = TextStyle(
         fontFamily = BeVietnamPro,
         fontWeight = FontWeight.SemiBold,
@@ -109,6 +116,13 @@ val AppTypography = Typography(
         fontWeight = FontWeight.SemiBold,
         fontSize = 20.sp,
         lineHeight = 28.sp,
+    ),
+    titleLarge = TextStyle(
+        fontFamily = BeVietnamPro,
+        fontWeight = FontWeight.Normal,
+        fontSize = 22.sp,
+        lineHeight = 28.sp,
+        letterSpacing = 0.sp,
     ),
     titleMedium = TextStyle(
         fontFamily = BeVietnamPro,
@@ -139,6 +153,13 @@ val AppTypography = Typography(
         fontWeight = FontWeight.Medium,
         fontSize = 14.sp,
         lineHeight = 20.sp,
+    ),
+    labelSmall = TextStyle(
+        fontFamily = BeVietnamPro,
+        fontWeight = FontWeight.Medium,
+        fontSize = 11.sp,
+        lineHeight = 16.sp,
+        letterSpacing = 0.5.sp,
     ),
 )
 
