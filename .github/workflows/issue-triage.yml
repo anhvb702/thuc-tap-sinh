@@ -3,12 +3,16 @@ name: Issue Keyword Triage
 on:
   issues:
     types: [opened, edited]
+  issue_comment:
+    types: [created]
 
 permissions:
   issues: write
 
 jobs:
   triage:
+    # Chi phan loai khi Issue duoc mo/sua; comment khong duoc phan loai lai (tranh gan nhan nham)
+    if: github.event_name == 'issues'
     runs-on: ubuntu-latest
     steps:
       - name: Classify issue by safe keyword rules
@@ -75,3 +79,40 @@ jobs:
                 body: triageNote,
               });
             }
+
+  # Lenh /autofix tu owner: chi owner moi duoc kich hoat; nguoi khac go /autofix bi im lang bo qua
+  # (chong spam va prompt injection). Noi dung comment chi doc trong JS, khong noi suy vao shell.
+  owner-command:
+    if: github.event_name == 'issue_comment' && !github.event.issue.pull_request
+    runs-on: ubuntu-latest
+    steps:
+      - name: Owner approves /autofix
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const comment = context.payload.comment;
+            const issue = context.payload.issue;
+            const owner = context.repo.owner;
+
+            if (!comment || !comment.user || comment.user.login !== owner) return;
+            if (!/^\s*\/autofix\b/i.test(comment.body || "")) return;
+            if (issue.state !== "open") {
+              core.info("Issue khong o trang thai open — bo qua lenh /autofix.");
+              return;
+            }
+
+            const repo = { owner: context.repo.owner, repo: context.repo.repo, issue_number: issue.number };
+
+            for (const name of ["needs-human-triage", "agent-attempted"]) {
+              try {
+                await github.rest.issues.removeLabel({ ...repo, name });
+              } catch (e) {
+                if (e.status !== 404) throw e;
+              }
+            }
+
+            await github.rest.issues.addLabels({ ...repo, labels: ["auto-fix"] });
+            await github.rest.issues.createComment({
+              ...repo,
+              body: "Đã duyệt lệnh /autofix từ owner — máy local sẽ tự quét và mở Draft PR.",
+            });
