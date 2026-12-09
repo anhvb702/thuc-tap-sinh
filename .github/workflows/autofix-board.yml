@@ -1,0 +1,175 @@
+name: Auto-Fix Approval Board
+
+# Bảng duyệt Auto-Fix: một Issue duy nhất (nhãn autofix-board) liệt kê các Issue đang mở.
+# Chủ repo tick [x] vào dòng muốn máy local tự sửa → workflow gắn nhãn auto-fix.
+# Chỉ tài khoản owner (context.repo.owner) tick mới có hiệu lực. Không có server, không lưu state ngoài GitHub.
+
+on:
+  issues:
+    types: [opened, edited, closed, reopened, labeled, unlabeled]
+  workflow_dispatch:
+
+permissions:
+  issues: write
+
+concurrency:
+  group: autofix-board
+  cancel-in-progress: false
+
+jobs:
+  sync-board:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Sync approval board
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const BOARD_LABEL = "autofix-board";
+            const BOARD_TITLE = "[Bảng duyệt Auto-Fix] Danh sách Issue chờ duyệt";
+            const APPROVED_MARKER = "<!-- board-approved-by-owner -->";
+            const owner = context.repo.owner;
+            const repo = context.repo.repo;
+            const senderLogin = (context.payload.sender && context.payload.sender.login) || "";
+            const isBoardEvent = (issue) => (issue.labels || []).some(l => (l.name || l) === BOARD_LABEL);
+
+            // Chong loop: su kien edited do bot tao tren Bang duyet thi thoat ngay
+            if (context.eventName === "issues"
+                && senderLogin === "github-actions[bot]"
+                && context.payload.action === "edited"
+                && isBoardEvent(context.payload.issue)) {
+              core.info("Bo qua: chinh bot vua sua Bang duyet (chong loop).");
+              return;
+            }
+
+            // Tom tat 1 cau gon <= 95 ky tu
+            function summarizeBody(body) {
+              let text = String(body || "")
+                .replace(/<!--[\s\S]*?-->/g, " ")
+                .replace(/```[\s\S]*?```/g, " ")
+                .replace(/^\s*#{1,6}\s*/gm, "")
+                .replace(/^\s*[-*+]?\s*\[[ xX]\]\s*/gm, "")
+                .replace(/\s+/g, " ")
+                .trim();
+              if (!text) return "Chưa có mô tả chi tiết";
+              const first = text.split(/(?<=[.!?])\s/)[0];
+              return first.length > 95 ? first.slice(0, 94).trimEnd() + "…" : first;
+            }
+
+            // Danh gia rui ro so bo: cung regex voi issue-triage.yml
+            function assessRisk(title, body) {
+              const sensitivePattern = /(androidmanifest|permission|keystore|secret|workflow|\.github|migration|schema|\.sq\b|sql|billing|payment|thanh toán|play store|privacy|firebase|crashlytics|app check|xóa tài khoản|\[feature\]|tính năng mới)/i;
+              return sensitivePattern.test(`${title}\n${body || ""}`) ? "⚠️ Cao" : "🟢 Thấp";
+            }
+
+            const oneLine = (s) => String(s || "").replace(/\s+/g, " ").trim();
+            const labelNames = (issue) => (issue.labels || []).map(l => l.name || l);
+
+            // ---------- Nhanh A: owner tick [x] tren Bang duyet ----------
+            if (context.eventName === "issues"
+                && context.payload.action === "edited"
+                && isBoardEvent(context.payload.issue)) {
+              if (senderLogin !== owner) {
+                core.info(`Bo qua: nguoi sua Bang duyet (${senderLogin}) khong phai owner.`);
+                return;
+              }
+              const tickedBody = context.payload.issue.body || "";
+              const nums = new Set();
+              for (const m of tickedBody.matchAll(/^- \[[xX]\] \*\*#(\d+)\*\*/gm)) {
+                nums.add(Number(m[1]));
+              }
+              for (const num of nums) {
+                let issue;
+                try {
+                  issue = (await github.rest.issues.get({ owner, repo, issue_number: num })).data;
+                } catch (e) {
+                  if (e.status === 404) continue;
+                  throw e;
+                }
+                if (issue.pull_request || issue.state !== "open" || isBoardEvent(issue)) continue;
+                const names = labelNames(issue);
+                if (names.includes("auto-fix")) continue;
+
+                for (const name of ["needs-human-triage", "agent-attempted"]) {
+                  try {
+                    await github.rest.issues.removeLabel({ owner, repo, issue_number: num, name });
+                  } catch (e) {
+                    if (e.status !== 404) throw e;
+                  }
+                }
+                await github.rest.issues.addLabels({ owner, repo, issue_number: num, labels: ["auto-fix"] });
+                await github.rest.issues.createComment({
+                  owner, repo, issue_number: num,
+                  body: `${APPROVED_MARKER}\nĐã duyệt từ Bảng duyệt Auto-Fix bởi @${owner} — máy local sẽ tự quét và mở Draft PR.`,
+                });
+              }
+            }
+
+            // ---------- Nhanh B: dong bo lai noi dung Bang duyet ----------
+            const boardList = await github.rest.issues.listForRepo({
+              owner, repo, state: "open", labels: BOARD_LABEL, per_page: 1,
+            });
+            let board = boardList.data.find(i => !i.pull_request);
+
+            const openList = await github.rest.issues.listForRepo({
+              owner, repo, state: "open", per_page: 100,
+            });
+            const items = openList.data.filter(i => !i.pull_request && !isBoardEvent(i));
+
+            const pending = [];
+            const done = [];
+            for (const i of items) {
+              const names = labelNames(i);
+              if (names.includes("auto-fix") || names.includes("agent-attempted")) {
+                done.push(i);
+              } else {
+                pending.push(i);
+              }
+            }
+
+            const lines = [];
+            lines.push("Đọc tóm tắt bên dưới → chạm tick [x] vào Issue muốn máy local tự sửa. Chỉ tài khoản @" + owner + " tick mới có hiệu lực.");
+            lines.push("");
+            lines.push("### 📋 Chờ duyệt (tick [x] vào ô để gán auto-fix)");
+            if (pending.length === 0) {
+              lines.push("_Hiện không có Issue nào chờ duyệt._");
+            } else {
+              for (const i of pending) {
+                const area = labelNames(i).find(n => n.startsWith("area:"));
+                const areaText = area ? area.slice("area:".length) : "chưa rõ";
+                lines.push(`- [ ] **#${i.number}** · ${areaText} · ${assessRisk(i.title, i.body)} · **${oneLine(i.title)}** — _${summarizeBody(i.body)}_`);
+              }
+            }
+            lines.push("");
+            lines.push("### 🚀 Đã duyệt / Đang xử lý");
+            if (done.length === 0) {
+              lines.push("_Chưa có Issue nào._");
+            } else {
+              for (const i of done.slice(0, 15)) {
+                const names = labelNames(i);
+                const status = names.includes("auto-fix")
+                  ? "Đã duyệt — máy local sẽ xử lý"
+                  : "Agent đã thử — cần người xem";
+                lines.push(`- ✅ **#${i.number}** · ${status} · ${oneLine(i.title)}`);
+              }
+            }
+            const newBody = lines.join("\n");
+
+            if (!board) {
+              await github.rest.issues.create({
+                owner, repo,
+                title: BOARD_TITLE,
+                labels: [BOARD_LABEL],
+                body: newBody,
+              });
+              core.info("Da tao Bang duyet moi.");
+              return;
+            }
+
+            if (newBody.trim() !== (board.body || "").trim()) {
+              await github.rest.issues.update({
+                owner, repo, issue_number: board.number, body: newBody,
+              });
+              core.info("Da cap nhat noi dung Bang duyet.");
+            } else {
+              core.info("Bang duyet khong doi, bo qua cap nhat.");
+            }

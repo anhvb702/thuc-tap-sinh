@@ -234,7 +234,14 @@ function Test-AutoFixApproved {
         if ($view.Code -eq 0 -and $view.Text) {
             $comments = @(($view.Text | ConvertFrom-Json).comments)
             $approved = @($comments | Where-Object { [string]$_.author.login -eq $OwnerLogin -and [string]$_.body -match '^\s*/autofix\b' })
-            return ($approved.Count -gt 0)
+            if ($approved.Count -gt 0) { return $true }
+            # Duyet tu Bang duyet Auto-Fix (autofix-board.yml): chi bot moi viet marker nay, sau khi xac thuc owner tick.
+            # Nguoi ngoai khong the dang comment duoi ten github-actions[bot] nen khong gia mao duoc.
+            $boardApproved = @($comments | Where-Object {
+                ([string]$_.author.login -in @("github-actions", "github-actions[bot]")) -and
+                ([string]$_.body).Contains("<!-- board-approved-by-owner -->")
+            })
+            return ($boardApproved.Count -gt 0)
         }
     }
     return $false

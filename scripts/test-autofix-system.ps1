@@ -98,6 +98,33 @@ foreach ($needle in $wfNeedles) {
     }
 }
 
+# ---------------------------------------------------------------- 6b board
+Write-Section "6b. autofix-board.yml (Bang duyet Auto-Fix) co du thanh phan"
+$BoardWorkflowPath = Join-Path $RepoRoot ".github\workflows\autofix-board.yml"
+if (Test-Path $BoardWorkflowPath) {
+    $script:TotalPass++; Write-Host "  PASS  ton tai autofix-board.yml" -ForegroundColor Green
+    $bwf = [System.IO.File]::ReadAllText($BoardWorkflowPath, [System.Text.Encoding]::UTF8)
+    $boardNeedles = @('autofix-board', 'context.repo.owner', 'board-approved-by-owner', 'concurrency', 'workflow_dispatch')
+    foreach ($needle in $boardNeedles) {
+        if ($bwf.Contains($needle)) {
+            $script:TotalPass++; Write-Host "  PASS  co '$needle'" -ForegroundColor Green
+        } else {
+            $script:TotalFail++; Write-Host "  FAIL  thieu '$needle'" -ForegroundColor Red
+        }
+    }
+} else {
+    $script:TotalFail++; Write-Host "  FAIL  khong tim thay .github\workflows\autofix-board.yml" -ForegroundColor Red
+}
+
+# ---------------------------------------------------------------- 7 board approval recognition
+Write-Section "7. local-agent-fix.ps1 nhan dien duyet tu Bang duyet"
+$localScriptText = [System.IO.File]::ReadAllText($ScriptPath, [System.Text.Encoding]::UTF8)
+if ($localScriptText.Contains('board-approved-by-owner')) {
+    $script:TotalPass++; Write-Host "  PASS  local-agent-fix.ps1 co marker 'board-approved-by-owner'" -ForegroundColor Green
+} else {
+    $script:TotalFail++; Write-Host "  FAIL  local-agent-fix.ps1 thieu marker 'board-approved-by-owner'" -ForegroundColor Red
+}
+
 # ---------------------------------------------------------------- mutation
 Write-Section "Mutation test in-memory (6 bien doi)"
 $source = [System.IO.File]::ReadAllText($ScriptPath, [System.Text.Encoding]::UTF8)
