@@ -6,9 +6,17 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.WindowInsets
@@ -47,6 +55,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -138,7 +147,9 @@ import com.loitu.yourrefri.ui.theme.AppIcons
 import com.loitu.yourrefri.ui.theme.AppTheme
 import com.loitu.yourrefri.ui.theme.AppColors
 import com.loitu.yourrefri.ui.theme.LocalAppColors
+import com.loitu.yourrefri.ui.theme.QUEUE_PILL_PULSE_MAX_SCALE
 import com.loitu.yourrefri.ui.theme.bottomBarTranslucentAlpha
+import com.loitu.yourrefri.ui.theme.rememberBreathingScale
 import com.loitu.yourrefri.ui.theme.standardScreenContentTransform
 import com.loitu.yourrefri.reminder.ReminderPopupBoxDialog
 import com.loitu.yourrefri.reminder.buildReminderPopupData
@@ -796,46 +807,87 @@ fun MainScaffold(
             ) {
                 ShoppingQueueFloatingCircleButton(queueRemainingCount, onClick = { navigateTo(AppRoute.ShoppingQueue) })
             }
-            if (queueBoxOpen && !showPurchaseSummary) ShoppingQueueFloatingBox(
-                items = queueBuyItems,
-                boughtIds = boughtIds,
-                onToggleBought = { id -> boughtIds = toggleBoughtId(boughtIds, id) },
-                onDoneShopping = { showPurchaseSummary = true },
-                onToggleSelectAll = {
-                    boughtIds = toggleAllBoughtIds(queueBuyItems.map { it.ingredient.id }, boughtIds)
-                },
-                onDismissQueue = {
-                    val previousBought = boughtIds
-                    boughtIds = emptySet()
-                    showPurchaseSummary = false
-                    navState = AppNavReducer.afterStock(navState, anythingLeft = false)
-                    scope.launch {
-                        snackbarHostState.currentSnackbarData?.dismiss()
-                        val undoJob = launch {
-                            val result = snackbarHostState.showSnackbar(
-                                message = DISMISS_QUEUE_UNDO_MESSAGE,
-                                actionLabel = "Hoàn tác",
-                                duration = SnackbarDuration.Indefinite,
-                            )
-                            if (result == SnackbarResult.ActionPerformed) {
-                                boughtIds = previousBought
-                                navState = navState.copy(shoppingQueuePinned = true)
-                            }
-                        }
-                        delay(5_000)
-                        undoJob.cancel()
-                    }
-                },
-                onOpenFullShopping = { navigateTo(AppRoute.Shopping) },
-                onCollapse = { navState = AppNavReducer.collapseQueue(navState) },
+            val queueBoxVisible = queueBoxOpen && !showPurchaseSummary
+            AnimatedVisibility(
+                visible = queueBoxVisible,
                 modifier = Modifier.fillMaxSize(),
-            )
+                enter = if (animatorsEnabled) {
+                    fadeIn(tween(180)) + scaleIn(
+                        initialScale = 0.92f,
+                        animationSpec = spring(dampingRatio = 0.8f, stiffness = Spring.StiffnessMediumLow),
+                    )
+                } else {
+                    EnterTransition.None
+                },
+                exit = if (animatorsEnabled) {
+                    fadeOut(tween(140)) + scaleOut(targetScale = 0.94f, animationSpec = tween(140))
+                } else {
+                    ExitTransition.None
+                },
+            ) {
+                ShoppingQueueFloatingBox(
+                    items = queueBuyItems,
+                    boughtIds = boughtIds,
+                    onToggleBought = { id -> boughtIds = toggleBoughtId(boughtIds, id) },
+                    onDoneShopping = { showPurchaseSummary = true },
+                    onToggleSelectAll = {
+                        boughtIds = toggleAllBoughtIds(queueBuyItems.map { it.ingredient.id }, boughtIds)
+                    },
+                    onDismissQueue = {
+                        val previousBought = boughtIds
+                        boughtIds = emptySet()
+                        showPurchaseSummary = false
+                        navState = AppNavReducer.afterStock(navState, anythingLeft = false)
+                        scope.launch {
+                            snackbarHostState.currentSnackbarData?.dismiss()
+                            val undoJob = launch {
+                                val result = snackbarHostState.showSnackbar(
+                                    message = DISMISS_QUEUE_UNDO_MESSAGE,
+                                    actionLabel = "Hoàn tác",
+                                    duration = SnackbarDuration.Indefinite,
+                                )
+                                if (result == SnackbarResult.ActionPerformed) {
+                                    boughtIds = previousBought
+                                    navState = navState.copy(shoppingQueuePinned = true)
+                                }
+                            }
+                            delay(5_000)
+                            undoJob.cancel()
+                        }
+                    },
+                    onOpenFullShopping = { navigateTo(AppRoute.Shopping) },
+                    onCollapse = { navState = AppNavReducer.collapseQueue(navState) },
+                    modifier = Modifier.fillMaxSize(),
+                )
+            }
             // Nút nổi "Đang nấu (n)" giữa đầu màn: bấm để mở lại màn nấu; viền cam khi có món đã hết giờ.
-            if (queueOverlayAllowed && cookingQueue.entries.isNotEmpty()) {
-                val anyDone = CookingQueueReducer.hasAnyDoneTimer(cookingQueue, cookingNowMs)
+            val cookingPillVisible = queueOverlayAllowed && cookingQueue.entries.isNotEmpty()
+            val anyDone = CookingQueueReducer.hasAnyDoneTimer(cookingQueue, cookingNowMs)
+            val pillPulse = rememberBreathingScale(
+                active = anyDone && animatorsEnabled,
+                maxScale = QUEUE_PILL_PULSE_MAX_SCALE,
+                durationMs = 900,
+            )
+            AnimatedVisibility(
+                visible = cookingPillVisible,
+                modifier = Modifier.align(Alignment.TopCenter).padding(top = 6.dp),
+                enter = if (animatorsEnabled) {
+                    fadeIn(tween(200)) + slideInVertically(tween(200)) { -it }
+                } else {
+                    EnterTransition.None
+                },
+                exit = if (animatorsEnabled) {
+                    fadeOut(tween(160)) + slideOutVertically(tween(160)) { -it }
+                } else {
+                    ExitTransition.None
+                },
+            ) {
                 Surface(
                     onClick = { handsFreeRecipeId = cookingQueue.activeRecipeId ?: cookingQueue.entries.last().recipeId },
-                    modifier = Modifier.align(Alignment.TopCenter).padding(top = 6.dp),
+                    modifier = Modifier.graphicsLayer {
+                        scaleX = pillPulse.value
+                        scaleY = pillPulse.value
+                    },
                     shape = RoundedCornerShape(999.dp),
                     color = AppTheme.colors.surface,
                     border = BorderStroke(1.dp, if (anyDone) AppTheme.colors.cta else AppTheme.colors.line),

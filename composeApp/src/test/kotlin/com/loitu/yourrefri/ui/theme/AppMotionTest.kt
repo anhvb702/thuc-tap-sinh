@@ -9,6 +9,7 @@ import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.luminance
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 class AppMotionTest {
@@ -157,6 +158,19 @@ class AppMotionTest {
     fun bottomBarAlphaFollowsTheme() {
         assertEquals(0.94f, bottomBarTranslucentAlpha(isDark = false))
         assertEquals(0.92f, bottomBarTranslucentAlpha(isDark = true))
+    }
+
+    @Test
+    fun cookTimerPulsesOnlyWhenLowOrDoneWithAnimatorsOn() {
+        assertEquals(1.035f, TIMER_PULSE_MAX_SCALE)
+        assertTrue(shouldPulseCookTimer(isLowOrDone = true, animatorsEnabled = true))
+        assertFalse(shouldPulseCookTimer(isLowOrDone = false, animatorsEnabled = true))
+        assertFalse(shouldPulseCookTimer(isLowOrDone = true, animatorsEnabled = false))
+    }
+
+    @Test
+    fun chipColorTransitionStaysShort() {
+        assertEquals(180, CHIP_COLOR_TRANSITION_MS)
     }
 
     @Test

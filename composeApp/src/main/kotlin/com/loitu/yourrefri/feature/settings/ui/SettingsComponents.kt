@@ -1,5 +1,8 @@
 package com.loitu.yourrefri.feature.settings.ui
 
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.snap
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -18,9 +21,11 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.semantics
@@ -30,8 +35,10 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.loitu.yourrefri.ui.components.areSystemAnimatorsEnabled
 import com.loitu.yourrefri.ui.theme.AppIcons
 import com.loitu.yourrefri.ui.theme.AppTheme
+import com.loitu.yourrefri.ui.theme.CHIP_COLOR_TRANSITION_MS
 
 @Composable
 internal fun SectionTitle(text: String, icon: ImageVector? = null) {
@@ -111,8 +118,20 @@ internal fun ValueChip(text: String, description: String, onClick: () -> Unit, d
 @Composable
 internal fun SelectChip(text: String, selected: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
     val colors = AppTheme.colors
-    Box(modifier.heightIn(min = 48.dp).clip(RoundedCornerShape(20.dp)).background(if (selected) colors.primary else colors.surfaceSoft).selectable(selected = selected, role = Role.RadioButton, onClick = onClick).padding(horizontal = 16.dp), contentAlignment = Alignment.Center) {
-        Text(text, textAlign = TextAlign.Center, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = if (selected) colors.onPrimary else colors.text)
+    val animatorsEnabled = areSystemAnimatorsEnabled()
+    val colorSpec = if (animatorsEnabled) tween<Color>(CHIP_COLOR_TRANSITION_MS) else snap<Color>()
+    val chipBackground by animateColorAsState(
+        targetValue = if (selected) colors.primary else colors.surfaceSoft,
+        animationSpec = colorSpec,
+        label = "selectChipBackground",
+    )
+    val textColor by animateColorAsState(
+        targetValue = if (selected) colors.onPrimary else colors.text,
+        animationSpec = colorSpec,
+        label = "selectChipText",
+    )
+    Box(modifier.heightIn(min = 48.dp).clip(RoundedCornerShape(20.dp)).background(chipBackground).selectable(selected = selected, role = Role.RadioButton, onClick = onClick).padding(horizontal = 16.dp), contentAlignment = Alignment.Center) {
+        Text(text, textAlign = TextAlign.Center, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = textColor)
     }
 }
 

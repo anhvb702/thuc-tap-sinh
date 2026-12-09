@@ -1,6 +1,7 @@
 package com.loitu.yourrefri.feature.pantry.ui
 
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.expandVertically
@@ -54,6 +55,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -63,6 +65,7 @@ import com.loitu.yourrefri.feature.pantry.logic.PantryGridAction
 import com.loitu.yourrefri.ui.components.areSystemAnimatorsEnabled
 import com.loitu.yourrefri.ui.theme.AppIcons
 import com.loitu.yourrefri.ui.theme.AppTheme
+import com.loitu.yourrefri.ui.theme.CHIP_COLOR_TRANSITION_MS
 
 @Composable
 internal fun PantryGridHeader(
@@ -154,6 +157,8 @@ internal fun PantryTabFilterStrip(
     onSelect: (PantryTabFilter) -> Unit,
 ) {
     val colors = AppTheme.colors
+    val animatorsEnabled = areSystemAnimatorsEnabled()
+    val colorSpec = if (animatorsEnabled) tween<Color>(CHIP_COLOR_TRANSITION_MS) else snap<Color>()
     Row(
         modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -162,17 +167,29 @@ internal fun PantryTabFilterStrip(
             val isSelected = tab == selected
             val isUseSoon = tab == PantryTabFilter.USE_SOON
             val accent = if (isUseSoon) colors.cta else colors.primary
-            val container = if (isSelected) accent else colors.surface
-            val textColor = when {
-                isSelected && isUseSoon -> colors.onCta
-                isSelected -> colors.onPrimary
-                else -> colors.text
-            }
-            val borderColor = when {
-                isSelected -> accent
-                isUseSoon && useSoonCount > 0 -> colors.cta.copy(alpha = 0.5f)
-                else -> colors.line
-            }
+            val container by animateColorAsState(
+                targetValue = if (isSelected) accent else colors.surface,
+                animationSpec = colorSpec,
+                label = "pantryTabContainer",
+            )
+            val textColor by animateColorAsState(
+                targetValue = when {
+                    isSelected && isUseSoon -> colors.onCta
+                    isSelected -> colors.onPrimary
+                    else -> colors.text
+                },
+                animationSpec = colorSpec,
+                label = "pantryTabText",
+            )
+            val borderColor by animateColorAsState(
+                targetValue = when {
+                    isSelected -> accent
+                    isUseSoon && useSoonCount > 0 -> colors.cta.copy(alpha = 0.5f)
+                    else -> colors.line
+                },
+                animationSpec = colorSpec,
+                label = "pantryTabBorder",
+            )
             val shape = RoundedCornerShape(50)
             Box(
                 modifier = Modifier

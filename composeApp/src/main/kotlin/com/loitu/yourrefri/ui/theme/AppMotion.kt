@@ -5,10 +5,14 @@ import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.FiniteAnimationSpec
+import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.keyframes
+import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
@@ -24,9 +28,11 @@ import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Box
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.composed
@@ -43,6 +49,9 @@ internal const val SCREEN_SLIDE_DIVISOR = 14
 internal const val DIALOG_ENTER_MS = 210
 internal const val DIALOG_INITIAL_SCALE = 0.94f
 internal const val BUTTON_PRESS_SCALE = 0.96f
+internal const val TIMER_PULSE_MAX_SCALE = 1.035f
+internal const val QUEUE_PILL_PULSE_MAX_SCALE = 1.03f
+internal const val CHIP_COLOR_TRANSITION_MS = 180
 
 internal val HANDS_FREE_DEEP_SAGE = Color(0xFF162319)
 internal val handsFreeCookColors = DarkAppColors.run {
@@ -165,6 +174,23 @@ internal fun dialogEnterScaleTarget(entered: Boolean, animatorsEnabled: Boolean)
 /** Đích scale khi nhấn nút: 0.96 lúc đang nhấn, về 1 khi thả; tắt hiệu ứng thì luôn 1. */
 internal fun buttonPressScaleTarget(pressed: Boolean, animatorsEnabled: Boolean): Float =
     if (pressed && animatorsEnabled) BUTTON_PRESS_SCALE else 1f
+
+/** Đồng hồ nấu nhịp thở khi sắp hết hoặc đã hết giờ, và chỉ khi bật hiệu ứng. */
+internal fun shouldPulseCookTimer(isLowOrDone: Boolean, animatorsEnabled: Boolean): Boolean =
+    isLowOrDone && animatorsEnabled
+
+/** Nhịp thở 1 → [maxScale] lặp đảo chiều; khi [active] = false đứng ở 1f và không chạy animation. */
+@Composable
+internal fun rememberBreathingScale(active: Boolean, maxScale: Float, durationMs: Int): State<Float> {
+    if (!active) return rememberUpdatedState(1f)
+    val transition = rememberInfiniteTransition(label = "breathing")
+    return transition.animateFloat(
+        initialValue = 1f,
+        targetValue = maxScale,
+        animationSpec = infiniteRepeatable(tween<Float>(durationMs, easing = FastOutSlowInEasing), RepeatMode.Reverse),
+        label = "breathingScale",
+    )
+}
 
 /** Bọc nội dung cửa sổ: scale 0.94→1 (spring), alpha 0→1 và trượt 14dp→0 trong [DIALOG_ENTER_MS]. */
 @Composable
