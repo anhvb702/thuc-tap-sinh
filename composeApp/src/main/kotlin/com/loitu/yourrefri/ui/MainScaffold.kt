@@ -38,7 +38,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.ui.unit.Dp
-import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -136,6 +135,10 @@ import com.loitu.yourrefri.ui.components.stockedToFridgeSnackbarMessage
 import com.loitu.yourrefri.ui.components.tabContentDurationMs
 import com.loitu.yourrefri.ui.theme.AppIcons
 import com.loitu.yourrefri.ui.theme.AppTheme
+import com.loitu.yourrefri.ui.theme.AppColors
+import com.loitu.yourrefri.ui.theme.LocalAppColors
+import com.loitu.yourrefri.ui.theme.bottomBarTranslucentAlpha
+import com.loitu.yourrefri.ui.theme.standardScreenContentTransform
 import com.loitu.yourrefri.reminder.ReminderPopupBoxDialog
 import com.loitu.yourrefri.reminder.buildReminderPopupData
 import androidx.compose.foundation.background
@@ -186,6 +189,25 @@ internal fun tabStateKey(tab: NavTab): String = when (tab) {
     NavTab.PANTRY -> "tab-pantry"
     NavTab.RECIPES -> "tab-recipes"
     NavTab.SETTINGS -> "tab-settings"
+}
+
+private data class MainScreen(
+    val tab: NavTab,
+    val detail: Recipe? = null,
+    val cooking: Recipe? = null,
+    val done: CookDone? = null,
+    val history: Boolean = false,
+    val recipeMode: RecipeScreenMode = RecipeScreenMode.DAILY,
+) {
+    val overlayDepth: Int
+        get() = when {
+            done != null -> 4
+            cooking != null -> 3
+            detail != null || history -> 2
+            else -> 0
+        }
+
+    val depth: Int get() = maxOf(overlayDepth, if (recipeMode == RecipeScreenMode.WEEKLY) 1 else 0)
 }
 
 internal fun shouldComputeGlobalOverlays(showWeeklyOverlay: Boolean, showShoppingOverlay: Boolean): Boolean =
@@ -445,6 +467,17 @@ fun MainScaffold(
         hasFullScreen = navState.fullScreenRoute != null,
         hasOpenedRecipe = openedRecipeId != null && navState.tab == NavTab.RECIPES,
     )
+    val mainScreen = when {
+        cookDone != null -> MainScreen(navState.tab, done = cookDone)
+        handsFreeRecipe != null -> MainScreen(navState.tab, cooking = handsFreeRecipe)
+        showHistory && navState.tab == NavTab.HOME -> MainScreen(NavTab.HOME, history = true)
+        navState.tab == NavTab.RECIPES -> MainScreen(
+            NavTab.RECIPES,
+            detail = findRecipeById(openedRecipeId, visibleRecipes, availableRecipes),
+            recipeMode = requestedRecipeMode,
+        )
+        else -> MainScreen(navState.tab)
+    }
     // Thanh tab nổi phủ lên nội dung; chừa đệm đáy để chữ cuối danh sách và các nút nổi nằm phía trên thanh.
     val navBarBottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
     val floatingBarInset = floatingContentBottomInset(showBottomBar, navBarBottom)
@@ -477,7 +510,25 @@ fun MainScaffold(
         val animatorsEnabled = areSystemAnimatorsEnabled()
         Box(Modifier.fillMaxSize().statusBarsPadding().padding(innerPadding)) {
         Box(modifier = Modifier.fillMaxSize()) {
-            val doneNow = cookDone
+            AnimatedContent(
+                targetState = mainScreen,
+                contentKey = { if (it.overlayDepth == 0) it.tab else it.overlayDepth to it.history },
+                modifier = Modifier.fillMaxSize().clipToBounds(),
+                transitionSpec = {
+                    if (initialState.depth == 0 && targetState.depth == 0) {
+                        val duration = tabContentDurationMs(animatorsEnabled)
+                        (fadeIn(tween(duration)) togetherWith fadeOut(tween(duration))).using(null)
+                    } else {
+                        standardScreenContentTransform(
+                            isForward = targetState.depth >= initialState.depth,
+                            animatorsEnabled = animatorsEnabled,
+                        ).using(null)
+                    }
+                },
+                label = "mainScreenTransition",
+            ) { screen ->
+            val doneNow = screen.done
+            val handsFreeRecipe = screen.cooking
             if (doneNow != null) {
                 CookDoneScreen(
                     done = doneNow,
@@ -516,7 +567,7 @@ fun MainScaffold(
                         cookingQueue = CookingQueueReducer.setTimerEnd(cookingQueue, handsFreeRecipe.id, endMs)
                     },
                 )
-            } else if (showHistory && navState.tab == NavTab.HOME) {
+            } else if (screen.history) {
                 com.loitu.yourrefri.feature.cooklog.ui.CookHistoryScreen(
                     state = cookHistoryState,
                     recipes = availableRecipes,
@@ -532,15 +583,7 @@ fun MainScaffold(
                     onBack = { showHistory = false },
                 )
             } else {
-                val duration = tabContentDurationMs(animatorsEnabled)
-                AnimatedContent(
-                    targetState = navState.tab,
-                    modifier = Modifier.clipToBounds(),
-                    transitionSpec = {
-                        (fadeIn(tween(duration)) togetherWith fadeOut(tween(duration))).using(null)
-                    },
-                    label = "mainTabTransition",
-                ) { tab ->
+                val tab = screen.tab
                     when (tab) {
                         NavTab.HOME -> tabStateHolder.SaveableStateProvider(tabStateKey(tab)) {
                             HomeScreen(
@@ -591,15 +634,7 @@ fun MainScaffold(
                             )
                         }
                         NavTab.RECIPES -> {
-                            val lastOpenedRecipeId = remember { mutableStateOf(openedRecipeId) }
-                            val isCurrentTab = navState.tab == tab
-                            val displayedRecipeId = if (isCurrentTab) openedRecipeId else lastOpenedRecipeId.value
-                            // Giữ màn chi tiết trong lúc tab Món ăn mờ dần.
-                            SideEffect {
-                                if (isCurrentTab) lastOpenedRecipeId.value = displayedRecipeId
-                            }
-                            // Nút "Nấu ngẫu nhiên" bỏ qua chế độ ăn nên món mở ra có thể không nằm trong danh sách đã lọc.
-                            val opened = findRecipeById(displayedRecipeId, visibleRecipes, availableRecipes)
+                            val opened = screen.detail
                             if (opened != null) {
                                 RecipeDetailScreen(
                                     recipe = opened,
@@ -638,7 +673,7 @@ fun MainScaffold(
                                         onOpenHandsFree = { handsFreeRecipeId = it },
                                         dietRestriction = dietRestriction,
                                         initialRecipeId = requestedRecipeId,
-                                        initialMode = requestedRecipeMode,
+                                        initialMode = screen.recipeMode,
                                         onWeeklyAction = onWeeklyMealPlanAction,
                                         weeklyGoal = weeklyMealPlanState.goal,
                                         weeklyPreferences = weeklyMealPlanState.preferences,
@@ -882,7 +917,19 @@ fun MainScaffold(
                     },
                 )
             }
-            if (navState.fullScreenRoute == AppRoute.WeeklyPlan && globalWeeklyPlan != null) Column(
+            AnimatedContent(
+                targetState = Triple(navState.fullScreenRoute, globalWeeklyPlan, globalShopping),
+                contentKey = { it.first },
+                modifier = Modifier.fillMaxSize().clipToBounds(),
+                transitionSpec = {
+                    standardScreenContentTransform(
+                        isForward = targetState.first != null,
+                        animatorsEnabled = animatorsEnabled,
+                    ).using(null)
+                },
+                label = "fullScreenOverlayTransition",
+            ) { (route, plan, shopping) ->
+            if (route == AppRoute.WeeklyPlan && plan != null) Column(
                 Modifier.fillMaxSize().background(AppTheme.colors.background)
             ) {
                 Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -893,7 +940,7 @@ fun MainScaffold(
                 }
                 Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 8.dp)) {
                 WeeklyMealPlanSection(
-                    plan = globalWeeklyPlan,
+                    plan = plan,
                     goal = weeklyMealPlanState.goal,
                     preferences = weeklyMealPlanState.preferences,
                     onGoal = { onWeeklyMealPlanAction(WeeklyMealPlanAction.SetGoal(it)) },
@@ -911,7 +958,7 @@ fun MainScaffold(
                 )
                 }
             }
-            if (navState.fullScreenRoute == AppRoute.Shopping && globalShopping != null) Column(
+            if (route == AppRoute.Shopping && shopping != null) Column(
                 Modifier.fillMaxSize().background(AppTheme.colors.background)
             ) {
                 Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -922,7 +969,7 @@ fun MainScaffold(
                 }
                 Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 8.dp)) {
                 WeeklyShoppingSection(
-                    shopping = globalShopping,
+                    shopping = shopping,
                     uncheckedIds = weeklyMealPlanState.uncheckedIds,
                     onToggleChecked = { id, checked -> onWeeklyMealPlanAction(WeeklyMealPlanAction.ToggleIngredient(id, checked)) },
                     servings = weeklyMealPlanState.servings,
@@ -932,11 +979,12 @@ fun MainScaffold(
                 )
                 }
             }
-            if (navState.fullScreenRoute == AppRoute.PantryAdd) com.loitu.yourrefri.feature.pantry.ui.PantryAddFullScreen(
+            if (route == AppRoute.PantryAdd) com.loitu.yourrefri.feature.pantry.ui.PantryAddFullScreen(
                 state = state,
                 onAction = onAction,
                 onClose = { navState = AppNavReducer.closeFullScreen(navState) },
             )
+            }
             val globalPick = globalRandomPick
             if (showGlobalRandomWheel && globalPick != null && availableRecipes.any { it.id == globalPick.recipe.id }) RandomWheelDialog(
                 pool = cookableRecipes(availableRecipes, state), pick = globalPick,
@@ -946,19 +994,23 @@ fun MainScaffold(
             )
         }
         if (showBottomBar) {
+            val colors = AppTheme.colors
+            val barColors = remember(colors) { translucentTabBarColors(colors) }
             navState.tab.let { currentTab ->
-                CircleTabBar(
-                    currentTab,
-                    onSelectTab = { tab ->
-                        if (tab != currentTab) requestedRecipeId = null
-                        if (tab == NavTab.RECIPES) requestedRecipeMode = RecipeScreenMode.DAILY
-                        cookDone = null
-                        showHistory = false
-                        openedRecipeId = null
-                        selectTab(tab)
-                    },
-                    modifier = Modifier.align(Alignment.BottomCenter),
-                )
+                CompositionLocalProvider(LocalAppColors provides barColors) {
+                    CircleTabBar(
+                        currentTab,
+                        onSelectTab = { tab ->
+                            if (tab != currentTab) requestedRecipeId = null
+                            if (tab == NavTab.RECIPES) requestedRecipeMode = RecipeScreenMode.DAILY
+                            cookDone = null
+                            showHistory = false
+                            openedRecipeId = null
+                            selectTab(tab)
+                        },
+                        modifier = Modifier.align(Alignment.BottomCenter),
+                    )
+                }
             }
         }
         // Nằm sau thanh tab (z-order cao nhất) để hạt bay đáp thẳng vào tab Tủ lạnh.
@@ -981,6 +1033,43 @@ fun MainScaffold(
         }, text = { Text(RandomRecipeCopy.noCookable, color = AppTheme.colors.muted) }, confirmButton = {},
     )
 }
+
+// Scope the alpha to the Canvas fill drawn by CircleTabBar.
+private fun translucentTabBarColors(colors: AppColors): AppColors = AppColors(
+    isDark = colors.isDark,
+    background = colors.background,
+    surface = colors.surface,
+    surfaceSoft = colors.surfaceSoft,
+    primarySoft = colors.primarySoft,
+    primary = colors.primary,
+    onPrimary = colors.onPrimary,
+    brand = colors.brand,
+    text = colors.text,
+    muted = colors.muted,
+    accentText = colors.accentText,
+    line = colors.line,
+    warn = colors.warn,
+    warnSoft = colors.warnSoft,
+    warnText = colors.warnText,
+    beigeSoft = colors.beigeSoft,
+    beigeText = colors.beigeText,
+    snackbar = colors.snackbar,
+    onSnackbar = colors.onSnackbar,
+    snackbarAction = colors.snackbarAction,
+    cta = colors.cta,
+    onCta = colors.onCta,
+    ctaSoft = colors.ctaSoft,
+    ctaText = colors.ctaText,
+    primaryEdge = colors.primaryEdge,
+    ctaEdge = colors.ctaEdge,
+    badgeRed = colors.badgeRed,
+    navContainer = colors.navContainer.copy(alpha = bottomBarTranslucentAlpha(colors.isDark)),
+    navUnselected = colors.navUnselected,
+    notifyHeroStart = colors.notifyHeroStart,
+    notifyHeroEnd = colors.notifyHeroEnd,
+    notifyHeroOn = colors.notifyHeroOn,
+    notifyHeroBadgeBg = colors.notifyHeroBadgeBg,
+)
 
 internal fun shouldShowMainBottomBar(
     hasHandsFree: Boolean,
