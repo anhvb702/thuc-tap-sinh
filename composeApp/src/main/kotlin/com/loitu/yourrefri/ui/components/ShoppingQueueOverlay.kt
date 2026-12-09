@@ -1,5 +1,6 @@
 package com.loitu.yourrefri.ui.components
 
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.Spring
@@ -67,6 +68,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.util.lerp
 import com.loitu.yourrefri.ui.theme.AppIcons
 import com.loitu.yourrefri.ui.theme.AppTheme
+import com.loitu.yourrefri.ui.theme.CHIP_COLOR_TRANSITION_MS
 import com.loitu.yourrefri.ui.theme.Terracotta
 
 internal fun shoppingQueueRemainingIds(missingIds: List<String>, uncheckedIds: Set<String>): List<String> =
@@ -394,8 +396,13 @@ fun ShoppingQueueFloatingBox(
                     }
                 }
                 val progress = if (buyItems.isEmpty()) 0f else selected.toFloat() / buyItems.size
+                val animatedProgress by animateFloatAsState(
+                    targetValue = progress,
+                    animationSpec = if (animatorsEnabled) tween(240) else snap(),
+                    label = "shopping queue progress",
+                )
                 Box(Modifier.fillMaxWidth().height(4.dp).background(colors.line)) {
-                    Box(Modifier.fillMaxWidth(progress).height(4.dp).background(colors.primary, RoundedCornerShape(2.dp)))
+                    Box(Modifier.fillMaxWidth(animatedProgress).height(4.dp).background(colors.primary, RoundedCornerShape(2.dp)))
                 }
                 // Hàng phụ dưới thanh tiến độ: ở cỡ chữ 135% header vẫn thoáng, không đè nhau.
                 Row(
@@ -429,10 +436,20 @@ fun ShoppingQueueFloatingBox(
                             },
                             label = "shopping queue check",
                         )
+                        val rowBackground by animateColorAsState(
+                            targetValue = if (isBought) colors.primarySoft.copy(alpha = 0.45f) else colors.primarySoft.copy(alpha = 0f),
+                            animationSpec = if (animatorsEnabled) tween(CHIP_COLOR_TRANSITION_MS) else snap(),
+                            label = "shopping queue row",
+                        )
+                        val textAlpha by animateFloatAsState(
+                            targetValue = if (isBought) 0.6f else 1f,
+                            animationSpec = if (animatorsEnabled) tween(CHIP_COLOR_TRANSITION_MS) else snap(),
+                            label = "shopping queue text alpha",
+                        )
                         Row(
                             Modifier.fillMaxWidth().heightIn(min = 48.dp)
                                 .clip(RoundedCornerShape(14.dp))
-                                .background(if (isBought) colors.primarySoft.copy(alpha = 0.45f) else Color.Transparent)
+                                .background(rowBackground)
                                 .clickable {
                                     if (!isBought) haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                                     onToggleBought(id)
@@ -448,7 +465,7 @@ fun ShoppingQueueFloatingBox(
                                 color = colors.text,
                                 fontWeight = FontWeight.Medium,
                                 textDecoration = if (isBought) TextDecoration.LineThrough else null,
-                                modifier = Modifier.weight(1f).alpha(if (isBought) 0.6f else 1f),
+                                modifier = Modifier.weight(1f).alpha(textAlpha),
                             )
                             QueueMeasureChip(formatQueueMeasures(item.totalMeasures))
                         }

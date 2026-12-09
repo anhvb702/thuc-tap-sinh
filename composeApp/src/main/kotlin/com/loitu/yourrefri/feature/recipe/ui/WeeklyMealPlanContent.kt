@@ -1,5 +1,15 @@
 package com.loitu.yourrefri.feature.recipe.ui
 
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.snap
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -32,6 +42,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -39,6 +50,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -61,6 +73,7 @@ import com.loitu.yourrefri.feature.recipe.logic.shoppingIdsToStock
 import com.loitu.yourrefri.feature.recipe.logic.weeklyDishSwapKey
 import com.loitu.yourrefri.ui.components.FoodThumb
 import com.loitu.yourrefri.ui.components.RecipeThumb
+import com.loitu.yourrefri.ui.components.areSystemAnimatorsEnabled
 import com.loitu.yourrefri.ui.theme.AppIcons
 import com.loitu.yourrefri.ui.theme.AppTheme
 
@@ -190,48 +203,76 @@ private fun CompactDishRow(
     onRequestCook: (Recipe) -> Unit,
     onSwapDish: (WeeklyDishSlot) -> Unit,
 ) {
-    val title = compactDishTitles(dish.title, null).firstOrNull() ?: return
-    val measuresText = remember(dish, servings, ingredientNames) {
-        dishMeasuresSummaryVi(dish, servings, ingredientNames)
-    }
+    compactDishTitles(dish.title, null).firstOrNull() ?: return
     val colors = AppTheme.colors
+    val animatorsEnabled = areSystemAnimatorsEnabled()
+    var shuffleClicks by remember { mutableIntStateOf(0) }
+    val shuffleRotation by animateFloatAsState(
+        targetValue = shuffleClicks * 180f,
+        animationSpec = if (animatorsEnabled) tween(240) else snap(),
+        label = "dishShuffleRotation",
+    )
     Row(
         modifier = Modifier.fillMaxWidth(),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Row(
-            modifier = Modifier.weight(1f).heightIn(min = 48.dp)
-                .clickable(role = Role.Button) { onRequestCook(dish) },
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            RecipeThumb(recipeId = dish.id, size = 40.dp)
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Text(
-                    text = title,
-                    style = MaterialTheme.typography.bodyMedium,
-                    fontWeight = FontWeight.Medium,
-                    color = colors.text,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
-                )
-                if (measuresText.isNotEmpty()) {
+        // Đối tượng món (không chỉ id) làm targetState để phần đang thoát vẫn hiện tên món cũ.
+        AnimatedContent(
+            targetState = dish,
+            modifier = Modifier.weight(1f),
+            transitionSpec = {
+                if (animatorsEnabled) {
+                    (fadeIn(tween(180)) + slideInVertically(tween(180)) { it / 4 }) togetherWith fadeOut(tween(120))
+                } else {
+                    EnterTransition.None togetherWith ExitTransition.None
+                }
+            },
+            label = "dishSwap",
+        ) { current ->
+            val currentTitle = compactDishTitles(current.title, null).firstOrNull().orEmpty()
+            val measuresText = remember(current, servings, ingredientNames) {
+                dishMeasuresSummaryVi(current, servings, ingredientNames)
+            }
+            Row(
+                modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
+                    .clickable(role = Role.Button) { onRequestCook(current) },
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                RecipeThumb(recipeId = current.id, size = 40.dp)
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                     Text(
-                        text = measuresText,
-                        style = MaterialTheme.typography.labelSmall,
-                        color = colors.muted,
+                        text = currentTitle,
+                        style = MaterialTheme.typography.bodyMedium,
+                        fontWeight = FontWeight.Medium,
+                        color = colors.text,
                         maxLines = 2,
                         overflow = TextOverflow.Ellipsis,
                     )
+                    if (measuresText.isNotEmpty()) {
+                        Text(
+                            text = measuresText,
+                            style = MaterialTheme.typography.labelSmall,
+                            color = colors.muted,
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
                 }
             }
         }
-        IconButton(onClick = { onSwapDish(slot) }, modifier = Modifier.size(48.dp)) {
+        IconButton(
+            onClick = {
+                shuffleClicks++
+                onSwapDish(slot)
+            },
+            modifier = Modifier.size(48.dp),
+        ) {
             Icon(
                 AppIcons.Shuffle,
                 contentDescription = "Đổi ${dish.title}",
                 tint = colors.accentText,
-                modifier = Modifier.size(18.dp),
+                modifier = Modifier.size(18.dp).graphicsLayer { rotationZ = shuffleRotation },
             )
         }
     }

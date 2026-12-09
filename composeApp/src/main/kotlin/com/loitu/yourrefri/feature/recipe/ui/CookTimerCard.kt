@@ -1,6 +1,15 @@
 package com.loitu.yourrefri.feature.recipe.ui
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.expandHorizontally
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkHorizontally
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
@@ -39,6 +48,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
@@ -60,6 +70,9 @@ import androidx.compose.ui.unit.sp
 import com.loitu.yourrefri.ui.components.areSystemAnimatorsEnabled
 import com.loitu.yourrefri.ui.theme.AppIcons
 import com.loitu.yourrefri.ui.theme.AppTheme
+import com.loitu.yourrefri.ui.theme.TIMER_PULSE_MAX_SCALE
+import com.loitu.yourrefri.ui.theme.rememberBreathingScale
+import com.loitu.yourrefri.ui.theme.shouldPulseCookTimer
 import kotlinx.coroutines.delay
 import kotlin.time.Clock
 import kotlin.math.PI
@@ -84,6 +97,7 @@ internal fun CookTimerCard(
     onTimerEndEpochChanged: (Long?) -> Unit = {},
 ) {
     val colors = AppTheme.colors
+    val animatorsEnabled = areSystemAnimatorsEnabled()
     var timer by remember(stepKey, totalSeconds) {
         val startRemaining = (initialRemainingSeconds ?: totalSeconds).coerceIn(0, totalSeconds)
         mutableStateOf(
@@ -150,7 +164,19 @@ internal fun CookTimerCard(
                     color = colors.muted,
                     textAlign = TextAlign.Center,
                 )
-                if (canResetCookTimer(timer, totalSeconds)) {
+                AnimatedVisibility(
+                    visible = canResetCookTimer(timer, totalSeconds),
+                    enter = if (animatorsEnabled) {
+                        fadeIn(tween(180)) + expandHorizontally(tween(180))
+                    } else {
+                        EnterTransition.None
+                    },
+                    exit = if (animatorsEnabled) {
+                        fadeOut(tween(140)) + shrinkHorizontally(tween(140))
+                    } else {
+                        ExitTransition.None
+                    },
+                ) {
                     TextButton(
                         onClick = {
                             timer = resetCookTimerToFull(totalSeconds)
@@ -190,24 +216,38 @@ private fun CookTimerDial(
     val timeLabel = timerLabel(timer.remaining)
     val statusLabel = cookTimerStatusLabel(timer, totalSeconds)
     val lowOrDone = phase == CookTimerPhase.RUNNING_LOW || phase == CookTimerPhase.DONE
-    val dialColor = when {
-        lowOrDone -> colors.ctaSoft
-        phase == CookTimerPhase.RUNNING -> colors.primarySoft
-        else -> colors.surfaceSoft
-    }
+    val animatorsEnabled = areSystemAnimatorsEnabled()
+    val colorSpec = if (animatorsEnabled) tween<Color>(240) else snap<Color>()
+    val dialColor by animateColorAsState(
+        targetValue = when {
+            lowOrDone -> colors.ctaSoft
+            phase == CookTimerPhase.RUNNING -> colors.primarySoft
+            else -> colors.surfaceSoft
+        },
+        animationSpec = colorSpec,
+        label = "cookTimerDial",
+    )
     val statusColor = when {
         lowOrDone -> colors.ctaText
         phase == CookTimerPhase.RUNNING -> colors.accentText
         else -> colors.muted
     }
-    val progressColor = if (lowOrDone) colors.cta else colors.primary
+    val progressColor by animateColorAsState(
+        targetValue = if (lowOrDone) colors.cta else colors.primary,
+        animationSpec = colorSpec,
+        label = "cookTimerProgress",
+    )
+    val pulse = rememberBreathingScale(
+        active = shouldPulseCookTimer(lowOrDone, animatorsEnabled),
+        maxScale = TIMER_PULSE_MAX_SCALE,
+        durationMs = 750,
+    )
     val icon = when (phase) {
         CookTimerPhase.RUNNING, CookTimerPhase.RUNNING_LOW -> AppIcons.Pause
         CookTimerPhase.DONE -> AppIcons.Reset
         CookTimerPhase.READY, CookTimerPhase.PAUSED -> AppIcons.Play
     }
 
-    val animatorsEnabled = areSystemAnimatorsEnabled()
     val haptic = LocalHapticFeedback.current
     val interactionSource = remember { MutableInteractionSource() }
     val pressed by interactionSource.collectIsPressedAsState()
@@ -227,8 +267,8 @@ private fun CookTimerDial(
         modifier = Modifier
             .size(dialSize)
             .graphicsLayer {
-                scaleX = scale
-                scaleY = scale
+                scaleX = scale * pulse.value
+                scaleY = scale * pulse.value
             }
             .clip(CircleShape)
             .clickable(

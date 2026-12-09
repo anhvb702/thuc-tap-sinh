@@ -1,7 +1,13 @@
 package com.loitu.yourrefri.feature.recipe.ui.components
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.MutableTransitionState
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloat
@@ -134,6 +140,8 @@ internal fun RecipeCookbook(
     var favoriteOnly by rememberSaveable { mutableStateOf(false) }
     var durationMask by rememberSaveable { mutableStateOf(ALL_COOKBOOK_DURATIONS.toDurationMask()) }
     var searchVisible by rememberSaveable { mutableStateOf(false) }
+    val searchTransition = remember { MutableTransitionState(searchVisible) }
+    searchTransition.targetState = searchVisible
     var query by rememberSaveable { mutableStateOf("") }
     var showRewardHint by rememberSaveable { mutableStateOf(false) }
     val selectedDurations = remember(durationMask) { durationMask.toCookbookDurations() }
@@ -191,17 +199,26 @@ internal fun RecipeCookbook(
                     }
                 }
             }
-            if (searchVisible) item(span = { GridItemSpan(maxLineSpan) }) {
+            // Giữ item cho tới khi hết animation thoát, rồi mới bỏ khỏi lưới.
+            if (searchVisible || searchTransition.currentState) item(span = { GridItemSpan(maxLineSpan) }) {
                 val focusRequester = remember { FocusRequester() }
-                OutlinedTextField(
-                    value = query,
-                    onValueChange = { query = it },
-                    modifier = Modifier.fillMaxWidth().focusRequester(focusRequester),
-                    label = { Text("Tìm món trong sổ tay") },
-                    singleLine = true,
-                    shape = RoundedCornerShape(16.dp),
-                )
-                LaunchedEffect(Unit) { focusRequester.requestFocus() }
+                AnimatedVisibility(
+                    visibleState = searchTransition,
+                    enter = fadeIn(if (animatorsEnabled) tween(180) else snap()) +
+                        expandVertically(if (animatorsEnabled) tween(180) else snap()),
+                    exit = fadeOut(if (animatorsEnabled) tween(140) else snap()) +
+                        shrinkVertically(if (animatorsEnabled) tween(140) else snap()),
+                ) {
+                    OutlinedTextField(
+                        value = query,
+                        onValueChange = { query = it },
+                        modifier = Modifier.fillMaxWidth().focusRequester(focusRequester),
+                        label = { Text("Tìm món trong sổ tay") },
+                        singleLine = true,
+                        shape = RoundedCornerShape(16.dp),
+                    )
+                    LaunchedEffect(Unit) { focusRequester.requestFocus() }
+                }
             }
             if (reward != null) item(span = { GridItemSpan(maxLineSpan) }) {
                 MysteryRewardBanner(reward, entries.size, onSpin)
