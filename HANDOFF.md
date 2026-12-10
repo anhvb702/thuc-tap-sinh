@@ -33,8 +33,12 @@
 ## Việc đang mở
 
 - **Play Console & YouTube** · Dán `https://yourrefri.pages.dev/` (và `https://yourrefri.pages.dev/privacy-policy`) vào *Store settings → Website / Privacy Policy* và dòng 1–2 mô tả video YouTube.
-- **Kiểm tra trực quan & Phát hành bản mới** · Cài APK debug/release lên emulator hoặc máy thật để duyệt 6 batch UI/Motion rồi chạy quy trình `play-store-release` khi sẵn sàng đẩy bản mới.
+- **Kiểm tra trực quan & Phát hành bản mới** · Cài APK debug/release lên emulator hoặc máy thật để duyệt 6 batch UI/Motion rồi chạy quy trình phát hành khi sẵn sàng.
 - **DOC-07** · Đồng bộ [SPEC.md](SPEC.md) với các hành vi mới (công thức chi tiết, vòng quay món ngẫu nhiên chỉ quay món đủ nguyên liệu, motion tokens).
+- **GitHub Worker cào report & tự tạo Issue** · Xây dựng worker định kỳ thu thập báo cáo lỗi (Crashlytics / Play Console / phản hồi người dùng) và tự mở GitHub Issue chuẩn hóa để đưa vào luồng Auto-Fix v2 & Bảng duyệt `#199`.
+- **Bot tự viết bài Marketing** · Tạo bot sinh nội dung truyền thông định kỳ (Facebook / TikTok / YouTube, giữ đúng văn phong YourRefri, gắn link `https://yourrefri.pages.dev/`).
+- **Pipeline đẩy Firebase App Distribution trước khi lên Google Play** · Cấu hình đẩy bản build kiểm thử lên Firebase App Distribution để test thực tế trước khi promote lên Google Play Internal/Production.
+- **Tìm hiểu Dynamic Feature (Android Play Feature Delivery)** · Khảo sát phương án tách tài nguyên/module ít dùng (ảnh món ăn, gói mở rộng) sang Dynamic Feature Module để giảm dung lượng tải ban đầu của `.aab`.
 - **Ghi chú máy cục bộ** · `gradle.properties` có chỉnh sửa cục bộ (tuyệt đối không stage/commit).
 
 ## Xác minh nhanh và tra lịch sử
