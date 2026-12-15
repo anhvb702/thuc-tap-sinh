@@ -115,25 +115,39 @@ function runRoleCli(role, promptText) {
   const fullPrompt = `${systemPrefix}\n\nYêu cầu:\n${promptText}`;
 
   if (customCmd) {
-    const res = spawnSync(customCmd, [fullPrompt], {
+    const res = spawnSync(customCmd, {
       shell: true,
+      input: fullPrompt,
       encoding: 'utf8',
-      timeout: 90_000,
+      timeout: 120_000,
     });
     const out = (res.stdout || res.stderr || '').trim();
     return `${tag}\n${out.slice(0, 3200) || '(Không có phản hồi từ CLI)'}`;
   }
 
-  // Fallback: try `claude -p` (read-only) if installed on home machine
-  const res = spawnSync('claude', ['-p', fullPrompt, '--allowedTools', 'Read,Grep,Glob'], {
-    shell: process.platform === 'win32',
+  // Primary: Claude CLI (read-only) with prompt piped via stdin (avoids Windows cmd.exe quoting issues)
+  const claudeRes = spawnSync('claude', ['-p', '--allowedTools', 'Read,Grep,Glob'], {
+    shell: false,
+    input: fullPrompt,
     encoding: 'utf8',
-    timeout: 90_000,
+    timeout: 120_000,
   });
-  if (res.status === 0 && res.stdout && res.stdout.trim()) {
-    return `${tag}\n${res.stdout.trim().slice(0, 3200)}`;
+  if (claudeRes.status === 0 && claudeRes.stdout && claudeRes.stdout.trim()) {
+    return `${tag}\n${claudeRes.stdout.trim().slice(0, 3200)}`;
   }
-  return `${tag} Chưa cấu hình CLI trả lời tự động (đặt biến môi trường ADVISOR_CMD / EXPERT_CMD hoặc cài Claude CLI trên máy nhà).`;
+
+  // Fallback: Codex CLI (read-only) with prompt piped via stdin
+  const codexRes = spawnSync('codex', ['exec', '-s', 'read-only', '-'], {
+    shell: false,
+    input: fullPrompt,
+    encoding: 'utf8',
+    timeout: 120_000,
+  });
+  if (codexRes.status === 0 && codexRes.stdout && codexRes.stdout.trim()) {
+    return `${tag}\n${codexRes.stdout.trim().slice(0, 3200)}`;
+  }
+
+  return `${tag} Không gọi được Claude/Codex CLI (status=${claudeRes.status ?? 'err'}/${codexRes.status ?? 'err'}).`;
 }
 
 async function tgApi(token, method, payload) {
