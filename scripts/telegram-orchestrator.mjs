@@ -37,6 +37,33 @@ export function parseCommand(text) {
   };
 }
 
+export function detectConversationalIntent(text, replyToText = '') {
+  const trimmed = String(text || '').trim();
+  if (!trimmed || trimmed.startsWith('/')) return null;
+
+  const prefixMatch = trimmed.match(/^(?:@?(advisor|expert|both|discuss))[\s,:;-]+([\s\S]+)$/i);
+  if (prefixMatch) {
+    const rawRole = prefixMatch[1].toLowerCase();
+    const role = rawRole === 'both' || rawRole === 'discuss' ? 'both' : rawRole;
+    return { role, prompt: prefixMatch[2].trim() };
+  }
+
+  const replied = String(replyToText || '').trim();
+  if (replied.startsWith('[Advisor]')) {
+    return { role: 'advisor', prompt: trimmed };
+  }
+  if (replied.startsWith('[Expert]')) {
+    return { role: 'expert', prompt: trimmed };
+  }
+  return null;
+}
+
+export function formatConversationContext(history, maxTurns = 8) {
+  if (!Array.isArray(history) || history.length === 0) return '';
+  const recent = history.slice(-maxTurns);
+  return recent.map((h) => `${h.speaker}: ${h.text}`).join('\n\n');
+}
+
 export function parseCallbackData(data) {
   const raw = String(data || '').trim();
   const match = raw.match(/^(approve|changes|advisor|expert):(\d+)$/);
@@ -105,14 +132,17 @@ function getPrSummary(repo, prNumber) {
   return JSON.parse(ghExec(args));
 }
 
-function runRoleCli(role, promptText) {
+function runRoleCli(role, promptText, history = []) {
   const customCmd = role === 'advisor' ? process.env.ADVISOR_CMD : process.env.EXPERT_CMD;
   const tag = role === 'advisor' ? '[Advisor]' : '[Expert]';
   const systemPrefix =
     role === 'advisor'
-      ? 'Bạn là Advisor của YourRefri. Trả lời ngắn gọn (<= 8 dòng tiếng Việt): nêu rủi ro lớn nhất, trade-off và khuyến nghị GO / HOLD.'
-      : 'Bạn là Expert (Kỹ thuật & Store Compliance) của YourRefri. Trả lời ngắn gọn (<= 8 dòng tiếng Việt): kiểm tra kiến trúc, test, quyền Android/Play Store và đề xuất sửa nếu cần.';
-  const fullPrompt = `${systemPrefix}\n\nYêu cầu:\n${promptText}`;
+      ? 'Bạn là Advisor của YourRefri đang trao đổi trực tiếp với chủ dự án trong nhóm Telegram. Trả lời ngắn gọn (<= 8 dòng tiếng Việt), rõ ràng, có quan điểm về rủi ro, trade-off và khuyến nghị cụ thể.'
+      : 'Bạn là Expert (Kỹ thuật & Store Compliance) của YourRefri đang trao đổi trực tiếp với chủ dự án trong nhóm Telegram. Trả lời ngắn gọn (<= 8 dòng tiếng Việt), tập trung vào kiến trúc, test, bảo mật, Android/Play Store và cách làm gọn nhất.';
+  const ctx = formatConversationContext(history, 8);
+  const fullPrompt = ctx
+    ? `${systemPrefix}\n\nNgữ cảnh hội thoại gần nhất:\n${ctx}\n\nTin nhắn mới nhất:\n${promptText}`
+    : `${systemPrefix}\n\nYêu cầu:\n${promptText}`;
 
   if (customCmd) {
     const res = spawnSync(customCmd, {
@@ -175,7 +205,17 @@ async function sendMessage(token, chatId, text, { threadId, replyMarkup } = {}) 
 }
 
 async function handleUpdate(update, cfg) {
-  const { token, ownerId, allowedChatId, repo, pauseFile } = cfg;
+  const { token, ownerId, allowedChatId, repo, pauseFile, historyMap } = cfg;
+  const getHistory = (chatId, threadId) => {
+    const key = `${chatId}:${threadId || 0}`;
+    if (!historyMap.has(key)) historyMap.set(key, []);
+    return historyMap.get(key);
+  };
+  const pushHistory = (chatId, threadId, speaker, text) => {
+    const list = getHistory(chatId, threadId);
+    list.push({ speaker, text: String(text || '').slice(0, 1200) });
+    if (list.length > 12) list.splice(0, list.length - 12);
+  };
 
   if (update.callback_query) {
     const cb = update.callback_query;
@@ -214,7 +254,10 @@ async function handleUpdate(update, cfg) {
       } else if (parsed.action === 'advisor' || parsed.action === 'expert') {
         const pr = getPrSummary(repo, parsed.prNumber);
         const prompt = `PR #${pr.number}: ${pr.title}\nBranch: ${pr.headRefName} -> ${pr.baseRefName}\nFiles: ${pr.changedFiles} (+${pr.additions}/-${pr.deletions})\nMô tả: ${(pr.body || '').slice(0, 1200)}`;
-        const reply = runRoleCli(parsed.action, prompt);
+        const hist = getHistory(chatId, threadId);
+        pushHistory(chatId, threadId, 'Owner', `Xem xét PR #${pr.number}: ${pr.title}`);
+        const reply = runRoleCli(parsed.action, prompt, hist);
+        pushHistory(chatId, threadId, parsed.action === 'advisor' ? 'Advisor' : 'Expert', reply);
         await sendMessage(token, chatId, reply, { threadId });
       }
     } catch (err) {
@@ -227,10 +270,38 @@ async function handleUpdate(update, cfg) {
   if (!msg || !msg.text) return;
   const chatId = msg.chat?.id;
   const threadId = msg.message_thread_id;
-  const cmd = parseCommand(msg.text);
-  if (!cmd) return;
 
   if (!isAuthorizedUser(msg.from?.id, ownerId) || !isAllowedChat(chatId, allowedChatId)) {
+    return;
+  }
+
+  const cmd = parseCommand(msg.text);
+  if (!cmd) {
+    const intent = detectConversationalIntent(msg.text, msg.reply_to_message?.text || '');
+    if (!intent) return;
+    try {
+      const hist = getHistory(chatId, threadId);
+      pushHistory(chatId, threadId, 'Owner', intent.prompt);
+      if (intent.role === 'both') {
+        const advReply = runRoleCli('advisor', intent.prompt, hist);
+        pushHistory(chatId, threadId, 'Advisor', advReply);
+        await sendMessage(token, chatId, advReply, { threadId });
+
+        const expReply = runRoleCli(
+          'expert',
+          `Chủ dự án hỏi: "${intent.prompt}". Advisor vừa góp ý ở trên — hãy bổ sung hoặc phản biện ngắn gọn từ góc nhìn kỹ thuật & thực thi.`,
+          getHistory(chatId, threadId)
+        );
+        pushHistory(chatId, threadId, 'Expert', expReply);
+        await sendMessage(token, chatId, expReply, { threadId });
+      } else {
+        const reply = runRoleCli(intent.role, intent.prompt, hist);
+        pushHistory(chatId, threadId, intent.role === 'advisor' ? 'Advisor' : 'Expert', reply);
+        await sendMessage(token, chatId, reply, { threadId });
+      }
+    } catch (err) {
+      await sendMessage(token, chatId, `❌ Lỗi trả lời hội thoại: ${err.message}`, { threadId });
+    }
     return;
   }
 
@@ -269,19 +340,42 @@ async function handleUpdate(update, cfg) {
         await sendMessage(token, chatId, `Cách dùng: /${cmd.command} <câu hỏi hoặc số PR>`, { threadId });
         return;
       }
-      const reply = runRoleCli(cmd.command, cmd.args);
+      const hist = getHistory(chatId, threadId);
+      pushHistory(chatId, threadId, 'Owner', cmd.args);
+      const reply = runRoleCli(cmd.command, cmd.args, hist);
+      pushHistory(chatId, threadId, cmd.command === 'advisor' ? 'Advisor' : 'Expert', reply);
       await sendMessage(token, chatId, reply, { threadId });
+    } else if (cmd.command === 'discuss') {
+      if (!cmd.args) {
+        await sendMessage(token, chatId, 'Cách dùng: /discuss <chủ đề để cả Advisor và Expert cùng bàn luận>', { threadId });
+        return;
+      }
+      const hist = getHistory(chatId, threadId);
+      pushHistory(chatId, threadId, 'Owner', cmd.args);
+      const advReply = runRoleCli('advisor', cmd.args, hist);
+      pushHistory(chatId, threadId, 'Advisor', advReply);
+      await sendMessage(token, chatId, advReply, { threadId });
+
+      const expReply = runRoleCli(
+        'expert',
+        `Chủ dự án mở thảo luận: "${cmd.args}". Hãy phản biện hoặc bổ sung góc nhìn kỹ thuật dựa trên ý kiến Advisor vừa nêu.`,
+        getHistory(chatId, threadId)
+      );
+      pushHistory(chatId, threadId, 'Expert', expReply);
+      await sendMessage(token, chatId, expReply, { threadId });
+    } else if (cmd.command === 'clear') {
+      historyMap.delete(`${chatId}:${threadId || 0}`);
+      await sendMessage(token, chatId, '🧹 Đã xóa lịch sử hội thoại của nhóm này — sẵn sàng cho chủ đề mới.', { threadId });
     } else if (cmd.command === 'help' || cmd.command === 'start') {
       await sendMessage(
         token,
         chatId,
         [
           'Lệnh điều khiển YourRefri Orchestrator:',
-          '• /status — Xem trạng thái Auto-Fix & PR',
-          '• /prs — Liệt kê PR đang mở kèm nút Approve / Advisor / Expert',
-          '• /advisor <câu hỏi> — Gọi vai [Advisor] phân tích rủi ro',
-          '• /expert <câu hỏi> — Gọi vai [Expert] rà kỹ thuật & compliance',
-          '• /pause · /resume — Tạm dừng / bật lại Auto-Fix trên máy nhà',
+          '• Bấm Reply vào tin nhắn [Advisor] / [Expert] để chat nối tiếp nhiều lượt',
+          '• /discuss <chủ đề> (hoặc gõ "both: ...") — Cả [Advisor] và [Expert] cùng bàn luận',
+          '• /advisor <câu hỏi> · /expert <câu hỏi> — Hỏi riêng từng vai',
+          '• /prs · /status · /pause · /resume · /clear',
         ].join('\n'),
         { threadId }
       );
@@ -304,6 +398,7 @@ export async function runPollingLoop() {
   }
 
   console.log(`Telegram Orchestrator started (Long Polling) for repo=${repo}, ownerId=***`);
+  const historyMap = new Map();
   let offset = 0;
 
   while (true) {
@@ -315,7 +410,7 @@ export async function runPollingLoop() {
       });
       for (const u of updates) {
         offset = u.update_id + 1;
-        await handleUpdate(u, { token, ownerId, allowedChatId, repo, pauseFile });
+        await handleUpdate(u, { token, ownerId, allowedChatId, repo, pauseFile, historyMap });
       }
     } catch (err) {
       console.error(`Polling error: ${err.message}`);

@@ -7,6 +7,8 @@ import {
   isAuthorizedUser,
   isAllowedChat,
   parseCommand,
+  detectConversationalIntent,
+  formatConversationContext,
   parseCallbackData,
   buildPrKeyboard,
   formatPrListMessage,
@@ -71,4 +73,29 @@ test('togglePauseFile creates and removes kill-switch file in temp sandbox', () 
   } finally {
     fs.rmSync(tmpDir, { recursive: true, force: true });
   }
+});
+
+test('detectConversationalIntent routes direct replies and natural mentions', () => {
+  assert.deepEqual(
+    detectConversationalIntent('tách 2 PR thay vì 5 PR được không?', '[Advisor]\nKhuyến nghị HOLD'),
+    { role: 'advisor', prompt: 'tách 2 PR thay vì 5 PR được không?' }
+  );
+  assert.deepEqual(
+    detectConversationalIntent('phần Cloudflare KV có cần rate limit không?', '[Expert]\nỔn'),
+    { role: 'expert', prompt: 'phần Cloudflare KV có cần rate limit không?' }
+  );
+  assert.deepEqual(
+    detectConversationalIntent('both: nên merge PR 212 luôn hay tách?', ''),
+    { role: 'both', prompt: 'nên merge PR 212 luôn hay tách?' }
+  );
+  assert.equal(detectConversationalIntent('tin nhắn bình thường không gọi bot', ''), null);
+});
+
+test('formatConversationContext keeps latest turns', () => {
+  const ctx = formatConversationContext([
+    { speaker: 'Owner', text: 'Câu 1' },
+    { speaker: 'Advisor', text: 'Đáp 1' },
+  ]);
+  assert.ok(ctx.includes('Owner: Câu 1'));
+  assert.ok(ctx.includes('Advisor: Đáp 1'));
 });
