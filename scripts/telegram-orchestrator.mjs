@@ -41,21 +41,54 @@ export function detectConversationalIntent(text, replyToText = '') {
   const trimmed = String(text || '').trim();
   if (!trimmed || trimmed.startsWith('/')) return null;
 
+  // 1. Explicit role mention (optional)
   const prefixMatch = trimmed.match(/^(?:@?(advisor|expert|both|discuss))[\s,:;-]+([\s\S]+)$/i);
   if (prefixMatch) {
     const rawRole = prefixMatch[1].toLowerCase();
     const role = rawRole === 'both' || rawRole === 'discuss' ? 'both' : rawRole;
-    return { role, prompt: prefixMatch[2].trim() };
+    return { type: 'chat', role, prompt: prefixMatch[2].trim() };
   }
 
+  // 2. Natural Vietnamese action intents (instant, no LLM latency)
+  const lower = trimmed.toLowerCase();
+  if (/(tạm dừng|dừng|pause|tắt)\s*(auto[- ]?fix|bot sửa)/i.test(lower)) {
+    return { type: 'action', action: 'pause' };
+  }
+  if (/(bật lại|tiếp tục|resume|chạy lại)\s*(auto[- ]?fix|bot sửa)/i.test(lower)) {
+    return { type: 'action', action: 'resume' };
+  }
+  if (/(xem|có|liệt kê|danh sách).*(pr|pull request)/i.test(lower) && lower.length < 70) {
+    return { type: 'action', action: 'prs' };
+  }
+  if (/(trạng thái|status|máy nhà|tình hình)/i.test(lower) && lower.length < 55) {
+    return { type: 'action', action: 'status' };
+  }
+  if (/(xóa lịch sử|quên đi|chủ đề mới|reset chat)/i.test(lower) && lower.length < 55) {
+    return { type: 'action', action: 'clear' };
+  }
+
+  // 3. Direct reply to a specific persona keeps talking with that persona
   const replied = String(replyToText || '').trim();
   if (replied.startsWith('[Advisor]')) {
-    return { role: 'advisor', prompt: trimmed };
+    return { type: 'chat', role: 'advisor', prompt: trimmed };
   }
   if (replied.startsWith('[Expert]')) {
-    return { role: 'expert', prompt: trimmed };
+    return { type: 'chat', role: 'expert', prompt: trimmed };
   }
-  return null;
+
+  // 4. Natural auto-routing for any free-form message from the owner
+  if (/(2 đứa|hai đứa|cả hai|cùng bàn|thảo luận|tranh luận|phản biện|so sánh)/i.test(lower)) {
+    return { type: 'chat', role: 'both', prompt: trimmed };
+  }
+  if (/(rủi ro|nên hay không|có nên|trade[- ]?off|quyết định|merge luôn|tách pr|chiến lược|kế hoạch|ưu tiên)/i.test(lower)) {
+    return { type: 'chat', role: 'advisor', prompt: trimmed };
+  }
+  if (/(code|lỗi|bug|test|ci|cd|firebase|play store|google play|app store|worker|secret|quyền|permission|gradle|compliance)/i.test(lower)) {
+    return { type: 'chat', role: 'expert', prompt: trimmed };
+  }
+
+  // Default: Advisor replies naturally like a teammate
+  return { type: 'chat', role: 'advisor', prompt: trimmed };
 }
 
 export function formatConversationContext(history, maxTurns = 8) {
@@ -280,6 +313,43 @@ async function handleUpdate(update, cfg) {
     const intent = detectConversationalIntent(msg.text, msg.reply_to_message?.text || '');
     if (!intent) return;
     try {
+      if (intent.type === 'action') {
+        if (intent.action === 'pause') {
+          togglePauseFile(pauseFile, true);
+          await sendMessage(token, chatId, '⏸️ Đã bật Kill-Switch (.agents/PAUSE_AUTOFIX). Auto-Fix tạm dừng.', { threadId });
+        } else if (intent.action === 'resume') {
+          togglePauseFile(pauseFile, false);
+          await sendMessage(token, chatId, '▶️ Đã tắt Kill-Switch. Auto-Fix sẵn sàng chạy tiếp.', { threadId });
+        } else if (intent.action === 'clear') {
+          historyMap.delete(`${chatId}:${threadId || 0}`);
+          await sendMessage(token, chatId, '🧹 Đã xóa lịch sử hội thoại — bắt đầu chủ đề mới nhé!', { threadId });
+        } else if (intent.action === 'status') {
+          const paused = fs.existsSync(path.resolve(pauseFile));
+          const prs = listOpenPrs(repo);
+          await sendMessage(
+            token,
+            chatId,
+            `[Trạng thái máy nhà]\n• Auto-Fix: ${paused ? '⏸️ ĐANG TẠM DỪNG' : '🟢 ĐANG BẬT'}\n• PR đang mở: ${prs.length}\n• Repo: ${repo}`,
+            { threadId }
+          );
+        } else if (intent.action === 'prs') {
+          const prs = listOpenPrs(repo);
+          if (prs.length === 0) {
+            await sendMessage(token, chatId, formatPrListMessage(prs), { threadId });
+          } else {
+            for (const pr of prs.slice(0, 5)) {
+              await sendMessage(
+                token,
+                chatId,
+                `PR #${pr.number}: ${pr.title}\nBranch: ${pr.headRefName} → ${pr.baseRefName}`,
+                { threadId, replyMarkup: buildPrKeyboard(pr.number, pr.url) }
+              );
+            }
+          }
+        }
+        return;
+      }
+
       const hist = getHistory(chatId, threadId);
       pushHistory(chatId, threadId, 'Owner', intent.prompt);
       if (intent.role === 'both') {

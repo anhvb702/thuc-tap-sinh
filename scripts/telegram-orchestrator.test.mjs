@@ -75,20 +75,35 @@ test('togglePauseFile creates and removes kill-switch file in temp sandbox', () 
   }
 });
 
-test('detectConversationalIntent routes direct replies and natural mentions', () => {
+test('detectConversationalIntent routes natural Vietnamese messages, replies, and actions', () => {
   assert.deepEqual(
     detectConversationalIntent('tách 2 PR thay vì 5 PR được không?', '[Advisor]\nKhuyến nghị HOLD'),
-    { role: 'advisor', prompt: 'tách 2 PR thay vì 5 PR được không?' }
+    { type: 'chat', role: 'advisor', prompt: 'tách 2 PR thay vì 5 PR được không?' }
   );
   assert.deepEqual(
     detectConversationalIntent('phần Cloudflare KV có cần rate limit không?', '[Expert]\nỔn'),
-    { role: 'expert', prompt: 'phần Cloudflare KV có cần rate limit không?' }
+    { type: 'chat', role: 'expert', prompt: 'phần Cloudflare KV có cần rate limit không?' }
   );
   assert.deepEqual(
     detectConversationalIntent('both: nên merge PR 212 luôn hay tách?', ''),
-    { role: 'both', prompt: 'nên merge PR 212 luôn hay tách?' }
+    { type: 'chat', role: 'both', prompt: 'nên merge PR 212 luôn hay tách?' }
   );
-  assert.equal(detectConversationalIntent('tin nhắn bình thường không gọi bot', ''), null);
+  assert.deepEqual(
+    detectConversationalIntent('xem có PR nào đang mở không', ''),
+    { type: 'action', action: 'prs' }
+  );
+  assert.deepEqual(
+    detectConversationalIntent('tạm dừng autofix giúp tôi', ''),
+    { type: 'action', action: 'pause' }
+  );
+  assert.deepEqual(
+    detectConversationalIntent('2 đứa cùng bàn xem nên làm gì trước', ''),
+    { type: 'chat', role: 'both', prompt: '2 đứa cùng bàn xem nên làm gì trước' }
+  );
+  assert.deepEqual(
+    detectConversationalIntent('kiểm tra lại lỗi gradle với firebase', ''),
+    { type: 'chat', role: 'expert', prompt: 'kiểm tra lại lỗi gradle với firebase' }
+  );
 });
 
 test('formatConversationContext keeps latest turns', () => {
