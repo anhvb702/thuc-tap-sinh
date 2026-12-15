@@ -1,0 +1,79 @@
+name: Telegram PR Notification
+
+on:
+  pull_request:
+    types: [opened, reopened, ready_for_review]
+
+permissions:
+  contents: read
+
+jobs:
+  notify-telegram:
+    name: Notify PR to Telegram Group
+    if: github.event.pull_request.draft == false
+    runs-on: ubuntu-latest
+    steps:
+      - name: Send PR card with Inline Keyboard to Telegram
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          TELEGRAM_PR_TOPIC_ID: ${{ vars.TELEGRAM_PR_TOPIC_ID }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          PR_TITLE: ${{ github.event.pull_request.title }}
+          PR_URL: ${{ github.event.pull_request.html_url }}
+          PR_HEAD: ${{ github.event.pull_request.head.ref }}
+          PR_BASE: ${{ github.event.pull_request.base.ref }}
+          PR_AUTHOR: ${{ github.event.pull_request.user.login }}
+        run: |
+          if [ -z "$TELEGRAM_BOT_TOKEN" ] || [ -z "$TELEGRAM_CHAT_ID" ]; then
+            echo "::notice::Chưa cấu hình TELEGRAM_BOT_TOKEN / TELEGRAM_CHAT_ID — bỏ qua thông báo Telegram."
+            exit 0
+          fi
+
+          node -e '
+            const token = process.env.TELEGRAM_BOT_TOKEN;
+            const chatId = process.env.TELEGRAM_CHAT_ID;
+            const topicId = process.env.TELEGRAM_PR_TOPIC_ID;
+            const num = process.env.PR_NUMBER;
+            const text = [
+              `📦 PR mới #${num}: ${process.env.PR_TITLE}`,
+              `• Nhánh: ${process.env.PR_HEAD} → ${process.env.PR_BASE}`,
+              `• Tác giả: ${process.env.PR_AUTHOR}`,
+              `• Link: ${process.env.PR_URL}`
+            ].join("\n");
+
+            const payload = {
+              chat_id: chatId,
+              text,
+              disable_web_page_preview: true,
+              reply_markup: {
+                inline_keyboard: [
+                  [
+                    { text: `✅ Approve #${num}`, callback_data: `approve:${num}` },
+                    { text: `💬 Yêu cầu sửa #${num}`, callback_data: `changes:${num}` }
+                  ],
+                  [
+                    { text: `🧠 Hỏi Advisor #${num}`, callback_data: `advisor:${num}` },
+                    { text: `🛡️ Hỏi Expert #${num}`, callback_data: `expert:${num}` }
+                  ],
+                  [
+                    { text: "🔗 Mở PR trên GitHub", url: process.env.PR_URL }
+                  ]
+                ]
+              }
+            };
+            if (topicId) payload.message_thread_id = Number(topicId);
+
+            fetch(`https://api.telegram.org/bot${token}/sendMessage`, {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify(payload)
+            }).then(async (r) => {
+              const j = await r.json();
+              if (!j.ok) {
+                console.error("Telegram API error:", j);
+                process.exit(1);
+              }
+              console.log("Sent Telegram PR card for #" + num);
+            });
+          '

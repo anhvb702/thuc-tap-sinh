@@ -1,0 +1,10 @@
+name = "yourrefri-report-worker"
+main = "worker.mjs"
+compatibility_date = "2025-12-01"
+
+[[kv_namespaces]]
+binding = "REPORTS_KV"
+id = "011ab54e7d8e4372a39cd56b801fd5e9"
+
+[vars]
+ALLOWED_ORIGIN = "https://yourrefri.pages.dev"

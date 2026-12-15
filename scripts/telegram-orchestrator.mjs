@@ -1,0 +1,315 @@
+#!/usr/bin/env node
+/**
+ * Telegram Orchestrator Bot (Long Polling, zero external dependencies, Node 18+ ESM).
+ * Runs on the owner's home machine without opening any router ports.
+ *
+ * Security invariants:
+ * - Every command and inline-button callback is strictly checked against OWNER_TELEGRAM_ID.
+ * - Optional TELEGRAM_CHAT_ID restricts interaction to the designated group/chat.
+ * - Never prints secrets or tokens.
+ * - GitHub remains the single Source of Truth (PR reviews, issues, labels via `gh` CLI).
+ */
+
+import fs from 'node:fs';
+import path from 'node:path';
+import { execFileSync, spawnSync } from 'node:child_process';
+import { pathToFileURL } from 'node:url';
+
+export function isAuthorizedUser(fromId, ownerId) {
+  if (!ownerId || fromId == null) return false;
+  return String(fromId).trim() === String(ownerId).trim();
+}
+
+export function isAllowedChat(chatId, allowedChatId) {
+  if (!allowedChatId) return true;
+  if (chatId == null) return false;
+  return String(chatId).trim() === String(allowedChatId).trim();
+}
+
+export function parseCommand(text) {
+  const trimmed = String(text || '').trim();
+  if (!trimmed.startsWith('/')) return null;
+  const match = trimmed.match(/^\/([a-zA-Z0-9_]+)(?:@[a-zA-Z0-9_]+)?(?:\s+([\s\S]*))?$/);
+  if (!match) return null;
+  return {
+    command: match[1].toLowerCase(),
+    args: (match[2] || '').trim(),
+  };
+}
+
+export function parseCallbackData(data) {
+  const raw = String(data || '').trim();
+  const match = raw.match(/^(approve|changes|advisor|expert):(\d+)$/);
+  if (!match) return null;
+  return {
+    action: match[1],
+    prNumber: Number.parseInt(match[2], 10),
+  };
+}
+
+export function buildPrKeyboard(prNumber, prUrl) {
+  const row1 = [
+    { text: `✅ Approve #${prNumber}`, callback_data: `approve:${prNumber}` },
+    { text: `💬 Yêu cầu sửa #${prNumber}`, callback_data: `changes:${prNumber}` },
+  ];
+  const row2 = [
+    { text: `🧠 Hỏi Advisor #${prNumber}`, callback_data: `advisor:${prNumber}` },
+    { text: `🛡️ Hỏi Expert #${prNumber}`, callback_data: `expert:${prNumber}` },
+  ];
+  const rows = [row1, row2];
+  if (prUrl) {
+    rows.push([{ text: '🔗 Mở PR trên GitHub', url: prUrl }]);
+  }
+  return { inline_keyboard: rows };
+}
+
+export function formatPrListMessage(prs) {
+  if (!Array.isArray(prs) || prs.length === 0) {
+    return 'Hiện không có Pull Request nào đang mở.';
+  }
+  const lines = [`Danh sách PR đang mở (${prs.length}):`, ''];
+  for (const pr of prs) {
+    const branch = pr.headRefName ? ` (${pr.headRefName} → ${pr.baseRefName || 'main'})` : '';
+    lines.push(`• #${pr.number} ${pr.title}${branch}`);
+    if (pr.url) lines.push(`  ${pr.url}`);
+  }
+  return lines.join('\n');
+}
+
+export function togglePauseFile(pauseFilePath, pause) {
+  const resolved = path.resolve(pauseFilePath);
+  if (pause) {
+    fs.mkdirSync(path.dirname(resolved), { recursive: true });
+    fs.writeFileSync(resolved, `Paused via Telegram at ${new Date().toISOString()}\n`, 'utf8');
+    return true;
+  }
+  if (fs.existsSync(resolved)) {
+    fs.unlinkSync(resolved);
+  }
+  return false;
+}
+
+function ghExec(args) {
+  return execFileSync('gh', args, { encoding: 'utf8', timeout: 30_000 }).trim();
+}
+
+function listOpenPrs(repo) {
+  const args = ['pr', 'list', '--state', 'open', '--limit', '10', '--json', 'number,title,url,headRefName,baseRefName'];
+  if (repo) args.push('--repo', repo);
+  return JSON.parse(ghExec(args));
+}
+
+function getPrSummary(repo, prNumber) {
+  const args = ['pr', 'view', String(prNumber), '--json', 'number,title,body,headRefName,baseRefName,additions,deletions,changedFiles,url'];
+  if (repo) args.push('--repo', repo);
+  return JSON.parse(ghExec(args));
+}
+
+function runRoleCli(role, promptText) {
+  const customCmd = role === 'advisor' ? process.env.ADVISOR_CMD : process.env.EXPERT_CMD;
+  const tag = role === 'advisor' ? '[Advisor]' : '[Expert]';
+  const systemPrefix =
+    role === 'advisor'
+      ? 'Bạn là Advisor của YourRefri. Trả lời ngắn gọn (<= 8 dòng tiếng Việt): nêu rủi ro lớn nhất, trade-off và khuyến nghị GO / HOLD.'
+      : 'Bạn là Expert (Kỹ thuật & Store Compliance) của YourRefri. Trả lời ngắn gọn (<= 8 dòng tiếng Việt): kiểm tra kiến trúc, test, quyền Android/Play Store và đề xuất sửa nếu cần.';
+  const fullPrompt = `${systemPrefix}\n\nYêu cầu:\n${promptText}`;
+
+  if (customCmd) {
+    const res = spawnSync(customCmd, [fullPrompt], {
+      shell: true,
+      encoding: 'utf8',
+      timeout: 90_000,
+    });
+    const out = (res.stdout || res.stderr || '').trim();
+    return `${tag}\n${out.slice(0, 3200) || '(Không có phản hồi từ CLI)'}`;
+  }
+
+  // Fallback: try `claude -p` (read-only) if installed on home machine
+  const res = spawnSync('claude', ['-p', fullPrompt, '--allowedTools', 'Read,Grep,Glob'], {
+    shell: process.platform === 'win32',
+    encoding: 'utf8',
+    timeout: 90_000,
+  });
+  if (res.status === 0 && res.stdout && res.stdout.trim()) {
+    return `${tag}\n${res.stdout.trim().slice(0, 3200)}`;
+  }
+  return `${tag} Chưa cấu hình CLI trả lời tự động (đặt biến môi trường ADVISOR_CMD / EXPERT_CMD hoặc cài Claude CLI trên máy nhà).`;
+}
+
+async function tgApi(token, method, payload) {
+  const res = await fetch(`https://api.telegram.org/bot${token}/${method}`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload),
+  });
+  const data = await res.json();
+  if (!data.ok) {
+    throw new Error(`Telegram API ${method} failed: ${data.description || res.status}`);
+  }
+  return data.result;
+}
+
+async function sendMessage(token, chatId, text, { threadId, replyMarkup } = {}) {
+  const payload = {
+    chat_id: chatId,
+    text: String(text).slice(0, 4000),
+    disable_web_page_preview: true,
+  };
+  if (threadId) payload.message_thread_id = threadId;
+  if (replyMarkup) payload.reply_markup = replyMarkup;
+  return tgApi(token, 'sendMessage', payload);
+}
+
+async function handleUpdate(update, cfg) {
+  const { token, ownerId, allowedChatId, repo, pauseFile } = cfg;
+
+  if (update.callback_query) {
+    const cb = update.callback_query;
+    const fromId = cb.from?.id;
+    const chatId = cb.message?.chat?.id;
+    const threadId = cb.message?.message_thread_id;
+
+    if (!isAuthorizedUser(fromId, ownerId) || !isAllowedChat(chatId, allowedChatId)) {
+      await tgApi(token, 'answerCallbackQuery', {
+        callback_query_id: cb.id,
+        text: 'Chỉ chủ repo mới có quyền thao tác nút này.',
+        show_alert: true,
+      });
+      return;
+    }
+
+    const parsed = parseCallbackData(cb.data);
+    if (!parsed) {
+      await tgApi(token, 'answerCallbackQuery', { callback_query_id: cb.id, text: 'Lệnh không hợp lệ.' });
+      return;
+    }
+
+    await tgApi(token, 'answerCallbackQuery', { callback_query_id: cb.id, text: `Đang xử lý ${parsed.action} #${parsed.prNumber}...` });
+
+    try {
+      if (parsed.action === 'approve') {
+        const args = ['pr', 'review', String(parsed.prNumber), '--approve', '--body', 'Approved by owner via Telegram Orchestrator.'];
+        if (repo) args.push('--repo', repo);
+        ghExec(args);
+        await sendMessage(token, chatId, `✅ Đã Approve PR #${parsed.prNumber} trên GitHub.`, { threadId });
+      } else if (parsed.action === 'changes') {
+        const args = ['pr', 'review', String(parsed.prNumber), '--comment', '--body', 'Owner requested changes via Telegram Orchestrator.'];
+        if (repo) args.push('--repo', repo);
+        ghExec(args);
+        await sendMessage(token, chatId, `💬 Đã gửi yêu cầu chỉnh sửa vào PR #${parsed.prNumber}.`, { threadId });
+      } else if (parsed.action === 'advisor' || parsed.action === 'expert') {
+        const pr = getPrSummary(repo, parsed.prNumber);
+        const prompt = `PR #${pr.number}: ${pr.title}\nBranch: ${pr.headRefName} -> ${pr.baseRefName}\nFiles: ${pr.changedFiles} (+${pr.additions}/-${pr.deletions})\nMô tả: ${(pr.body || '').slice(0, 1200)}`;
+        const reply = runRoleCli(parsed.action, prompt);
+        await sendMessage(token, chatId, reply, { threadId });
+      }
+    } catch (err) {
+      await sendMessage(token, chatId, `❌ Lỗi xử lý #${parsed.prNumber}: ${err.message}`, { threadId });
+    }
+    return;
+  }
+
+  const msg = update.message;
+  if (!msg || !msg.text) return;
+  const chatId = msg.chat?.id;
+  const threadId = msg.message_thread_id;
+  const cmd = parseCommand(msg.text);
+  if (!cmd) return;
+
+  if (!isAuthorizedUser(msg.from?.id, ownerId) || !isAllowedChat(chatId, allowedChatId)) {
+    return;
+  }
+
+  try {
+    if (cmd.command === 'status') {
+      const paused = fs.existsSync(path.resolve(pauseFile));
+      const prs = listOpenPrs(repo);
+      await sendMessage(
+        token,
+        chatId,
+        `[Trạng thái máy nhà]\n• Auto-Fix: ${paused ? '⏸️ ĐANG TẠM DỪNG' : '🟢 ĐANG BẬT'}\n• PR đang mở: ${prs.length}\n• Repo: ${repo}`,
+        { threadId }
+      );
+    } else if (cmd.command === 'prs') {
+      const prs = listOpenPrs(repo);
+      if (prs.length === 0) {
+        await sendMessage(token, chatId, formatPrListMessage(prs), { threadId });
+      } else {
+        for (const pr of prs.slice(0, 5)) {
+          await sendMessage(
+            token,
+            chatId,
+            `PR #${pr.number}: ${pr.title}\nBranch: ${pr.headRefName} → ${pr.baseRefName}`,
+            { threadId, replyMarkup: buildPrKeyboard(pr.number, pr.url) }
+          );
+        }
+      }
+    } else if (cmd.command === 'pause') {
+      togglePauseFile(pauseFile, true);
+      await sendMessage(token, chatId, '⏸️ Đã bật Kill-Switch (.agents/PAUSE_AUTOFIX). Auto-Fix tạm dừng.', { threadId });
+    } else if (cmd.command === 'resume') {
+      togglePauseFile(pauseFile, false);
+      await sendMessage(token, chatId, '▶️ Đã tắt Kill-Switch. Auto-Fix sẵn sàng chạy tiếp.', { threadId });
+    } else if (cmd.command === 'advisor' || cmd.command === 'expert') {
+      if (!cmd.args) {
+        await sendMessage(token, chatId, `Cách dùng: /${cmd.command} <câu hỏi hoặc số PR>`, { threadId });
+        return;
+      }
+      const reply = runRoleCli(cmd.command, cmd.args);
+      await sendMessage(token, chatId, reply, { threadId });
+    } else if (cmd.command === 'help' || cmd.command === 'start') {
+      await sendMessage(
+        token,
+        chatId,
+        [
+          'Lệnh điều khiển YourRefri Orchestrator:',
+          '• /status — Xem trạng thái Auto-Fix & PR',
+          '• /prs — Liệt kê PR đang mở kèm nút Approve / Advisor / Expert',
+          '• /advisor <câu hỏi> — Gọi vai [Advisor] phân tích rủi ro',
+          '• /expert <câu hỏi> — Gọi vai [Expert] rà kỹ thuật & compliance',
+          '• /pause · /resume — Tạm dừng / bật lại Auto-Fix trên máy nhà',
+        ].join('\n'),
+        { threadId }
+      );
+    }
+  } catch (err) {
+    await sendMessage(token, chatId, `❌ Lỗi thực thi /${cmd.command}: ${err.message}`, { threadId });
+  }
+}
+
+export async function runPollingLoop() {
+  const token = process.env.TELEGRAM_BOT_TOKEN;
+  const ownerId = process.env.OWNER_TELEGRAM_ID;
+  const allowedChatId = process.env.TELEGRAM_CHAT_ID || '';
+  const repo = process.env.GITHUB_REPO || 'anhvb702/thuc-tap-sinh';
+  const pauseFile = process.env.PAUSE_FILE || '.agents/PAUSE_AUTOFIX';
+
+  if (!token || !ownerId) {
+    console.error('Thiếu biến môi trường bắt buộc: TELEGRAM_BOT_TOKEN và OWNER_TELEGRAM_ID.');
+    process.exit(2);
+  }
+
+  console.log(`Telegram Orchestrator started (Long Polling) for repo=${repo}, ownerId=***`);
+  let offset = 0;
+
+  while (true) {
+    try {
+      const updates = await tgApi(token, 'getUpdates', {
+        offset,
+        timeout: 30,
+        allowed_updates: ['message', 'callback_query'],
+      });
+      for (const u of updates) {
+        offset = u.update_id + 1;
+        await handleUpdate(u, { token, ownerId, allowedChatId, repo, pauseFile });
+      }
+    } catch (err) {
+      console.error(`Polling error: ${err.message}`);
+      await new Promise((r) => setTimeout(r, 5000));
+    }
+  }
+}
+
+if (process.argv[1] && import.meta.url === pathToFileURL(path.resolve(process.argv[1])).href) {
+  runPollingLoop();
+}

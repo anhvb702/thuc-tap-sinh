@@ -1,0 +1,168 @@
+name: CD Firebase App Distribution (developer)
+
+on:
+  push:
+    branches:
+      - developer
+  workflow_dispatch:
+    inputs:
+      tester_groups:
+        description: "Nhóm tester trên Firebase App Distribution (cách nhau dấu phẩy)"
+        required: false
+        default: "internal-testers"
+        type: string
+      release_notes:
+        description: "Ghi chú bản test (để trống = tự lấy 5 commit gần nhất)"
+        required: false
+        default: ""
+        type: string
+
+concurrency:
+  group: cd-firebase-developer
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  build-and-distribute-firebase:
+    name: CI + Firebase App Distribution
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Resolve auto version for developer channel
+        id: ver
+        run: |
+          VER_JSON=$(node scripts/next-version-code.mjs --channel firebase --base-offset 20 --base-version-name "1.0" --run-number "${{ github.run_number }}")
+          echo "$VER_JSON"
+          CODE=$(echo "$VER_JSON" | node -e "console.log(JSON.parse(require('fs').readFileSync(0,'utf8')).versionCode)")
+          NAME=$(echo "$VER_JSON" | node -e "console.log(JSON.parse(require('fs').readFileSync(0,'utf8')).versionName)")
+          echo "version_code=$CODE" >> "$GITHUB_OUTPUT"
+          echo "version_name=$NAME" >> "$GITHUB_OUTPUT"
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Decode keystore and google-services.json
+        id: secrets_prep
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          GOOGLE_SERVICES_JSON_BASE64: ${{ secrets.GOOGLE_SERVICES_JSON_BASE64 }}
+        run: |
+          if [ -z "$GOOGLE_SERVICES_JSON_BASE64" ]; then
+            echo "::error::Thiếu secret GOOGLE_SERVICES_JSON_BASE64 — không thể build bản Firebase."
+            exit 1
+          fi
+          printf '%s' "$GOOGLE_SERVICES_JSON_BASE64" | tr -d '\r\n ' | base64 -d > composeApp/google-services.json
+          if [ -n "$KEYSTORE_BASE64" ]; then
+            printf '%s' "$KEYSTORE_BASE64" | tr -d '\r\n ' | base64 -d > "$RUNNER_TEMP/upload.jks"
+            echo "signed=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "signed=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Grant execute permission for gradlew
+        run: chmod +x gradlew
+
+      - name: Run full CI unit tests and build APK
+        id: build
+        env:
+          KEYSTORE_FILE: ${{ steps.secrets_prep.outputs.signed == 'true' && format('{0}/upload.jks', runner.temp) || '' }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+          VERSION_CODE: ${{ steps.ver.outputs.version_code }}
+          VERSION_NAME: ${{ steps.ver.outputs.version_name }}
+        run: |
+          if [ "${{ steps.secrets_prep.outputs.signed }}" = "true" ]; then
+            ./gradlew :shared:testDebugUnitTest :composeApp:testDebugUnitTest :composeApp:assembleRelease --no-configuration-cache --stacktrace
+            echo "apk_path=composeApp/build/outputs/apk/release/composeApp-release.apk" >> "$GITHUB_OUTPUT"
+          else
+            ./gradlew :shared:testDebugUnitTest :composeApp:testDebugUnitTest :composeApp:assembleDebug --no-configuration-cache --stacktrace
+            echo "apk_path=composeApp/build/outputs/apk/debug/composeApp-debug.apk" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Upload developer APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: yourrefri-dev-apk-${{ steps.ver.outputs.version_name }}
+          path: ${{ steps.build.outputs.apk_path }}
+          retention-days: 7
+
+      - name: Prepare Firebase App Distribution credentials
+        id: fb_prep
+        env:
+          FIREBASE_SERVICE_ACCOUNT_JSON: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_JSON }}
+          FIREBASE_APP_ID: ${{ secrets.FIREBASE_APP_ID }}
+          INPUT_NOTES: ${{ inputs.release_notes }}
+        run: |
+          if [ -z "$FIREBASE_SERVICE_ACCOUNT_JSON" ]; then
+            echo "::notice::Chưa cấu hình secret FIREBASE_SERVICE_ACCOUNT_JSON (fb_account.json) — bỏ qua bước upload Firebase App Distribution (APK artifact đã sẵn sàng)."
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          trimmed="$(printf '%s' "$FIREBASE_SERVICE_ACCOUNT_JSON" | sed 's/^[[:space:]]*//')"
+          if [[ "$trimmed" == "{"* ]]; then
+            printf '%s' "$FIREBASE_SERVICE_ACCOUNT_JSON" > "$RUNNER_TEMP/firebase-sa.json"
+          else
+            printf '%s' "$FIREBASE_SERVICE_ACCOUNT_JSON" | tr -d '\r\n ' | base64 -d > "$RUNNER_TEMP/firebase-sa.json"
+          fi
+
+          APP_ID="$FIREBASE_APP_ID"
+          if [ -z "$APP_ID" ]; then
+            APP_ID=$(node scripts/next-version-code.mjs --extract-firebase-app-id composeApp/google-services.json --package com.loitu.yourrefri)
+          fi
+          echo "app_id=$APP_ID" >> "$GITHUB_OUTPUT"
+
+          if [ -n "$INPUT_NOTES" ]; then
+            NOTES="$INPUT_NOTES"
+          else
+            NOTES="$(printf 'Developer build %s (%s)\n' "${{ steps.ver.outputs.version_name }}" "${{ github.sha }}" && git log -n 5 --pretty=format:'- %s (%h)')"
+          fi
+          {
+            echo "notes<<EOF_NOTES"
+            printf '%s\n' "$NOTES"
+            echo "EOF_NOTES"
+          } >> "$GITHUB_OUTPUT"
+          echo "ready=true" >> "$GITHUB_OUTPUT"
+
+      - name: Upload APK to Firebase App Distribution
+        if: steps.fb_prep.outputs.ready == 'true'
+        uses: wzieba/Firebase-Distribution-Github-Action@v1
+        with:
+          appId: ${{ steps.fb_prep.outputs.app_id }}
+          serviceCredentialsFile: ${{ runner.temp }}/firebase-sa.json
+          groups: ${{ inputs.tester_groups || 'internal-testers' }}
+          file: ${{ steps.build.outputs.apk_path }}
+          releaseNotes: ${{ steps.fb_prep.outputs.notes }}
+
+      - name: Write CD Job Summary
+        if: always()
+        run: |
+          {
+            echo "## CD Firebase App Distribution (developer)"
+            echo ""
+            echo "- **Version:** \`${{ steps.ver.outputs.version_name }}\` (code \`${{ steps.ver.outputs.version_code }}\`)"
+            echo "- **Commit:** \`${{ github.sha }}\`"
+            echo "- **APK:** \`${{ steps.build.outputs.apk_path }}\`"
+            echo "- **Firebase Upload:** \`${{ steps.fb_prep.outputs.ready == 'true' && 'ENABLED' || 'SKIPPED (thiếu FIREBASE_SERVICE_ACCOUNT_JSON)' }}\`"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Clean up decoded secrets
+        if: always()
+        run: rm -rf "$RUNNER_TEMP/upload.jks" "$RUNNER_TEMP/firebase-sa.json" composeApp/google-services.json
