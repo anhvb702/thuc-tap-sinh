@@ -97,6 +97,7 @@ Skill liên quan đã có trong `.agents/skills/`; nạp theo nhu cầu, không 
 | Tạo/chỉnh UI Compose | `impeccable` | Executor dùng thêm design vocabulary và anti-slop |
 | Rà rủi ro lưu trữ/luồng dữ liệu cục bộ | `security-threat-model` | Não thiết kế threat model; Reviewer xác minh phạm vi và mức độ |
 | Rà manifest, permission, receiver/service hoặc Intent/PendingIntent | `android-permissions-security`, `android-intent-security` | Reviewer kiểm tra khi task chạm đúng bề mặt Android; không thêm dependency mặc định |
+| Kiểm tra tuân thủ chính sách Google Play / App Store trước khi release hoặc xử lý bị từ chối (Data Safety, quyền, Privacy Policy, metadata) | `app-store-compliance` | Reviewer / Advisor rà trước khi chạy `play-store-release` |
 
 Đã rà danh mục marketplace Codex và GitHub: marketplace không có skill Kotlin/KMM phù hợp; Android Skills có skill `testing-setup` nhưng nhắm tới dựng thêm testing infrastructure/dependencies nên không cài vì dự án đã có test và người dùng chạy Android Studio. Không cần tải package KMM. Trước khi cài skill mới, kiểm tra nguồn chính thức/chuyên ngành và chỉ cài nếu phù hợp, không trùng skill hiện có, không áp đặt dependency hoặc quy trình xung đột. Skill ngoài không ghi đè ràng buộc repo.
 

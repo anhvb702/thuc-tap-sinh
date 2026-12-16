@@ -1,0 +1,288 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Gửi góp ý hoặc báo lỗi ứng dụng YourRefri. Nhanh gọn, không cần tài khoản, không thu thập dữ liệu tủ lạnh cá nhân.">
+  <link rel="canonical" href="https://yourrefri.pages.dev/report">
+  <link rel="icon" href="assets/favicon.png" type="image/png">
+  <title>Góp ý & Báo lỗi | YourRefri</title>
+  <style>
+    :root {
+      --ivory: #f7f5ef;
+      --surface: #ffffff;
+      --sage: #789477;
+      --soft: #dde8d9;
+      --beige: #e8d8b9;
+      --ink: #343b34;
+      --green: #506950;
+      --muted: #596057;
+      --line: #c9cfc3;
+      --terracotta: #b85c42;
+      --terracotta-soft: #faeae5;
+      --radius: 1rem;
+    }
+    *, *::before, *::after { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: var(--ivory);
+      color: var(--ink);
+      font: 400 1rem/1.6 system-ui, -apple-system, "Segoe UI", sans-serif;
+    }
+    a { color: inherit; text-underline-offset: .22em; }
+    :focus-visible { outline: 3px solid #8c4a35; outline-offset: 3px; }
+    .wrap { width: min(46rem, 92%); margin-inline: auto; }
+    .masthead {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: .75rem;
+      padding-block: .9rem;
+      border-bottom: 1px solid var(--line);
+    }
+    .brand {
+      display: inline-flex;
+      align-items: center;
+      gap: .65rem;
+      font-weight: 700;
+      text-decoration: none;
+      min-height: 3rem;
+    }
+    .brand img { width: 34px; height: 34px; border-radius: .6rem; }
+    nav { display: flex; gap: 1.25rem; flex-wrap: wrap; }
+    nav a { text-decoration: none; color: var(--muted); font-weight: 600; }
+    nav a:hover { color: var(--green); }
+
+    main { padding-block: 2rem 3.5rem; }
+    h1 {
+      margin: 0 0 .5rem;
+      font-size: clamp(1.7rem, 4vw, 2.3rem);
+      line-height: 1.2;
+      letter-spacing: -.03em;
+    }
+    .lead { margin: 0 0 1.5rem; color: var(--muted); }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      padding: 1.5rem;
+    }
+    .field { margin-bottom: 1.1rem; }
+    label {
+      display: block;
+      font-weight: 600;
+      font-size: .92rem;
+      margin-bottom: .35rem;
+    }
+    input[type="text"], select, textarea {
+      width: 100%;
+      font: inherit;
+      padding: .7rem .85rem;
+      border: 1px solid var(--line);
+      border-radius: .75rem;
+      background: #fff;
+      color: var(--ink);
+    }
+    textarea { min-height: 8.5rem; resize: vertical; }
+
+    .meta-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: .5rem;
+      margin-bottom: 1.15rem;
+    }
+    .chip {
+      font-size: .8rem;
+      background: var(--soft);
+      color: var(--green);
+      padding: .25rem .65rem;
+      border-radius: 999px;
+      font-weight: 600;
+    }
+    .privacy-note {
+      font-size: .86rem;
+      color: var(--muted);
+      background: var(--ivory);
+      border: 1px solid var(--line);
+      border-radius: .75rem;
+      padding: .75rem .95rem;
+      margin-bottom: 1.25rem;
+    }
+
+    .hp { position: absolute; left: -9999px; width: 1px; height: 1px; overflow: hidden; }
+
+    .btn-submit {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 3rem;
+      padding: .7rem 1.4rem;
+      border-radius: var(--radius);
+      border: 1px solid var(--green);
+      background: var(--green);
+      color: #fff;
+      font: inherit;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .btn-submit:hover { background: var(--ink); border-color: var(--ink); }
+    .btn-submit:disabled { opacity: .6; cursor: wait; }
+
+    .status {
+      margin-top: 1rem;
+      padding: .85rem 1rem;
+      border-radius: .75rem;
+      font-weight: 600;
+      display: none;
+    }
+    .status.ok { display: block; background: var(--soft); color: var(--green); }
+    .status.err { display: block; background: var(--terracotta-soft); color: var(--terracotta); }
+
+    footer {
+      border-top: 1px solid var(--line);
+      padding-block: 1.25rem;
+      font-size: .88rem;
+      color: var(--muted);
+      display: flex;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: .75rem;
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header class="masthead">
+      <a class="brand" href="./">
+        <img src="assets/icon.webp" alt="" width="34" height="34">
+        <span>YourRefri</span>
+      </a>
+      <nav aria-label="Điều hướng">
+        <a href="./">Trang chủ</a>
+        <a href="./privacy-policy">Quyền riêng tư</a>
+      </nav>
+    </header>
+
+    <main>
+      <h1>Góp ý &amp; Báo lỗi</h1>
+      <p class="lead">Cảm ơn bạn đã dành chút thời gian chia sẻ. Mỗi góp ý giúp YourRefri gọn gàng và dễ dùng hơn cho căn bếp nhà bạn.</p>
+
+      <div class="card">
+        <div id="contextChips" class="meta-chips" aria-label="Thông tin kỹ thuật đính kèm"></div>
+
+        <form id="reportForm" data-endpoint="https://yourrefri-report-worker.yamihoshi15.workers.dev/api/reports" novalidate>
+          <div class="field">
+            <label for="category">Bạn muốn gửi gì?</label>
+            <select id="category" name="category">
+              <option value="bug">Báo lỗi khi dùng app</option>
+              <option value="recipe">Góp ý công thức / nguyên liệu</option>
+              <option value="idea">Đề xuất cải thiện</option>
+            </select>
+          </div>
+
+          <div class="field">
+            <label for="title">Tóm tắt ngắn</label>
+            <input id="title" name="title" type="text" maxlength="140" required placeholder="Ví dụ: Bấm nút thêm nguyên liệu ở ngăn mát chưa phản hồi">
+          </div>
+
+          <div class="field">
+            <label for="description">Mô tả chi tiết (bước thao tác hoặc điều bạn mong muốn)</label>
+            <textarea id="description" name="description" maxlength="1500" required placeholder="Kể ngắn gọn bạn đang ở màn nào và điều gì xảy ra..."></textarea>
+          </div>
+
+          <div class="hp" aria-hidden="true">
+            <label for="website">Website</label>
+            <input id="website" name="website" type="text" tabindex="-1" autocomplete="off">
+          </div>
+
+          <div class="privacy-note">
+            YourRefri chỉ nhận nội dung bạn nhập ở trên cùng phiên bản ứng dụng và tên thiết bị (nếu mở từ app). Không thu thập dữ liệu tủ lạnh hay thông tin cá nhân của gia đình bạn.
+          </div>
+
+          <button id="submitBtn" class="btn-submit" type="submit">Gửi góp ý</button>
+          <div id="statusBox" class="status" role="status" aria-live="polite"></div>
+        </form>
+      </div>
+    </main>
+
+    <footer>
+      <span>YourRefri — Người trợ lý nhỏ trong căn bếp gia đình</span>
+      <a href="./privacy-policy">Chính sách quyền riêng tư</a>
+    </footer>
+  </div>
+
+  <script>
+    const params = new URLSearchParams(window.location.search);
+    const meta = {
+      appVersion: (params.get('v') || 'web').slice(0, 40),
+      device: [params.get('device'), params.get('os')].filter(Boolean).join(' · ').slice(0, 80) || 'unknown',
+      screen: (params.get('screen') || '').slice(0, 40),
+    };
+
+    const chipsEl = document.getElementById('contextChips');
+    const chipItems = [`Phiên bản: ${meta.appVersion}`];
+    if (meta.device !== 'unknown') chipItems.push(`Thiết bị: ${meta.device}`);
+    if (meta.screen) chipItems.push(`Màn hình: ${meta.screen}`);
+    chipItems.forEach((txt) => {
+      const span = document.createElement('span');
+      span.className = 'chip';
+      span.textContent = txt;
+      chipsEl.appendChild(span);
+    });
+
+    const form = document.getElementById('reportForm');
+    const submitBtn = document.getElementById('submitBtn');
+    const statusBox = document.getElementById('statusBox');
+
+    function setStatus(kind, msg) {
+      statusBox.className = `status ${kind}`;
+      statusBox.textContent = msg;
+    }
+
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const title = document.getElementById('title').value.trim();
+      const description = document.getElementById('description').value.trim();
+      const category = document.getElementById('category').value;
+      const website = document.getElementById('website').value;
+
+      if (!title || !description) {
+        setStatus('err', 'Bạn vui lòng điền tóm tắt ngắn và mô tả trước khi gửi nhé.');
+        return;
+      }
+
+      submitBtn.disabled = true;
+      setStatus('ok', 'Đang gửi góp ý...');
+
+      try {
+        const endpoint = form.dataset.endpoint || '/api/reports';
+        const res = await fetch(endpoint, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            source: 'user-feedback',
+            category,
+            title,
+            description: meta.screen ? `[Màn hình: ${meta.screen}]\n${description}` : description,
+            appVersion: meta.appVersion,
+            device: meta.device,
+            website,
+          }),
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) {
+          throw new Error(data.error || `HTTP ${res.status}`);
+        }
+        form.reset();
+        setStatus('ok', 'Đã nhận góp ý của bạn. Cảm ơn bạn rất nhiều!');
+      } catch (err) {
+        setStatus('err', 'Chưa gửi được lúc này (có thể do mất mạng). Bạn thử lại sau ít phút nhé.');
+      } finally {
+        submitBtn.disabled = false;
+      }
+    });
+  </script>
+</body>
+</html>

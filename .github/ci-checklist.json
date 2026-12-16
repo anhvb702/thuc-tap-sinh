@@ -1,0 +1,102 @@
+{
+  "version": 1,
+  "projectName": "YourRefri",
+  "description": "Checklist CI tự động xác minh trên mọi nhánh khi push hoặc mở PR. Chỉnh trực tiếp file này hoặc dùng tools/ci-checklist-designer/index.html.",
+  "checks": [
+    {
+      "id": "runner-unit-tests",
+      "name": "CI Checklist Runner Self-Test",
+      "branches": ["**"],
+      "paths": [
+        "scripts/ci-checklist-runner.mjs",
+        "scripts/ci-checklist-runner.test.mjs",
+        "scripts/next-version-code.mjs",
+        "scripts/next-version-code.test.mjs",
+        "scripts/report-worker.mjs",
+        "scripts/report-worker.test.mjs",
+        "scripts/telegram-orchestrator.mjs",
+        "scripts/telegram-orchestrator.test.mjs",
+        "tools/cloudflare-report-worker/worker.mjs",
+        "tools/cloudflare-report-worker/worker.test.mjs",
+        ".github/ci-checklist.json"
+      ],
+      "run": "node --test scripts/ci-checklist-runner.test.mjs scripts/next-version-code.test.mjs scripts/report-worker.test.mjs scripts/telegram-orchestrator.test.mjs tools/cloudflare-report-worker/worker.test.mjs",
+      "severity": "required",
+      "enabled": true,
+      "timeoutSeconds": 60,
+      "requires": ["node"]
+    },
+    {
+      "id": "shared-unit-tests",
+      "name": "Shared Module Unit Tests (:shared)",
+      "branches": ["**"],
+      "paths": [
+        "shared/**",
+        "build.gradle.kts",
+        "settings.gradle.kts",
+        "gradle/**"
+      ],
+      "run": "./gradlew :shared:testDebugUnitTest --no-configuration-cache --stacktrace",
+      "severity": "required",
+      "enabled": true,
+      "timeoutSeconds": 600,
+      "requires": ["jdk", "gradle"]
+    },
+    {
+      "id": "compose-unit-tests",
+      "name": "ComposeApp Unit Tests (:composeApp)",
+      "branches": ["**"],
+      "paths": [
+        "composeApp/**",
+        "shared/**",
+        "build.gradle.kts",
+        "settings.gradle.kts",
+        "gradle/**"
+      ],
+      "run": "./gradlew :composeApp:testDebugUnitTest --no-configuration-cache --stacktrace",
+      "severity": "required",
+      "enabled": true,
+      "timeoutSeconds": 600,
+      "requires": ["jdk", "gradle"]
+    },
+    {
+      "id": "compose-debug-apk",
+      "name": "Build Debug APK",
+      "branches": ["main", "developer", "feat/**", "fix/**", "release/**"],
+      "paths": [
+        "composeApp/**",
+        "shared/**",
+        "build.gradle.kts",
+        "settings.gradle.kts",
+        "gradle/**"
+      ],
+      "run": "./gradlew :composeApp:assembleDebug --no-configuration-cache --stacktrace",
+      "severity": "required",
+      "enabled": true,
+      "timeoutSeconds": 600,
+      "requires": ["jdk", "gradle"]
+    },
+    {
+      "id": "risk-gate-advisory",
+      "name": "Risk Gate Diff Audit",
+      "branches": ["feat/**", "fix/**", "release/**"],
+      "paths": [],
+      "run": "bash scripts/risk_gate.sh origin/main",
+      "severity": "advisory",
+      "enabled": true,
+      "timeoutSeconds": 60,
+      "requires": []
+    },
+    {
+      "id": "release-aab-r8",
+      "name": "Build Release AAB & R8 Shrink Check",
+      "branches": ["release/**"],
+      "paths": [],
+      "run": "./gradlew :composeApp:bundleRelease --no-configuration-cache --stacktrace",
+      "severity": "required",
+      "enabled": true,
+      "timeoutSeconds": 900,
+      "requires": ["jdk", "gradle"]
+    }
+  ]
+}

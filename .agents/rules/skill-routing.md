@@ -12,6 +12,7 @@ Mọi agent (Antigravity, Claude Code CLI, Codex CLI) áp dụng đúng **1–2 
 | **Khoanh vùng & Sửa Bug nhanh** | `systematic-debugging` + `test-retry-and-bug-isolation` | Chọn `systematic-debugging` làm chuẩn duy nhất (bỏ qua `diagnosing-bugs` trùng); tối đa 3 lần thử |
 | **Cổng 3 — Review chéo & Nghiệm thu** | `ponytail-review` + `test-mutation-spec` + `verification-before-completion` (`prove-it`) | Bắt buộc bằng chứng chạy thật: `jev.ps1 -Verify` + 6/6 Mutation + ảnh emulator |
 | **Cổng 4 — PR & Merge** | `pr` + `finishing-a-development-branch` | Chuẩn hóa PR body, merge sạch vào `main`, đồng bộ local |
+| **Cổng 5 — Kiểm duyệt Store & Phát hành** | `app-store-compliance` + `play-store-release` | Rà tuân thủ Google Play / App Store (Data Safety, quyền, Privacy Policy, metadata) trước khi đẩy bản release hoặc khi bị từ chối |
 
 ## 2. Chế Độ Tăng Tốc **100x Engineer** (Tích Hợp Trực Tiếp Vào Flow)
 

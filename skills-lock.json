@@ -1,0 +1,13 @@
+{
+  "skills": {
+    "app-store-compliance": {
+      "commit": "ad37ccff08d6aeb3d0eb7eeb8ab4e8145412eade",
+      "computedHash": "d274b4ae7086536b09d2267d4f32c833cea6532ae618e8d49025053c955a30ea",
+      "installMode": "copy",
+      "skillPath": "skills/app-store-compliance/SKILL.md",
+      "source": "mjmirza/app-store-compliance",
+      "sourceType": "github"
+    }
+  },
+  "version": 2
+}
