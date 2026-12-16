@@ -12,7 +12,7 @@
 
 import fs from 'node:fs';
 import path from 'node:path';
-import { execFileSync, spawnSync } from 'node:child_process';
+import { execFileSync, spawn, spawnSync } from 'node:child_process';
 import { pathToFileURL } from 'node:url';
 
 export function isAuthorizedUser(fromId, ownerId) {
@@ -66,6 +66,9 @@ export function detectConversationalIntent(text, replyToText = '') {
   if (/(xóa lịch sử|quên đi|chủ đề mới|reset chat)/i.test(lower) && lower.length < 55) {
     return { type: 'action', action: 'clear' };
   }
+  if (/(gửi|đẩy|chuyển|giao|tạo issue).*(agent|auto[- ]?fix|làm tiếp|sửa tiếp|xử lý)/i.test(lower)) {
+    return { type: 'action', action: 'handoff' };
+  }
 
   // 3. Direct reply to a specific persona keeps talking with that persona
   const replied = String(replyToText || '').trim();
@@ -99,12 +102,77 @@ export function formatConversationContext(history, maxTurns = 8) {
 
 export function parseCallbackData(data) {
   const raw = String(data || '').trim();
-  const match = raw.match(/^(approve|changes|advisor|expert):(\d+)$/);
-  if (!match) return null;
+  const prMatch = raw.match(/^(approve|changes|advisor|expert):(\d+)$/);
+  if (prMatch) {
+    return {
+      action: prMatch[1],
+      prNumber: Number.parseInt(prMatch[2], 10),
+    };
+  }
+  const handoffMatch = raw.match(/^handoff:(issue|run)$/);
+  if (handoffMatch) {
+    return {
+      action: 'handoff',
+      mode: handoffMatch[1],
+    };
+  }
+  const runFixMatch = raw.match(/^runfix:(\d+)$/);
+  if (runFixMatch) {
+    return {
+      action: 'runfix',
+      issueNumber: Number.parseInt(runFixMatch[1], 10),
+    };
+  }
+  return null;
+}
+
+export function buildFeedbackKeyboard() {
   return {
-    action: match[1],
-    prNumber: Number.parseInt(match[2], 10),
+    inline_keyboard: [
+      [
+        { text: '📤 Tạo Issue cho Agent (auto-fix)', callback_data: 'handoff:issue' },
+        { text: '🛠️ Tạo Issue & chạy ngay', callback_data: 'handoff:run' },
+      ],
+    ],
   };
+}
+
+export function buildHandoffIssuePayload(history, { maxTurns = 8 } = {}) {
+  const recent = Array.isArray(history) ? history.slice(-maxTurns) : [];
+  if (recent.length === 0) {
+    throw new Error('Chưa có nhận xét nào của Advisor/Expert trong cuộc hội thoại để bàn giao.');
+  }
+  const latestOwner = [...recent].reverse().find((h) => h.speaker === 'Owner')?.text || recent[0].text;
+  const cleanSummary = String(latestOwner).replace(/\s+/g, ' ').trim();
+  const shortTitle = cleanSummary.length > 85 ? cleanSummary.slice(0, 84) + '…' : cleanSummary;
+  const title = `[Council Handoff] ${shortTitle}`;
+  const body = [
+    '<!-- telegram-council-handoff -->',
+    '## Bàn giao nhận xét từ Telegram Council (Owner · Advisor · Expert)',
+    '',
+    `- **Thời điểm tạo:** \`${new Date().toISOString()}\``,
+    '- **Nguồn:** Bot Group (đã xác thực `OWNER_TELEGRAM_ID`)',
+    '',
+    '### Nội dung trao đổi & yêu cầu thực hiện',
+    '',
+    ...recent.map((h) => `#### ${h.speaker}\n${h.text}\n`),
+    '---',
+    '_Hệ thống Auto-Fix / Agent đọc trực tiếp nội dung trên để lập kế hoạch sửa và mở PR theo đúng quy trình 4 cổng._',
+    '',
+  ].join('\n');
+
+  return {
+    title,
+    body,
+    labels: ['auto-fix', 'from-telegram-council'],
+  };
+}
+
+export function writeHandoffFile(filePath, content) {
+  const resolved = path.resolve(filePath);
+  fs.mkdirSync(path.dirname(resolved), { recursive: true });
+  fs.writeFileSync(resolved, content, 'utf8');
+  return resolved;
 }
 
 export function buildPrKeyboard(prNumber, prUrl) {
@@ -163,6 +231,46 @@ function getPrSummary(repo, prNumber) {
   const args = ['pr', 'view', String(prNumber), '--json', 'number,title,body,headRefName,baseRefName,additions,deletions,changedFiles,url'];
   if (repo) args.push('--repo', repo);
   return JSON.parse(ghExec(args));
+}
+
+function ensureLabel(repo, label) {
+  try {
+    const args = ['label', 'create', label, '--color', '0e8a16', '--description', 'Telegram Council handoff'];
+    if (repo) args.push('--repo', repo);
+    execFileSync('gh', args, { stdio: 'ignore', timeout: 15_000 });
+  } catch {
+    // Label already exists
+  }
+}
+
+function createHandoffIssue(repo, payload) {
+  for (const lbl of payload.labels) ensureLabel(repo, lbl);
+  const args = ['issue', 'create', '--title', payload.title, '--body', payload.body];
+  for (const lbl of payload.labels) args.push('--label', lbl);
+  if (repo) args.push('--repo', repo);
+  const url = ghExec(args);
+  const numMatch = url.match(/\/issues\/(\d+)$/);
+  return {
+    url,
+    issueNumber: numMatch ? Number.parseInt(numMatch[1], 10) : null,
+  };
+}
+
+function triggerLocalAutoFix(issueNumber) {
+  const scriptPath = path.resolve('scripts/local-agent-fix.ps1');
+  if (!fs.existsSync(scriptPath)) {
+    throw new Error('Không tìm thấy scripts/local-agent-fix.ps1 trên máy nhà.');
+  }
+  const child = spawn(
+    'powershell.exe',
+    ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', scriptPath, '-IssueNumber', String(issueNumber), '-Agent', 'auto'],
+    {
+      detached: true,
+      stdio: 'ignore',
+      windowsHide: true,
+    }
+  );
+  child.unref();
 }
 
 function runRoleCli(role, promptText, history = []) {
@@ -271,10 +379,57 @@ async function handleUpdate(update, cfg) {
       return;
     }
 
-    await tgApi(token, 'answerCallbackQuery', { callback_query_id: cb.id, text: `Đang xử lý ${parsed.action} #${parsed.prNumber}...` });
+    await tgApi(token, 'answerCallbackQuery', {
+      callback_query_id: cb.id,
+      text: parsed.prNumber
+        ? `Đang xử lý ${parsed.action} #${parsed.prNumber}...`
+        : parsed.issueNumber
+          ? `Đang chạy Auto-Fix #${parsed.issueNumber}...`
+          : 'Đang đóng gói nhận xét bàn giao cho Agent...',
+    });
 
     try {
-      if (parsed.action === 'approve') {
+      if (parsed.action === 'handoff') {
+        const hist = getHistory(chatId, threadId);
+        const payload = buildHandoffIssuePayload(hist);
+        writeHandoffFile('.agents/pipeline/latest_telegram_handoff.md', `# ${payload.title}\n\n${payload.body}`);
+        const created = createHandoffIssue(repo, payload);
+        if (parsed.mode === 'run' && created.issueNumber) {
+          if (fs.existsSync(path.resolve(pauseFile))) {
+            await sendMessage(
+              token,
+              chatId,
+              `📤 Đã tạo Issue #${created.issueNumber} (${created.url}) & lưu handoff, nhưng Auto-Fix đang tạm dừng (PAUSE_AUTOFIX). Gõ "bật lại autofix" rồi bấm chạy sau nhé.`,
+              { threadId }
+            );
+          } else {
+            triggerLocalAutoFix(created.issueNumber);
+            await sendMessage(
+              token,
+              chatId,
+              `🛠️ Đã tạo Issue #${created.issueNumber} (${created.url}) và kích hoạt Auto-Fix chạy nền trên máy nhà! Khi xong PR sẽ tự báo vào nhóm.`,
+              { threadId }
+            );
+          }
+        } else {
+          const kb = created.issueNumber
+            ? { inline_keyboard: [[{ text: `🛠️ Chạy Auto-Fix #${created.issueNumber} ngay`, callback_data: `runfix:${created.issueNumber}` }]] }
+            : undefined;
+          await sendMessage(
+            token,
+            chatId,
+            `📤 Đã gửi nhận xét Advisor/Expert sang GitHub Issue ${created.issueNumber ? `#${created.issueNumber}` : ''} (nhãn \`auto-fix\`):\n${created.url}\n• Đã lưu bản nội bộ tại \`.agents/pipeline/latest_telegram_handoff.md\`.`,
+            { threadId, replyMarkup: kb }
+          );
+        }
+      } else if (parsed.action === 'runfix') {
+        if (fs.existsSync(path.resolve(pauseFile))) {
+          await sendMessage(token, chatId, '⏸️ Auto-Fix đang tạm dừng (.agents/PAUSE_AUTOFIX). Gõ "bật lại autofix" trước nhé.', { threadId });
+        } else {
+          triggerLocalAutoFix(parsed.issueNumber);
+          await sendMessage(token, chatId, `🛠️ Đã kích hoạt Auto-Fix trên máy nhà cho Issue #${parsed.issueNumber}!`, { threadId });
+        }
+      } else if (parsed.action === 'approve') {
         const args = ['pr', 'review', String(parsed.prNumber), '--approve', '--body', 'Approved by owner via Telegram Orchestrator.'];
         if (repo) args.push('--repo', repo);
         ghExec(args);
@@ -291,10 +446,10 @@ async function handleUpdate(update, cfg) {
         pushHistory(chatId, threadId, 'Owner', `Xem xét PR #${pr.number}: ${pr.title}`);
         const reply = runRoleCli(parsed.action, prompt, hist);
         pushHistory(chatId, threadId, parsed.action === 'advisor' ? 'Advisor' : 'Expert', reply);
-        await sendMessage(token, chatId, reply, { threadId });
+        await sendMessage(token, chatId, reply, { threadId, replyMarkup: buildFeedbackKeyboard() });
       }
     } catch (err) {
-      await sendMessage(token, chatId, `❌ Lỗi xử lý #${parsed.prNumber}: ${err.message}`, { threadId });
+      await sendMessage(token, chatId, `❌ Lỗi xử lý: ${err.message}`, { threadId });
     }
     return;
   }
@@ -323,6 +478,20 @@ async function handleUpdate(update, cfg) {
         } else if (intent.action === 'clear') {
           historyMap.delete(`${chatId}:${threadId || 0}`);
           await sendMessage(token, chatId, '🧹 Đã xóa lịch sử hội thoại — bắt đầu chủ đề mới nhé!', { threadId });
+        } else if (intent.action === 'handoff') {
+          const hist = getHistory(chatId, threadId);
+          const payload = buildHandoffIssuePayload(hist);
+          writeHandoffFile('.agents/pipeline/latest_telegram_handoff.md', `# ${payload.title}\n\n${payload.body}`);
+          const created = createHandoffIssue(repo, payload);
+          const kb = created.issueNumber
+            ? { inline_keyboard: [[{ text: `🛠️ Chạy Auto-Fix #${created.issueNumber} ngay`, callback_data: `runfix:${created.issueNumber}` }]] }
+            : undefined;
+          await sendMessage(
+            token,
+            chatId,
+            `📤 Đã chuyển toàn bộ nhận xét Advisor/Expert sang GitHub Issue ${created.issueNumber ? `#${created.issueNumber}` : ''} (nhãn \`auto-fix\`):\n${created.url}\n• Đã lưu thêm tại \`.agents/pipeline/latest_telegram_handoff.md\`.`,
+            { threadId, replyMarkup: kb }
+          );
         } else if (intent.action === 'status') {
           const paused = fs.existsSync(path.resolve(pauseFile));
           const prs = listOpenPrs(repo);
@@ -363,11 +532,11 @@ async function handleUpdate(update, cfg) {
           getHistory(chatId, threadId)
         );
         pushHistory(chatId, threadId, 'Expert', expReply);
-        await sendMessage(token, chatId, expReply, { threadId });
+        await sendMessage(token, chatId, expReply, { threadId, replyMarkup: buildFeedbackKeyboard() });
       } else {
         const reply = runRoleCli(intent.role, intent.prompt, hist);
         pushHistory(chatId, threadId, intent.role === 'advisor' ? 'Advisor' : 'Expert', reply);
-        await sendMessage(token, chatId, reply, { threadId });
+        await sendMessage(token, chatId, reply, { threadId, replyMarkup: buildFeedbackKeyboard() });
       }
     } catch (err) {
       await sendMessage(token, chatId, `❌ Lỗi trả lời hội thoại: ${err.message}`, { threadId });
@@ -414,7 +583,7 @@ async function handleUpdate(update, cfg) {
       pushHistory(chatId, threadId, 'Owner', cmd.args);
       const reply = runRoleCli(cmd.command, cmd.args, hist);
       pushHistory(chatId, threadId, cmd.command === 'advisor' ? 'Advisor' : 'Expert', reply);
-      await sendMessage(token, chatId, reply, { threadId });
+      await sendMessage(token, chatId, reply, { threadId, replyMarkup: buildFeedbackKeyboard() });
     } else if (cmd.command === 'discuss') {
       if (!cmd.args) {
         await sendMessage(token, chatId, 'Cách dùng: /discuss <chủ đề để cả Advisor và Expert cùng bàn luận>', { threadId });
@@ -432,7 +601,7 @@ async function handleUpdate(update, cfg) {
         getHistory(chatId, threadId)
       );
       pushHistory(chatId, threadId, 'Expert', expReply);
-      await sendMessage(token, chatId, expReply, { threadId });
+      await sendMessage(token, chatId, expReply, { threadId, replyMarkup: buildFeedbackKeyboard() });
     } else if (cmd.command === 'clear') {
       historyMap.delete(`${chatId}:${threadId || 0}`);
       await sendMessage(token, chatId, '🧹 Đã xóa lịch sử hội thoại của nhóm này — sẵn sàng cho chủ đề mới.', { threadId });

@@ -11,6 +11,8 @@ import {
   formatConversationContext,
   parseCallbackData,
   buildPrKeyboard,
+  buildFeedbackKeyboard,
+  buildHandoffIssuePayload,
   formatPrListMessage,
   togglePauseFile,
 } from './telegram-orchestrator.mjs';
@@ -41,6 +43,9 @@ test('parseCommand handles bot mention suffix and multi-word args', () => {
 test('parseCallbackData parses valid actions and rejects tampered strings', () => {
   assert.deepEqual(parseCallbackData('approve:215'), { action: 'approve', prNumber: 215 });
   assert.deepEqual(parseCallbackData('advisor:42'), { action: 'advisor', prNumber: 42 });
+  assert.deepEqual(parseCallbackData('handoff:issue'), { action: 'handoff', mode: 'issue' });
+  assert.deepEqual(parseCallbackData('handoff:run'), { action: 'handoff', mode: 'run' });
+  assert.deepEqual(parseCallbackData('runfix:99'), { action: 'runfix', issueNumber: 99 });
   assert.equal(parseCallbackData('merge:215'), null);
   assert.equal(parseCallbackData('approve:215;rm -rf'), null);
 });
@@ -113,4 +118,25 @@ test('formatConversationContext keeps latest turns', () => {
   ]);
   assert.ok(ctx.includes('Owner: Câu 1'));
   assert.ok(ctx.includes('Advisor: Đáp 1'));
+});
+
+test('buildFeedbackKeyboard and buildHandoffIssuePayload package council feedback for auto-fix', () => {
+  const kb = buildFeedbackKeyboard();
+  assert.equal(kb.inline_keyboard[0][0].callback_data, 'handoff:issue');
+  assert.equal(kb.inline_keyboard[0][1].callback_data, 'handoff:run');
+
+  const payload = buildHandoffIssuePayload([
+    { speaker: 'Owner', text: 'Tách phần Firebase CD ra cho gọn' },
+    { speaker: 'Advisor', text: '[Advisor] Nên tách rõ 2 PR.' },
+    { speaker: 'Expert', text: '[Expert] Bổ sung test biên cho version_code.' },
+  ]);
+  assert.ok(payload.title.startsWith('[Council Handoff]'));
+  assert.deepEqual(payload.labels, ['auto-fix', 'from-telegram-council']);
+  assert.ok(payload.body.includes('<!-- telegram-council-handoff -->'));
+  assert.ok(payload.body.includes('[Expert] Bổ sung test biên'));
+
+  assert.deepEqual(
+    detectConversationalIntent('gửi nhận xét này cho agent làm tiếp', ''),
+    { type: 'action', action: 'handoff' }
+  );
 });
