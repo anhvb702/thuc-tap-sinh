@@ -1,0 +1,124 @@
+name: CI Checklist Verify
+
+on:
+  push:
+    branches:
+      - '**'
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      only_checks:
+        description: 'Optional comma-separated check IDs to run (leave blank for all matching)'
+        required: false
+        default: ''
+      dry_run:
+        description: 'Dry run only (show matched checks without executing)'
+        type: boolean
+        required: false
+        default: false
+
+concurrency:
+  group: ci-checklist-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+  pull-requests: write
+
+jobs:
+  verify-checklist:
+    name: Verify Checklist
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Plan matching checklist tasks
+        id: plan
+        env:
+          GITHUB_EVENT_BEFORE: ${{ github.event.before }}
+        run: |
+          ARGS="--plan-json"
+          if [ -n "${{ inputs.only_checks }}" ]; then
+            ARGS="$ARGS --only ${{ inputs.only_checks }}"
+          fi
+          PLAN_JSON=$(node scripts/ci-checklist-runner.mjs $ARGS)
+          echo "$PLAN_JSON"
+          NEEDS_JDK=$(echo "$PLAN_JSON" | node -e "const d = JSON.parse(require('fs').readFileSync(0,'utf8')); console.log(d.needsJdk ? 'true' : 'false');")
+          echo "needs_jdk=$NEEDS_JDK" >> "$GITHUB_OUTPUT"
+
+      - name: Set up JDK 21 (only when Gradle/JDK checks are matched)
+        if: steps.plan.outputs.needs_jdk == 'true' && inputs.dry_run != true
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Set up Gradle
+        if: steps.plan.outputs.needs_jdk == 'true' && inputs.dry_run != true
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Grant execute permission for gradlew
+        if: steps.plan.outputs.needs_jdk == 'true' && inputs.dry_run != true
+        run: chmod +x gradlew
+
+      - name: Run CI Checklist
+        id: runner
+        env:
+          GITHUB_EVENT_BEFORE: ${{ github.event.before }}
+        run: |
+          set +e
+          ARGS="--summary-file /tmp/ci-checklist-summary.md --json-file /tmp/ci-checklist-result.json"
+          if [ -n "${{ inputs.only_checks }}" ]; then
+            ARGS="$ARGS --only ${{ inputs.only_checks }}"
+          fi
+          if [ "${{ inputs.dry_run }}" = "true" ]; then
+            ARGS="$ARGS --dry-run"
+          fi
+          node scripts/ci-checklist-runner.mjs $ARGS
+          EXIT_CODE=$?
+          echo "exit_code=$EXIT_CODE" >> "$GITHUB_OUTPUT"
+          exit 0
+
+      - name: Publish GitHub Job Summary
+        if: always()
+        run: |
+          if [ -f /tmp/ci-checklist-summary.md ]; then
+            cat /tmp/ci-checklist-summary.md >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+      - name: Upsert PR Checklist Comment
+        if: >-
+          always() &&
+          github.event_name == 'pull_request' &&
+          github.event.pull_request.head.repo.full_name == github.repository
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          REPO: ${{ github.repository }}
+        run: |
+          if [ ! -f /tmp/ci-checklist-summary.md ]; then
+            exit 0
+          fi
+          EXISTING_ID=$(gh api "repos/${REPO}/issues/${PR_NUMBER}/comments" \
+            --jq '.[] | select(.body | contains("<!-- ci-checklist-report -->")) | .id' | head -n 1)
+          if [ -n "$EXISTING_ID" ]; then
+            gh api -X PATCH "repos/${REPO}/issues/comments/${EXISTING_ID}" \
+              -F body=@/tmp/ci-checklist-summary.md > /dev/null
+          else
+            gh pr comment "$PR_NUMBER" --body-file /tmp/ci-checklist-summary.md
+          fi
+
+      - name: Enforce Checklist Gate
+        run: |
+          if [ "${{ steps.runner.outputs.exit_code }}" != "0" ]; then
+            echo "::error::CI Checklist BLOCKED — một hoặc nhiều task bắt buộc chưa đạt."
+            exit 1
+          fi

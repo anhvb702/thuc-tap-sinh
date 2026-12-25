@@ -1,0 +1,711 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CI Checklist Designer</title>
+  <style>
+    :root {
+      --bg: #f6f4ee;
+      --surface: #ffffff;
+      --surface-alt: #f0ede4;
+      --border: #dcd6c8;
+      --text: #222723;
+      --muted: #5c655e;
+      --accent: #3f6b54;
+      --accent-hover: #315642;
+      --accent-soft: #e4efe8;
+      --danger: #b54534;
+      --danger-soft: #fbeae7;
+      --warn: #9a6700;
+      --warn-soft: #fdf3dc;
+      --radius: 12px;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      --sans: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: var(--sans);
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.45;
+    }
+
+    header {
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding: 16px 24px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      position: sticky;
+      top: 0;
+      z-index: 10;
+    }
+    header h1 {
+      margin: 0;
+      font-size: 1.2rem;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    header p {
+      margin: 2px 0 0;
+      font-size: 0.85rem;
+      color: var(--muted);
+    }
+
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+
+    button, .btn {
+      font: inherit;
+      font-size: 0.86rem;
+      font-weight: 600;
+      padding: 8px 14px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      cursor: pointer;
+      transition: background 0.15s, border-color 0.15s;
+    }
+    button:hover { background: var(--surface-alt); }
+    button.primary {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #fff;
+    }
+    button.primary:hover { background: var(--accent-hover); }
+    button.danger {
+      color: var(--danger);
+      border-color: #e9c4be;
+      background: var(--danger-soft);
+    }
+    button.small { padding: 4px 9px; font-size: 0.78rem; }
+
+    .layout {
+      max-width: 1440px;
+      margin: 0 auto;
+      padding: 20px 24px 48px;
+      display: grid;
+      grid-template-columns: minmax(0, 1.35fr) minmax(340px, 0.9fr);
+      gap: 20px;
+      align-items: start;
+    }
+    @media (max-width: 980px) {
+      .layout { grid-template-columns: 1fr; }
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px 18px;
+      margin-bottom: 16px;
+    }
+    .card-title {
+      font-size: 0.95rem;
+      font-weight: 700;
+      margin: 0 0 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+    @media (max-width: 640px) { .grid-2 { grid-template-columns: 1fr; } }
+
+    label {
+      display: block;
+      font-size: 0.78rem;
+      font-weight: 600;
+      color: var(--muted);
+      margin-bottom: 4px;
+    }
+    input[type="text"], input[type="number"], select, textarea {
+      width: 100%;
+      font: inherit;
+      font-size: 0.88rem;
+      padding: 7px 10px;
+      border-radius: 7px;
+      border: 1px solid var(--border);
+      background: #fff;
+      color: var(--text);
+    }
+    input.mono, textarea.mono { font-family: var(--mono); font-size: 0.82rem; }
+
+    .presets {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .check-item {
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px;
+      margin-bottom: 12px;
+      background: #fff;
+    }
+    .check-item.disabled { opacity: 0.62; background: #faf9f5; }
+    .check-item.sim-run { border-left: 4px solid var(--accent); }
+    .check-item.sim-skip { border-left: 4px solid #c5bfb1; }
+
+    .check-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+    .check-head-left {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .badge {
+      display: inline-block;
+      font-size: 0.74rem;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 999px;
+    }
+    .badge.run { background: var(--accent-soft); color: var(--accent); }
+    .badge.skip { background: var(--surface-alt); color: var(--muted); }
+    .badge.required { background: var(--danger-soft); color: var(--danger); }
+    .badge.advisory { background: var(--warn-soft); color: var(--warn); }
+
+    .sim-note {
+      font-size: 0.78rem;
+      color: var(--muted);
+      margin-top: 6px;
+    }
+
+    .sticky-right { position: sticky; top: 84px; }
+
+    pre.json-out {
+      margin: 0;
+      padding: 14px;
+      border-radius: 8px;
+      background: #1c201d;
+      color: #e9efe9;
+      font-family: var(--mono);
+      font-size: 0.78rem;
+      max-height: 480px;
+      overflow: auto;
+      white-space: pre;
+    }
+
+    .status-bar {
+      font-size: 0.82rem;
+      padding: 8px 12px;
+      border-radius: 8px;
+      margin-bottom: 12px;
+      font-weight: 600;
+    }
+    .status-bar.ok { background: var(--accent-soft); color: var(--accent); }
+    .status-bar.err { background: var(--danger-soft); color: var(--danger); }
+
+    .cmd-box {
+      font-family: var(--mono);
+      font-size: 0.78rem;
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 10px;
+      word-break: break-all;
+      margin-top: 8px;
+    }
+
+    .toast {
+      position: fixed;
+      bottom: 20px;
+      right: 20px;
+      background: #222723;
+      color: #fff;
+      padding: 10px 16px;
+      border-radius: 8px;
+      font-size: 0.85rem;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s;
+    }
+    .toast.show { opacity: 1; }
+  </style>
+</head>
+<body>
+  <header>
+    <div>
+      <h1>CI Checklist Designer</h1>
+      <p>Thiết kế bộ task bắt buộc PASS để Verify trên mọi nhánh push — xuất ra <code>.github/ci-checklist.json</code></p>
+    </div>
+    <div class="toolbar">
+      <input type="file" id="importFile" accept=".json" hidden />
+      <button id="btnImport">Import JSON</button>
+      <button id="btnCopy">Copy JSON</button>
+      <button id="btnDownload" class="primary">Tải .github/ci-checklist.json</button>
+    </div>
+  </header>
+
+  <main class="layout">
+    <section>
+      <div class="card">
+        <div class="card-title">1. Thông tin dự án & Preset nạp nhanh</div>
+        <div class="grid-2" style="margin-bottom: 12px;">
+          <div>
+            <label for="projectName">Tên dự án</label>
+            <input id="projectName" type="text" placeholder="YourRefri" />
+          </div>
+          <div>
+            <label for="projectDesc">Mô tả ngắn</label>
+            <input id="projectDesc" type="text" placeholder="Checklist CI tự động..." />
+          </div>
+        </div>
+        <div class="presets">
+          <button type="button" class="small" data-preset="yourrefri">Preset: YourRefri (Android/KMM)</button>
+          <button type="button" class="small" data-preset="node">Preset: Node / TypeScript</button>
+          <button type="button" class="small" data-preset="python">Preset: Python</button>
+          <button type="button" class="small" data-preset="blank">Trống (1 task mẫu)</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">
+          <span>2. Giả lập nhánh Push (Xem trước task nào sẽ chạy)</span>
+          <span id="simSummary" class="badge run"></span>
+        </div>
+        <div class="grid-2">
+          <div>
+            <label for="simBranch">Tên nhánh thử nghiệm</label>
+            <input id="simBranch" class="mono" type="text" value="feat/new-feature" placeholder="feat/abc, fix/bug, release/1.0, main" />
+          </div>
+          <div>
+            <label for="simFiles">File thay đổi (cách nhau dấu phẩy, để trống = bỏ qua lọc path)</label>
+            <input id="simFiles" class="mono" type="text" value="shared/src/Main.kt, composeApp/src/Home.kt" placeholder="README.md, shared/src/Foo.kt" />
+          </div>
+        </div>
+        <div class="cmd-box" id="localCmd"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">
+          <span>3. Danh sách Task Checklist (<span id="checkCount">0</span>)</span>
+          <button type="button" id="btnAddCheck" class="primary small">+ Thêm Task</button>
+        </div>
+        <div id="checksContainer"></div>
+      </div>
+    </section>
+
+    <aside class="sticky-right">
+      <div class="card">
+        <div class="card-title">Preview <code>.github/ci-checklist.json</code></div>
+        <div id="validationBar" class="status-bar ok">Hợp lệ — sẵn sàng lưu vào .github/ci-checklist.json</div>
+        <pre class="json-out" id="jsonPreview"></pre>
+      </div>
+    </aside>
+  </main>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    const PRESETS = {
+      yourrefri: {
+        version: 1,
+        projectName: "YourRefri",
+        description: "Checklist CI tự động xác minh trên mọi nhánh khi push hoặc mở PR.",
+        checks: [
+          {
+            id: "runner-unit-tests",
+            name: "CI Checklist Runner Self-Test",
+            branches: ["**"],
+            paths: ["scripts/ci-checklist-runner.mjs", "scripts/ci-checklist-runner.test.mjs", ".github/ci-checklist.json"],
+            run: "node --test scripts/ci-checklist-runner.test.mjs",
+            severity: "required",
+            enabled: true,
+            timeoutSeconds: 60,
+            requires: ["node"]
+          },
+          {
+            id: "shared-unit-tests",
+            name: "Shared Module Unit Tests (:shared)",
+            branches: ["**"],
+            paths: ["shared/**", "build.gradle.kts", "settings.gradle.kts", "gradle/**"],
+            run: "./gradlew :shared:testDebugUnitTest --no-configuration-cache --stacktrace",
+            severity: "required",
+            enabled: true,
+            timeoutSeconds: 600,
+            requires: ["jdk", "gradle"]
+          },
+          {
+            id: "compose-unit-tests",
+            name: "ComposeApp Unit Tests (:composeApp)",
+            branches: ["**"],
+            paths: ["composeApp/**", "shared/**", "build.gradle.kts", "settings.gradle.kts", "gradle/**"],
+            run: "./gradlew :composeApp:testDebugUnitTest --no-configuration-cache --stacktrace",
+            severity: "required",
+            enabled: true,
+            timeoutSeconds: 600,
+            requires: ["jdk", "gradle"]
+          },
+          {
+            id: "compose-debug-apk",
+            name: "Build Debug APK",
+            branches: ["main", "feat/**", "fix/**", "release/**"],
+            paths: ["composeApp/**", "shared/**", "build.gradle.kts", "settings.gradle.kts", "gradle/**"],
+            run: "./gradlew :composeApp:assembleDebug --no-configuration-cache --stacktrace",
+            severity: "required",
+            enabled: true,
+            timeoutSeconds: 600,
+            requires: ["jdk", "gradle"]
+          },
+          {
+            id: "risk-gate-advisory",
+            name: "Risk Gate Diff Audit",
+            branches: ["feat/**", "fix/**", "release/**"],
+            paths: [],
+            run: "bash scripts/risk_gate.sh origin/main",
+            severity: "advisory",
+            enabled: true,
+            timeoutSeconds: 60,
+            requires: []
+          },
+          {
+            id: "release-aab-r8",
+            name: "Build Release AAB & R8 Shrink Check",
+            branches: ["release/**"],
+            paths: [],
+            run: "./gradlew :composeApp:bundleRelease --no-configuration-cache --stacktrace",
+            severity: "required",
+            enabled: true,
+            timeoutSeconds: 900,
+            requires: ["jdk", "gradle"]
+          }
+        ]
+      },
+      node: {
+        version: 1,
+        projectName: "My Node App",
+        description: "Checklist CI cho dự án Node/TypeScript.",
+        checks: [
+          { id: "lint", name: "ESLint", branches: ["**"], paths: ["src/**"], run: "npm run lint", severity: "required", enabled: true, timeoutSeconds: 120, requires: ["node"] },
+          { id: "typecheck", name: "TypeScript Check", branches: ["**"], paths: ["src/**", "tsconfig.json"], run: "npm run typecheck", severity: "required", enabled: true, timeoutSeconds: 180, requires: ["node"] },
+          { id: "unit-tests", name: "Unit Tests", branches: ["**"], paths: [], run: "npm test", severity: "required", enabled: true, timeoutSeconds: 300, requires: ["node"] },
+          { id: "build", name: "Production Build", branches: ["main", "release/**"], paths: [], run: "npm run build", severity: "required", enabled: true, timeoutSeconds: 300, requires: ["node"] }
+        ]
+      },
+      python: {
+        version: 1,
+        projectName: "My Python Service",
+        description: "Checklist CI cho dự án Python.",
+        checks: [
+          { id: "ruff", name: "Ruff Lint", branches: ["**"], paths: ["**/*.py"], run: "ruff check .", severity: "required", enabled: true, timeoutSeconds: 120, requires: [] },
+          { id: "pytest", name: "Pytest Suite", branches: ["**"], paths: [], run: "pytest -q", severity: "required", enabled: true, timeoutSeconds: 300, requires: [] }
+        ]
+      },
+      blank: {
+        version: 1,
+        projectName: "Custom Repo",
+        description: "Checklist tùy chỉnh.",
+        checks: [
+          { id: "smoke-check", name: "Smoke Check", branches: ["**"], paths: [], run: "echo 'CI checklist OK'", severity: "required", enabled: true, timeoutSeconds: 60, requires: [] }
+        ]
+      }
+    };
+
+    let state = structuredClone(PRESETS.yourrefri);
+
+    function globToRegExp(pattern) {
+      const normalized = String(pattern).replace(/\\/g, "/").trim();
+      let regex = "^";
+      for (let i = 0; i < normalized.length; ) {
+        const ch = normalized[i];
+        if (ch === "*") {
+          if (normalized[i + 1] === "*") {
+            if (normalized[i + 2] === "/") { regex += "(?:.*/)?"; i += 3; continue; }
+            regex += ".*"; i += 2; continue;
+          }
+          regex += "[^/]*"; i += 1; continue;
+        }
+        if (ch === "?") { regex += "[^/]"; i += 1; continue; }
+        regex += /[.+^${}()|[\]\\]/.test(ch) ? "\\" + ch : ch;
+        i += 1;
+      }
+      return new RegExp(regex + "$");
+    }
+
+    function matchesAnyPattern(value, patterns) {
+      if (!Array.isArray(patterns) || patterns.length === 0) return true;
+      const v = String(value).replace(/\\/g, "/");
+      const pos = [], neg = [];
+      for (const raw of patterns) {
+        const p = String(raw).trim();
+        if (!p) continue;
+        if (p.startsWith("!")) neg.push(globToRegExp(p.slice(1)));
+        else pos.push(globToRegExp(p));
+      }
+      const ok = pos.length === 0 ? true : pos.some(r => r.test(v));
+      return ok && !neg.some(r => r.test(v));
+    }
+
+    function simulateCheck(check, branch, changedFiles) {
+      if (check.enabled === false) return { run: false, reason: "Đang tắt (disabled)" };
+      if (!matchesAnyPattern(branch, check.branches)) {
+        return { run: false, reason: `Nhánh "${branch}" không khớp [${check.branches.join(", ")}]` };
+      }
+      if (check.paths && check.paths.length > 0 && changedFiles.length > 0) {
+        if (!changedFiles.some(f => matchesAnyPattern(f, check.paths))) {
+          return { run: false, reason: `Không có file thay đổi khớp [${check.paths.join(", ")}]` };
+        }
+      }
+      return { run: true, reason: "Sẽ chạy trên nhánh này" };
+    }
+
+    function validate(cfg) {
+      const errs = [];
+      const seen = new Set();
+      cfg.checks.forEach((c, idx) => {
+        if (!/^[a-zA-Z0-9._-]+$/.test(c.id || "")) errs.push(`Task #${idx + 1}: ID chỉ dùng chữ, số, -, _, .`);
+        else if (seen.has(c.id)) errs.push(`Trùng ID "${c.id}"`);
+        else seen.add(c.id);
+        if (!c.name?.trim()) errs.push(`Task #${idx + 1}: thiếu tên`);
+        if (!c.run?.trim()) errs.push(`Task #${idx + 1}: thiếu lệnh chạy`);
+        if (!c.branches || c.branches.length === 0) errs.push(`Task #${idx + 1}: cần ít nhất 1 pattern nhánh`);
+      });
+      return errs;
+    }
+
+    function parseCsv(str) {
+      return str.split(",").map(s => s.trim()).filter(Boolean);
+    }
+
+    function toast(msg) {
+      const el = document.getElementById("toast");
+      el.textContent = msg;
+      el.classList.add("show");
+      setTimeout(() => el.classList.remove("show"), 2000);
+    }
+
+    function render() {
+      document.getElementById("projectName").value = state.projectName || "";
+      document.getElementById("projectDesc").value = state.description || "";
+      document.getElementById("checkCount").textContent = state.checks.length;
+
+      const simBranch = document.getElementById("simBranch").value.trim() || "main";
+      const simFiles = parseCsv(document.getElementById("simFiles").value);
+
+      let runCount = 0;
+      const container = document.getElementById("checksContainer");
+      container.innerHTML = "";
+
+      state.checks.forEach((check, idx) => {
+        const sim = simulateCheck(check, simBranch, simFiles);
+        if (sim.run) runCount++;
+
+        const div = document.createElement("div");
+        div.className = `check-item ${check.enabled === false ? "disabled" : ""} ${sim.run ? "sim-run" : "sim-skip"}`;
+        div.innerHTML = `
+          <div class="check-head">
+            <div class="check-head-left">
+              <input type="checkbox" ${check.enabled !== false ? "checked" : ""} data-field="enabled" data-idx="${idx}" />
+              <strong>${escapeHtml(check.name || "(Chưa đặt tên)")}</strong>
+              <span class="badge ${check.severity}">${check.severity}</span>
+              <span class="badge ${sim.run ? "run" : "skip"}">${sim.run ? "WILL RUN" : "SKIP"}</span>
+            </div>
+            <div class="toolbar">
+              <button type="button" class="small" data-action="up" data-idx="${idx}" ${idx === 0 ? "disabled" : ""}>↑</button>
+              <button type="button" class="small" data-action="down" data-idx="${idx}" ${idx === state.checks.length - 1 ? "disabled" : ""}>↓</button>
+              <button type="button" class="small" data-action="dup" data-idx="${idx}">Nhân bản</button>
+              <button type="button" class="small danger" data-action="del" data-idx="${idx}">Xóa</button>
+            </div>
+          </div>
+          <div class="grid-2" style="margin-bottom:8px;">
+            <div>
+              <label>ID (duy nhất)</label>
+              <input type="text" class="mono" value="${escapeAttr(check.id)}" data-field="id" data-idx="${idx}" />
+            </div>
+            <div>
+              <label>Tên hiển thị</label>
+              <input type="text" value="${escapeAttr(check.name)}" data-field="name" data-idx="${idx}" />
+            </div>
+          </div>
+          <div class="grid-2" style="margin-bottom:8px;">
+            <div>
+              <label>Branches (glob, cách nhau dấu phẩy)</label>
+              <input type="text" class="mono" value="${escapeAttr((check.branches || []).join(", "))}" data-field="branches" data-idx="${idx}" />
+            </div>
+            <div>
+              <label>Paths (tùy chọn, trống = luôn chạy)</label>
+              <input type="text" class="mono" value="${escapeAttr((check.paths || []).join(", "))}" data-field="paths" data-idx="${idx}" />
+            </div>
+          </div>
+          <div style="margin-bottom:8px;">
+            <label>Lệnh chạy (shell command)</label>
+            <input type="text" class="mono" value="${escapeAttr(check.run)}" data-field="run" data-idx="${idx}" />
+          </div>
+          <div class="grid-2">
+            <div>
+              <label>Mức độ (Severity)</label>
+              <select data-field="severity" data-idx="${idx}">
+                <option value="required" ${check.severity === "required" ? "selected" : ""}>required (Bắt buộc PASS mới Verify)</option>
+                <option value="advisory" ${check.severity === "advisory" ? "selected" : ""}>advisory (Cảnh báo, không chặn)</option>
+              </select>
+            </div>
+            <div>
+              <label>Timeout (giây)</label>
+              <input type="number" min="5" value="${check.timeoutSeconds || 600}" data-field="timeoutSeconds" data-idx="${idx}" />
+            </div>
+          </div>
+          <div class="sim-note">Giả lập: ${escapeHtml(sim.reason)}</div>
+        `;
+        container.appendChild(div);
+      });
+
+      document.getElementById("simSummary").textContent = `${runCount}/${state.checks.length} task sẽ chạy`;
+      const filesArg = simFiles.length ? ` --changed-files "${simFiles.join(",")}"` : "";
+      document.getElementById("localCmd").textContent =
+        `node scripts/ci-checklist-runner.mjs --branch "${simBranch}"${filesArg} --dry-run`;
+
+      updatePreview();
+    }
+
+    function updatePreview() {
+      const errs = validate(state);
+      const bar = document.getElementById("validationBar");
+      if (errs.length === 0) {
+        bar.className = "status-bar ok";
+        bar.textContent = "Hợp lệ — sẵn sàng lưu vào .github/ci-checklist.json";
+      } else {
+        bar.className = "status-bar err";
+        bar.textContent = "Lỗi config: " + errs.join(" · ");
+      }
+      document.getElementById("jsonPreview").textContent = JSON.stringify(state, null, 2);
+    }
+
+    function escapeHtml(s) {
+      return String(s ?? "").replace(/[&<>"']/g, m => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[m]));
+    }
+    function escapeAttr(s) { return escapeHtml(s); }
+
+    document.getElementById("projectName").addEventListener("input", e => { state.projectName = e.target.value; updatePreview(); });
+    document.getElementById("projectDesc").addEventListener("input", e => { state.description = e.target.value; updatePreview(); });
+    document.getElementById("simBranch").addEventListener("input", render);
+    document.getElementById("simFiles").addEventListener("input", render);
+
+    document.querySelectorAll("[data-preset]").forEach(btn => {
+      btn.addEventListener("click", () => {
+        state = structuredClone(PRESETS[btn.dataset.preset]);
+        render();
+        toast("Đã nạp preset: " + btn.textContent);
+      });
+    });
+
+    document.getElementById("btnAddCheck").addEventListener("click", () => {
+      state.checks.push({
+        id: `custom-check-${state.checks.length + 1}`,
+        name: "New Checklist Task",
+        branches: ["**"],
+        paths: [],
+        run: "echo 'OK'",
+        severity: "required",
+        enabled: true,
+        timeoutSeconds: 300,
+        requires: []
+      });
+      render();
+    });
+
+    document.getElementById("checksContainer").addEventListener("input", e => {
+      const idx = Number(e.target.dataset.idx);
+      const field = e.target.dataset.field;
+      if (Number.isNaN(idx) || !field) return;
+      const check = state.checks[idx];
+      if (field === "branches" || field === "paths") check[field] = parseCsv(e.target.value);
+      else if (field === "timeoutSeconds") check[field] = Math.max(5, Number(e.target.value) || 60);
+      else check[field] = e.target.value;
+      updatePreview();
+    });
+
+    document.getElementById("checksContainer").addEventListener("change", e => {
+      const idx = Number(e.target.dataset.idx);
+      const field = e.target.dataset.field;
+      if (Number.isNaN(idx) || !field) return;
+      if (field === "enabled") state.checks[idx].enabled = e.target.checked;
+      else if (field === "severity") state.checks[idx].severity = e.target.value;
+      render();
+    });
+
+    document.getElementById("checksContainer").addEventListener("click", e => {
+      const action = e.target.dataset.action;
+      const idx = Number(e.target.dataset.idx);
+      if (!action || Number.isNaN(idx)) return;
+      if (action === "up" && idx > 0) {
+        [state.checks[idx - 1], state.checks[idx]] = [state.checks[idx], state.checks[idx - 1]];
+      } else if (action === "down" && idx < state.checks.length - 1) {
+        [state.checks[idx + 1], state.checks[idx]] = [state.checks[idx], state.checks[idx + 1]];
+      } else if (action === "dup") {
+        const copy = structuredClone(state.checks[idx]);
+        copy.id = copy.id + "-copy";
+        state.checks.splice(idx + 1, 0, copy);
+      } else if (action === "del") {
+        state.checks.splice(idx, 1);
+      }
+      render();
+    });
+
+    document.getElementById("btnCopy").addEventListener("click", async () => {
+      await navigator.clipboard.writeText(JSON.stringify(state, null, 2));
+      toast("Đã copy JSON vào clipboard");
+    });
+
+    document.getElementById("btnDownload").addEventListener("click", () => {
+      const blob = new Blob([JSON.stringify(state, null, 2) + "\n"], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "ci-checklist.json";
+      a.click();
+      URL.revokeObjectURL(url);
+      toast("Đã tải ci-checklist.json (lưu vào .github/ci-checklist.json)");
+    });
+
+    document.getElementById("btnImport").addEventListener("click", () => {
+      document.getElementById("importFile").click();
+    });
+
+    document.getElementById("importFile").addEventListener("change", async e => {
+      const file = e.target.files[0];
+      if (!file) return;
+      try {
+        const parsed = JSON.parse(await file.text());
+        if (!Array.isArray(parsed.checks)) throw new Error("Thiếu mảng checks");
+        state = parsed;
+        render();
+        toast("Đã import " + file.name);
+      } catch (err) {
+        toast("Lỗi import JSON: " + err.message);
+      }
+      e.target.value = "";
+    });
+
+    render();
+  </script>
+</body>
+</html>

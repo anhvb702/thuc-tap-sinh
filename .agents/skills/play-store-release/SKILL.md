@@ -24,6 +24,7 @@ gh run list --workflow=release.yml --limit 5
 ```
 - Nếu `android-ci.yml` gần nhất trên `origin/main` đang **FAIL** → dừng lại, báo người dùng sửa CI trước khi release.
 - Lấy `headSha` của lần chạy `release.yml` thành công gần nhất (`last_release_sha`). Nếu `origin/main` chưa có commit mới hơn `last_release_sha`, báo người dùng để tránh build trùng vô ích.
+- Nếu đợt thay đổi có chạm quyền Android (`AndroidManifest.xml`), SDK/Firebase, Privacy Policy, Data Safety hoặc metadata cửa hàng → chạy kiểm tra trước bằng skill `app-store-compliance` và xử lý hết finding mức Critical trước khi phát hành.
 
 ### Bước 2 — Xác định `version_code`, `version_name` và `release_status`
 - Đọc `version_code` đã dùng gần nhất từ tên artifact (`yourrefri-release-aab-<version_name>-<version_code>`) hoặc hỏi người dùng nếu lần đầu upload:

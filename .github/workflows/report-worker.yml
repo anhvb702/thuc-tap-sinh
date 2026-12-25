@@ -1,0 +1,63 @@
+name: Report Worker (Crash & User Feedback -> GitHub Issues)
+
+on:
+  schedule:
+    # Chạy định kỳ mỗi 6 giờ (UTC)
+    - cron: '0 */6 * * *'
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: 'Chỉ chạy thử (không tạo Issue / không gửi Telegram)'
+        type: boolean
+        required: false
+        default: true
+      max_new_issues:
+        description: 'Số Issue tối đa tạo mới trong 1 lượt'
+        required: false
+        default: '5'
+        type: string
+
+concurrency:
+  group: report-worker
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  collect-reports:
+    name: Collect Reports & Sync Issues
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Run Report Worker
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+          REPORT_SOURCE_URL: ${{ secrets.REPORT_SOURCE_URL }}
+          REPORT_SOURCE_TOKEN: ${{ secrets.REPORT_SOURCE_TOKEN }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          TELEGRAM_ISSUES_TOPIC_ID: ${{ vars.TELEGRAM_ISSUES_TOPIC_ID }}
+          MAX_NEW_ISSUES: ${{ inputs.max_new_issues || '5' }}
+        run: |
+          ARGS="--summary-file /tmp/report-worker-summary.md"
+          if [ "${{ inputs.dry_run }}" = "true" ]; then
+            ARGS="$ARGS --dry-run"
+          fi
+          node scripts/report-worker.mjs $ARGS
+
+      - name: Publish Job Summary
+        if: always()
+        run: |
+          if [ -f /tmp/report-worker-summary.md ]; then
+            cat /tmp/report-worker-summary.md >> "$GITHUB_STEP_SUMMARY"
+          fi

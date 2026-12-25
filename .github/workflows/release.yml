@@ -1,15 +1,26 @@
 name: Android Release AAB
 
 on:
+  push:
+    branches:
+      - main
+    paths:
+      - "composeApp/**"
+      - "shared/**"
+      - "gradle/**"
+      - "build.gradle.kts"
+      - "settings.gradle.kts"
   workflow_dispatch:
     inputs:
       version_code:
-        description: "Google Play versionCode (số nguyên dương tăng dần)"
-        required: true
+        description: "Google Play versionCode (số nguyên dương, hoặc 'auto' để tự tăng)"
+        required: false
+        default: "auto"
         type: string
       version_name:
-        description: "versionName hiển thị (ví dụ 1.0.0)"
-        required: true
+        description: "versionName hiển thị (ví dụ 1.0.8, hoặc 'auto' để tự sinh)"
+        required: false
+        default: "auto"
         type: string
       upload_to_play:
         description: "Tự động đẩy .aab + mapping.txt lên Google Play Console (cần secret PLAY_SERVICE_ACCOUNT_JSON)"
@@ -48,6 +59,27 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Resolve version_code and version_name
+        id: ver
+        run: |
+          VER_JSON=$(node scripts/next-version-code.mjs \
+            --channel play \
+            --base-offset 20 \
+            --base-version-name "1.0" \
+            --run-number "${{ github.run_number }}" \
+            --explicit-code "${{ inputs.version_code || 'auto' }}" \
+            --explicit-name "${{ inputs.version_name || 'auto' }}")
+          echo "$VER_JSON"
+          CODE=$(echo "$VER_JSON" | node -e "console.log(JSON.parse(require('fs').readFileSync(0,'utf8')).versionCode)")
+          NAME=$(echo "$VER_JSON" | node -e "console.log(JSON.parse(require('fs').readFileSync(0,'utf8')).versionName)")
+          echo "version_code=$CODE" >> "$GITHUB_OUTPUT"
+          echo "version_name=$NAME" >> "$GITHUB_OUTPUT"
+
       - name: Verify required release secrets and inputs
         env:
           KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
@@ -55,8 +87,8 @@ jobs:
           KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
           KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
           GOOGLE_SERVICES_JSON_BASE64: ${{ secrets.GOOGLE_SERVICES_JSON_BASE64 }}
-          INPUT_VERSION_CODE: ${{ inputs.version_code }}
-          INPUT_VERSION_NAME: ${{ inputs.version_name }}
+          INPUT_VERSION_CODE: ${{ steps.ver.outputs.version_code }}
+          INPUT_VERSION_NAME: ${{ steps.ver.outputs.version_name }}
         run: |
           missing=""
           for var in KEYSTORE_BASE64 KEYSTORE_PASSWORD KEY_ALIAS KEY_PASSWORD GOOGLE_SERVICES_JSON_BASE64; do
@@ -105,8 +137,8 @@ jobs:
           KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
           KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
           KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
-          VERSION_CODE: ${{ inputs.version_code }}
-          VERSION_NAME: ${{ inputs.version_name }}
+          VERSION_CODE: ${{ steps.ver.outputs.version_code }}
+          VERSION_NAME: ${{ steps.ver.outputs.version_name }}
         run: ./gradlew :shared:testDebugUnitTest :composeApp:testDebugUnitTest :composeApp:bundleRelease --no-configuration-cache --stacktrace
 
       - name: Verify signed AAB with jarsigner
@@ -118,7 +150,7 @@ jobs:
       - name: Upload signed AAB and R8 mapping
         uses: actions/upload-artifact@v4
         with:
-          name: yourrefri-release-aab-${{ inputs.version_name }}-${{ inputs.version_code }}
+          name: yourrefri-release-aab-${{ steps.ver.outputs.version_name }}-${{ steps.ver.outputs.version_code }}
           path: |
             composeApp/build/outputs/bundle/release/composeApp-release.aab
             composeApp/build/outputs/mapping/release/mapping.txt
@@ -126,10 +158,10 @@ jobs:
 
       - name: Prepare Google Play upload payload
         id: play_prep
-        if: ${{ inputs.upload_to_play }}
+        if: ${{ github.event_name == 'push' || inputs.upload_to_play }}
         env:
           PLAY_SERVICE_ACCOUNT_JSON: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
-          RELEASE_NOTES_VI: ${{ inputs.release_notes_vi }}
+          RELEASE_NOTES_VI: ${{ inputs.release_notes_vi || 'Cập nhật cải thiện trải nghiệm tủ lạnh, gợi ý món và danh sách đi chợ.' }}
         run: |
           if [ -z "$PLAY_SERVICE_ACCOUNT_JSON" ]; then
             echo "::notice::Chưa cấu hình secret PLAY_SERVICE_ACCOUNT_JSON — bỏ qua bước tự đẩy lên Play Console (artifact .aab + mapping.txt đã sẵn sàng tải)."
@@ -147,15 +179,15 @@ jobs:
           echo "ready=true" >> "$GITHUB_OUTPUT"
 
       - name: Upload signed AAB and mapping to Google Play
-        if: ${{ inputs.upload_to_play && steps.play_prep.outputs.ready == 'true' }}
+        if: ${{ (github.event_name == 'push' || inputs.upload_to_play) && steps.play_prep.outputs.ready == 'true' }}
         uses: r0adkll/upload-google-play@v1
         with:
           serviceAccountJson: ${{ runner.temp }}/play-service-account.json
           packageName: com.loitu.yourrefri
           releaseFiles: composeApp/build/outputs/bundle/release/composeApp-release.aab
-          track: ${{ inputs.track }}
-          status: ${{ inputs.release_status }}
-          releaseName: ${{ inputs.version_name }} (${{ inputs.version_code }})
+          track: ${{ inputs.track || 'internal' }}
+          status: ${{ inputs.release_status || 'completed' }}
+          releaseName: ${{ steps.ver.outputs.version_name }} (${{ steps.ver.outputs.version_code }})
           mappingFile: composeApp/build/outputs/mapping/release/mapping.txt
           whatsNewDirectory: ${{ runner.temp }}/whatsnew
 

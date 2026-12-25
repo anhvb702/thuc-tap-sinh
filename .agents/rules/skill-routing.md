@@ -1,6 +1,6 @@
 # Quy Tắc Định Tuyến Skill Tự Động (Skill Routing — Anti · Claude · Codex)
 
-Mọi agent (Antigravity, Claude Code CLI, Codex CLI) áp dụng đúng **1–2 skill chủ lực** theo từng giai đoạn dưới đây để tăng tốc xử lý, tránh nạp thừa token và tránh xung đột giữa các skill trùng chức năng.
+Mọi agent (agy / Antigravity CLI, Claude Code CLI, Codex CLI) áp dụng đúng **1–2 skill chủ lực** theo từng giai đoạn dưới đây để tăng tốc xử lý, tránh nạp thừa token và tránh xung đột giữa các skill trùng chức năng.
 
 ## 1. Định Tuyến Theo Quy Trình 4 Cổng (Mặc Định)
 
@@ -10,8 +10,9 @@ Mọi agent (Antigravity, Claude Code CLI, Codex CLI) áp dụng đúng **1–2 
 | **Lập Plan & Kiến trúc** | `writing-plans` + `codebase-design` | Tách batch ≤ 300 dòng diff, khóa File Ownership rõ |
 | **Cổng 2 — Checklist & Code** | `task-verify-checklist` + `test-driven-development` + `ponytail` | Chọn `test-driven-development` làm chuẩn duy nhất (bỏ qua `tdd` trùng) |
 | **Khoanh vùng & Sửa Bug nhanh** | `systematic-debugging` + `test-retry-and-bug-isolation` | Chọn `systematic-debugging` làm chuẩn duy nhất (bỏ qua `diagnosing-bugs` trùng); tối đa 3 lần thử |
-| **Cổng 3 — Review chéo & Nghiệm thu** | `ponytail-review` + `test-mutation-spec` + `verification-before-completion` (`prove-it`) | Bắt buộc bằng chứng chạy thật: `jev.ps1 -Verify` + 6/6 Mutation + ảnh emulator |
+| **Cổng 3 — Review chéo & Nghiệm thu** | `ponytail-review` + `test-mutation-spec` + `verification-before-completion` (`prove-it`) | Bắt buộc bằng chứng chạy thật: `jev.ps1 -Verify` + 6/6 Mutation + ảnh emulator *(dùng thêm `mobile-agent-testers` khi cần test UI song song đa thiết bị/persona trên GitHub Actions)* |
 | **Cổng 4 — PR & Merge** | `pr` + `finishing-a-development-branch` | Chuẩn hóa PR body, merge sạch vào `main`, đồng bộ local |
+| **Cổng 5 — Kiểm duyệt Store & Phát hành** | `app-store-compliance` + `play-store-release` | Rà tuân thủ Google Play / App Store (Data Safety, quyền, Privacy Policy, metadata) trước khi đẩy bản release hoặc khi bị từ chối |
 
 ## 2. Chế Độ Tăng Tốc **100x Engineer** (Tích Hợp Trực Tiếp Vào Flow)
 
@@ -27,6 +28,6 @@ Tự động kích hoạt chế độ `100x` tương ứng để rút ngắn vò
 | **Xác minh nhanh chống "báo xong ảo"** | `prove-it` | Chạy bài kiểm chứng nhỏ nhất có thể bẻ gãy giả thuyết trước khi kết luận "đã sửa xong" |
 
 ## 3. Nguyên Tắc Thực Thi Cho CLI (`claude -p` & `codex exec`)
-- Mọi Handoff Block từ Antigravity sang Claude CLI / Codex CLI **phải nêu rõ 1–2 tên skill cần áp dụng** theo bảng trên.
+- Mọi Handoff Block từ agy (Coordinator) sang Claude CLI / Codex CLI **phải nêu rõ 1–2 tên skill cần áp dụng** theo bảng trên.
 - Không nạp cùng lúc 2 skill trùng vai trò trong một lượt.
 - Luôn tuân thủ thứ tự ưu tiên: **Ràng buộc dự án (`CLAUDE.md`, `feature-delivery-gates.md`) > Skill Routing > Skill chung**.

@@ -13,7 +13,7 @@ Mọi đề xuất và tính năng mới trên YourRefri bắt buộc đi qua đ
 
 2. **Cổng 2 — Thiết kế Checklist nghiệm thu bắt buộc (`task-verify-checklist`) & `MANDATORY PROOF BUNDLE`:**
    - Áp dụng skill `task-verify-checklist` để thiết kế đầy đủ checklist khung **A → G** (Test đỏ, lệnh Gradle, Bảng test Input/Expected Output, 6 Mutation chỉ rõ `file:hàm`, Biên & rủi ro, Mục kiểm tay 3 phút, Biên bản kết quả thật).
-   - Tuân thủ nghiêm ngặt **Ma trận phân công**: **Antigravity** điều phối & nghiệm thu (không tự sửa code thay CLI); **Claude Code CLI** đảm nhận `:shared` / DB / logic lõi & review chéo `:composeApp` + ảnh; **Codex CLI** đảm nhận `:composeApp` UI & review chéo `:shared` (`high`).
+   - Tuân thủ nghiêm ngặt **Ma trận phân công**: **agy (Antigravity CLI, Coordinator)** điều phối & nghiệm thu (không tự sửa code thay CLI); **Claude Code CLI** đảm nhận `:shared` / DB / logic lõi & review chéo `:composeApp` + ảnh; **Codex CLI** đảm nhận `:composeApp` UI & review chéo `:shared` (`high`).
    - Mọi Handoff Block bắt buộc đính kèm `MANDATORY PROOF BUNDLE` (File Ownership Check, Static Gate, Behavioral Proof, Known Risks ≤ 2 điểm).
 
 3. **Cổng 3 — Review chéo Code, `jev.ps1 -Verify` & Kiểm chứng Ảnh Emulator (Cross-Model Verify):**
