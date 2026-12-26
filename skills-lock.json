@@ -7,6 +7,22 @@
       "skillPath": "skills/app-store-compliance/SKILL.md",
       "source": "mjmirza/app-store-compliance",
       "sourceType": "github"
+    },
+    "mobile-agent-testers": {
+      "commit": "77cab73681eadd187543f3d93658ef91e3ee03ff",
+      "computedHash": "280aafadc1ac641bc1e5e26d0a386771029b5c5fa0f24cc0b66fbdc1e0c25ec7",
+      "installMode": "copy",
+      "skillPath": "skills/mobile-agent-testers/SKILL.md",
+      "source": "pierridotite/mobile-agent-testers",
+      "sourceType": "github"
+    },
+    "setup": {
+      "commit": "77cab73681eadd187543f3d93658ef91e3ee03ff",
+      "computedHash": "a7e67193e56be2600a3eb09103044b927bcc630df324b65b2bc676536b5d37f1",
+      "installMode": "copy",
+      "skillPath": "plugins/mobile-agent-testers/skills/setup/SKILL.md",
+      "source": "pierridotite/mobile-agent-testers",
+      "sourceType": "github"
     }
   },
   "version": 2

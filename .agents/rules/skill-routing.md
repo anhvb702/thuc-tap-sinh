@@ -14,6 +14,18 @@ Mọi agent (agy / Antigravity CLI, Claude Code CLI, Codex CLI) áp dụng đún
 | **Cổng 4 — PR & Merge** | `pr` + `finishing-a-development-branch` | Chuẩn hóa PR body, merge sạch vào `main`, đồng bộ local |
 | **Cổng 5 — Kiểm duyệt Store & Phát hành** | `app-store-compliance` + `play-store-release` | Rà tuân thủ Google Play / App Store (Data Safety, quyền, Privacy Policy, metadata) trước khi đẩy bản release hoặc khi bị từ chối |
 
+### Skill theo ngữ cảnh (chỉ nạp khi đúng tình huống)
+
+| Ngữ cảnh | Skill | Ghi chú |
+|---|---|---|
+| Chạy test/compile trên Windows | `kmm-gradle-workflow` | Đi cùng Cổng 2 |
+| Có prompt review từ Qodo trên PR | `qodo-review-workflow` | Đi cùng Cổng 3 |
+| UI trông rập khuôn, thiếu cảm giác native | `unslop-anything` | Để rà UI đã có; UI mới dùng `impeccable` |
+
+- Skill trong repo nằm ở hai nơi giống nhau: `.claude/skills/` (Claude Code) và `.agents/skills/` (Codex, agy). Sửa một bên thì chép sang bên kia rồi chạy `scripts/check-skills.ps1`.
+- `pullboard-*` không đồng bộ và không dùng (dự án không chạy `pullboard`).
+- Skill trong bảng mà máy không có thì bỏ qua và nói rõ trong báo cáo, không tự cài.
+
 ## 2. Chế Độ Tăng Tốc **100x Engineer** (Tích Hợp Trực Tiếp Vào Flow)
 
 Tự động kích hoạt chế độ `100x` tương ứng để rút ngắn vòng lặp thiết kế – sửa lỗi – nghiệm thu:
@@ -27,7 +39,18 @@ Tự động kích hoạt chế độ `100x` tương ứng để rút ngắn vò
 | **Sắp demo / đóng gói nhanh bản chạy ổn định** | `100x-wrapup` | Khóa tính năng mới, giấu phần dang dở, đảm bảo luồng chính chạy mượt |
 | **Xác minh nhanh chống "báo xong ảo"** | `prove-it` | Chạy bài kiểm chứng nhỏ nhất có thể bẻ gãy giả thuyết trước khi kết luận "đã sửa xong" |
 
-## 3. Nguyên Tắc Thực Thi Cho CLI (`claude -p` & `codex exec`)
+## 3. Mỗi Lần Phải Sửa Agent Thì Thành Một Check
+
+Khi người dùng hoặc reviewer phải sửa một lỗi của agent, trong cùng task ghi lại lỗi đó thành thứ tự bắt được lần sau. Chọn mức đầu tiên làm được:
+
+1. Unit test (lỗi về hành vi code).
+2. Script hoặc bước CI trong `scripts/` (lỗi quét được, ví dụ `lint-copy.ps1`, `check-skills.ps1`).
+3. Một dòng trong checklist của `task-verify-checklist` hoặc contract `docs/tests/`.
+4. Một dòng quy tắc trong `.agents/rules/`, chỉ khi ba mức trên không làm được.
+
+Check mới phải được thấy là **đỏ** trên lỗi cũ trước khi tính là xong. Lỗi một lần, không có khả năng lặp lại thì bỏ qua.
+
+## 4. Nguyên Tắc Thực Thi Cho CLI (`claude -p` & `codex exec`)
 - Mọi Handoff Block từ agy (Coordinator) sang Claude CLI / Codex CLI **phải nêu rõ 1–2 tên skill cần áp dụng** theo bảng trên.
 - Không nạp cùng lúc 2 skill trùng vai trò trong một lượt.
 - Luôn tuân thủ thứ tự ưu tiên: **Ràng buộc dự án (`CLAUDE.md`, `feature-delivery-gates.md`) > Skill Routing > Skill chung**.
