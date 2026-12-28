@@ -20,6 +20,7 @@ param(
     [ValidateSet("auto", "claude", "codex")]
     [string]$Agent = "auto",
     [string]$AllowedOwner = "anhvb702",
+    [string]$Repo = "anhvb702/thuc-tap-sinh",
     [switch]$DryRun,
     [int]$MaxIssues = 1,
     [switch]$RetryFailedPrs,
@@ -36,6 +37,8 @@ $DigestFile = Join-Path $RunLogDir "latest-digest.md"
 $PauseFile = Join-Path $RepoRoot ".agents\PAUSE_AUTOFIX"
 $WorktreeBase = Join-Path $env:TEMP "yourrefri-autofix"
 $MaxRetries = 2
+$QuotaCooldownHours = 6
+$QuotaFile = Join-Path $RunLogDir "quota-deferred.txt"
 $QuotaRegex = '(usage limit|rate limit|hit your.*limit|quota|too many requests|\b429\b|overloaded|try again at)'
 $RetryMarkerPattern = '<!-- autofix-retry:(\d+) -->'
 $script:DigestLines = New-Object System.Collections.Generic.List[string]
@@ -85,6 +88,11 @@ function Test-IsQuotaError {
     param([string]$Text)
     if ([string]::IsNullOrEmpty($Text)) { return $false }
     return ($Text -match $QuotaRegex)
+}
+
+function Test-QuotaCooldown {
+    param([datetime]$DeferredAt, [datetime]$Now, [int]$Hours = 6)
+    return (($Now - $DeferredAt).TotalHours -lt $Hours)
 }
 
 function Get-FallbackAgent {
@@ -474,6 +482,11 @@ function Get-CandidateIssues {
         if ($labelNames -contains "agent-attempted" -or $labelNames -contains "needs-human-triage") { continue }
         $existing = Invoke-Gh pr list --head "fix/issue-$($iss.number)" --state all --json number
         if ($existing.Code -eq 0 -and (ConvertFrom-JsonArray -JsonText $existing.Text).Count -gt 0) { continue }
+        # Issue chua duoc owner duyet khong duoc chiem cho cua Issue khac
+        if (-not (Test-AutoFixApproved -Num ([int]$iss.number) -OwnerLogin $AllowedOwner -IssueAuthorLogin $iss.author.login)) {
+            Write-Log "BLOCKED: Issue #$($iss.number) chua duoc OWNER ($AllowedOwner) duyet auto-fix - bo qua."
+            continue
+        }
         $picked += $iss
     }
     if ($picked.Count -eq 0) {
@@ -523,6 +536,7 @@ function Invoke-IssueFix {
 
         $agentPrompt = Build-AgentPrompt -ContextFile $contextFile -AbortFile $abortFile -Kind "issue"
         Write-Log "RUNNING: Goi $chosenAgent CLI trong worktree $worktreePath..."
+        $script:AiSpentOnIssue = $num
         $fb = Invoke-AgentWithFallback -Primary $chosenAgent -Prompt $agentPrompt -WorkDir $worktreePath
         if ($fb.Deferred) { return "QUOTA_DEFERRED" }
         $usedAgent = $fb.Agent
@@ -678,6 +692,7 @@ function Invoke-RetryFailedPrs {
         $abortFile = Join-Path $WorktreeBase "pr-$num-abort.txt"
         Remove-Item -Force $abortFile -ErrorAction SilentlyContinue
         $prompt = Build-AgentPrompt -ContextFile $ciLogFile -AbortFile $abortFile -Kind "ci"
+        $script:RetryInFlight = @{ Num = $num; Attempt = $attempt }
         $fb = Invoke-AgentWithFallback -Primary "claude" -Prompt $prompt -WorkDir $wtPath
         if ($fb.Deferred) { return "QUOTA_DEFERRED (retry PR #$num, khong tinh luot)" }
 
@@ -704,6 +719,7 @@ function Invoke-RetryFailedPrs {
         $push = Invoke-Git -C $wtPath push origin ("HEAD:" + $head)
         if ($push.Code -ne 0) {
             Add-RetryMarker -Num $num -Attempt $attempt -Message "Lan ${attempt}: push that bai, can nguoi xem lai."
+            $script:RetryInFlight = $null
             throw "git push that bai: $($push.Error)"
         }
         Add-RetryMarker -Num $num -Attempt $attempt -Message "Agent local da push commit sua CI (lan $attempt/$MaxRetries); gate va Gradle PASS truoc khi push."
@@ -733,6 +749,19 @@ if ($IssueNumber -le 0 -and -not $ScanOpen -and -not $RetryFailedPrs) {
 }
 if ($MaxIssues -lt 1) { throw "-MaxIssues phai >= 1." }
 
+# Moi lenh gh deu tro vao fork, khong bao gio vao repo goc
+$env:GH_REPO = $Repo
+
+# Vua het quota ca hai CLI: nghi mot luc thay vi goi lai moi lan quet (chay tay -IssueNumber thi bo qua)
+if ($IssueNumber -le 0 -and -not $DryRun -and (Test-Path $QuotaFile)) {
+    $deferredAt = [datetime]::MinValue
+    if ([datetime]::TryParse((Get-Content -Raw $QuotaFile).Trim(), [ref]$deferredAt) -and
+        (Test-QuotaCooldown -DeferredAt $deferredAt -Now (Get-Date) -Hours $QuotaCooldownHours)) {
+        Write-Log "QUOTA_COOLDOWN: het quota luc $deferredAt - bo qua luot nay."
+        exit 0
+    }
+}
+
 function Acquire-Lock {
     if (Test-Path $LockFile) {
         $existingPid = (Get-Content -Raw $LockFile -ErrorAction SilentlyContinue).Trim()
@@ -750,23 +779,47 @@ function Release-Lock {
 }
 
 Acquire-Lock
+$quotaHit = $false
+$script:AiSpentOnIssue = $null
+$script:RetryInFlight = $null
 try {
     if ($RetryFailedPrs) {
-        try { Add-Digest (Invoke-RetryFailedPrs) } catch { Write-Log "ERROR retry: $($_.Exception.Message)"; Add-Digest "ERROR retry: $($_.Exception.Message)" }
+        try {
+            $retryOutcome = Invoke-RetryFailedPrs
+            Add-Digest $retryOutcome
+            $quotaHit = ([string]$retryOutcome -like "QUOTA_DEFERRED*")
+        } catch {
+            Write-Log "ERROR retry: $($_.Exception.Message)"
+            Add-Digest "ERROR retry: $($_.Exception.Message)"
+            # AI da chay: van tinh luot, neu khong se goi lai mai
+            if ($script:RetryInFlight) {
+                Add-RetryMarker -Num $script:RetryInFlight.Num -Attempt $script:RetryInFlight.Attempt -Message "Lan $($script:RetryInFlight.Attempt) loi sau khi agent chay, can nguoi xem lai."
+            }
+        }
     }
-    if ($IssueNumber -gt 0 -or $ScanOpen) {
+    if (-not $quotaHit -and ($IssueNumber -gt 0 -or $ScanOpen)) {
         $candidates = @(Get-CandidateIssues -Limit $MaxIssues)
         foreach ($iss in $candidates) {
             $outcome = "ERROR"
+            $script:AiSpentOnIssue = $null
             try {
                 $outcome = Invoke-IssueFix -Issue $iss
             } catch {
                 Write-Log "ERROR: Issue #$($iss.number): $($_.Exception.Message)"
                 $outcome = "ERROR"
+                # AI da chay: go nhan auto-fix de luot sau khong sua lai tu dau
+                if ($script:AiSpentOnIssue) {
+                    Add-GhComment -Target "issue" -Num $script:AiSpentOnIssue -Body "Agent local gap loi sau khi da sua (commit/push/tao PR). Chuyen sang human triage, xem log tren may chay auto-fix."
+                    Set-GhLabels -Target "issue" -Num $script:AiSpentOnIssue -Add @("needs-human-triage", "agent-attempted") -Remove @("auto-fix")
+                }
             }
             Add-Digest ("Issue #$($iss.number): $outcome")
-            if ($outcome -eq "QUOTA_DEFERRED") { break }
+            if ($outcome -eq "QUOTA_DEFERRED") { $quotaHit = $true; break }
         }
+    }
+    if (-not $DryRun) {
+        if ($quotaHit) { Write-Utf8 -Path $QuotaFile -Text (Get-Date -Format "o") }
+        else { Remove-Item -Force $QuotaFile -ErrorAction SilentlyContinue }
     }
 } finally {
     Save-Digest
