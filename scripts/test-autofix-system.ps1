@@ -56,6 +56,11 @@ function Invoke-FunctionalSuite {
     Assert-Case $r "Cross: 50 dong composeApp = true" (Test-ShouldRunCrossReview -Files @("composeApp/a.kt") -LinesChanged 50) $true
     Assert-Case $r "Cross: 5 dong shared/ = true" (Test-ShouldRunCrossReview -Files @("shared/src/commonMain/kotlin/X.kt") -LinesChanged 5) $true
 
+    # 5. Test-QuotaCooldown
+    $t0 = Get-Date "2026-01-01 10:00"
+    Assert-Case $r "Cooldown: 1 gio sau = nghi" (Test-QuotaCooldown -DeferredAt $t0 -Now $t0.AddHours(1)) $true
+    Assert-Case $r "Cooldown: dung 6 gio = chay lai (bien)" (Test-QuotaCooldown -DeferredAt $t0 -Now $t0.AddHours(6)) $false
+
     return , $r
 }
 
@@ -76,7 +81,7 @@ Write-Host "  Tong unit: $($base.Count) case, fail $baseFails"
 
 # ---------------------------------------------------------------- 5 parse
 Write-Section "5. Parser PowerShell (0 parse errors)"
-foreach ($rel in @("scripts\local-agent-fix.ps1", "scripts\install-autofix-schedule.ps1", "scripts\test-autofix-system.ps1")) {
+foreach ($rel in @("scripts\local-agent-fix.ps1", "scripts\install-autofix-schedule.ps1", "scripts\test-autofix-system.ps1", "scripts\set-report-token.ps1")) {
     $path = Join-Path $RepoRoot $rel
     $tokens = $null
     $errors = $null
@@ -135,6 +140,14 @@ if ($twoArr.Count -eq 2 -and $twoArr[1].n -eq 2) {
     $script:TotalPass++; Write-Host "  PASS  ConvertFrom-JsonArray 2 phan tu -> flat array Count 2" -ForegroundColor Green
 } else {
     $script:TotalFail++; Write-Host "  FAIL  ConvertFrom-JsonArray 2 phan tu sai (Count=$($twoArr.Count))" -ForegroundColor Red
+}
+
+# ---------------------------------------------------------------- 8 guards
+Write-Section "8. local-agent-fix.ps1 chan lap goi AI va khoa repo"
+$guardText = [System.IO.File]::ReadAllText($ScriptPath, [System.Text.Encoding]::UTF8)
+foreach ($needle in @('$env:GH_REPO = $Repo', '-Add @("needs-human-triage", "agent-attempted") -Remove @("auto-fix")', 'if ($script:AiSpentOnIssue)', 'if ($script:RetryInFlight)', 'QUOTA_COOLDOWN')) {
+    if ($guardText.Contains($needle)) { $script:TotalPass++; Write-Host "  PASS  co '$needle'" -ForegroundColor Green }
+    else { $script:TotalFail++; Write-Host "  FAIL  thieu '$needle'" -ForegroundColor Red }
 }
 
 # ---------------------------------------------------------------- mutation
